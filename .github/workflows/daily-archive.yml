@@ -1,0 +1,38 @@
+name: Daily A-Share History Archive
+
+on:
+  schedule:
+    # Mon-Fri 15:25 and 16:30 Beijing Time (UTC+8 => 07:25 and 08:30 UTC)
+    - cron: '25 7 * * 1-5'
+    - cron: '30 8 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch & update daily A-share limit-up history
+        run: python3 scripts/update_history.py
+
+      - name: Commit & push updated history archive
+        run: |
+          git config user.name "LongMai Bot"
+          git config user.email "bot@longmai-pro.github.io"
+          git add data/daily_history.json docs/data/daily_history.json
+          if git diff --cached --quiet; then
+            echo "No new trading day data to commit."
+          else
+            git commit -m "auto: daily A-share limit-up history archive ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi

@@ -278,30 +278,61 @@
     .glass-tip .gt-row { display: flex; justify-content: space-between; gap: 14px; font-family: var(--font-mono); font-size: 10.6px; }
     .glass-tip .gt-row span:first-child { color: rgba(250,248,243,0.68); font-family: var(--font-sans); }
 
-    /* PILLAR 02: Tomorrow Plan & Picks */
-    .plan-grid { display: grid; grid-template-columns: 1fr 1.68fr; gap: 13px; align-items: stretch; }
-    .plan-macro { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-    .branch-box { border-radius: 10px; padding: 9px 12px; font-size: 11.4px; line-height: 1.52; font-weight: 600; color: #262C37; }
+    /* PILLAR 02: Tomorrow Plan & Full 2B+ IF-THEN Battle Matrix */
+    .plan-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .plan-top { display: grid; grid-template-columns: 1.18fr 1fr; gap: 13px; align-items: stretch; }
+    .plan-macro { display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
+    .branch-box { border-radius: 10px; padding: 9px 12px; font-size: 11.4px; line-height: 1.54; font-weight: 600; color: #262C37; }
     .branch-a { background: rgba(200,58,51,0.08); border: 1px solid rgba(200,58,51,0.26); border-left: 3.5px solid var(--red); }
     .branch-b { background: rgba(34,81,122,0.08); border: 1px solid rgba(34,81,122,0.26); border-left: 3.5px solid var(--blue); }
-    .picks-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
-    .pick-card {
-      background: linear-gradient(160deg, rgba(255,255,255,0.94), rgba(252,249,244,0.86));
-      border: 1px solid rgba(255,255,255,0.95); border-top: 3.5px solid var(--red);
+    .bid-check {
+      background: rgba(250,247,240,0.88); border: 1px solid rgba(205,198,184,0.65); border-radius: 10px;
+      padding: 8.5px 11px; font-size: 11px; line-height: 1.55; color: var(--ink-2);
+    }
+    .if-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 8px 12px; border-radius: 12px;
+      background: rgba(255,254,250,0.86); border: 1px solid rgba(255,255,255,0.95);
+      box-shadow: 0 4px 14px rgba(20,25,35,0.045);
+    }
+    .if-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .if-tab {
+      border: 1px solid rgba(200,192,178,0.82); background: rgba(255,255,255,0.88); color: var(--ink-2);
+      border-radius: 99px; padding: 4px 11px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit;
+      transition: all 0.18s var(--spring);
+    }
+    .if-tab:hover { border-color: var(--ink-1); color: var(--ink-1); }
+    .if-tab.active { background: #161C26; color: #FAF8F3; border-color: #161C26; }
+    .if-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .if-card {
+      background: linear-gradient(160deg, rgba(255,255,255,0.96), rgba(252,249,244,0.9));
+      border: 1px solid rgba(225,219,206,0.85); border-top: 3.5px solid var(--red);
       border-radius: 13px; padding: 11px 13px; cursor: pointer;
       box-shadow: var(--shadow-glass);
-      transition: transform 0.26s var(--spring), box-shadow 0.26s var(--spring);
-      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      transition: transform 0.22s var(--spring), box-shadow 0.22s var(--spring);
+      display: flex; flex-direction: column; gap: 7px;
     }
-    .pick-card:hover { transform: translateY(-4px) scale(1.008); box-shadow: var(--shadow-hover); }
-    .pick-card:active { transform: scale(0.982); }
-    .pick-card.avoid { background: rgba(255,246,245,0.84); border-top-color: #8F1D18; }
-    .pick-card.trend { border-top-color: var(--green); }
-    .pick-card.relay { border-top-color: var(--gold); }
+    .if-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+    .if-card:active { transform: scale(0.99); }
+    .if-card.yizi { border-top-color: #C83A33; }
+    .if-card.turn { border-top-color: #BC7E1D; }
+    .if-card.trend { border-top-color: #166D58; }
+    .if-card.relay2 { border-top-color: #22517A; }
+    .if-card.avoid { background: rgba(255,246,245,0.92); border-top-color: #8F1D18; }
+    .if-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .if-meta {
+      display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10.6px; font-weight: 700; color: var(--ink-2);
+      padding-bottom: 5px; border-bottom: 1px dashed rgba(190,182,168,0.65);
+    }
+    .if-row {
+      border-radius: 8px; padding: 6.5px 9.5px; font-size: 11px; line-height: 1.52; font-weight: 600; color: #1F2530;
+    }
+    .if-exp { background: rgba(188,126,29,0.09); border: 1px solid rgba(188,126,29,0.28); border-left: 3px solid #BC7E1D; }
+    .if-buy { background: rgba(22,109,88,0.08); border: 1px solid rgba(22,109,88,0.26); border-left: 3px solid #166D58; }
+    .if-ban { background: rgba(200,58,51,0.08); border: 1px solid rgba(200,58,51,0.26); border-left: 3px solid #C83A33; }
+    .if-lbl { font-weight: 900; margin-right: 4px; }
     .pk-tag { font-size: 10px; font-weight: 900; padding: 2.5px 8px; border-radius: 6px; display: inline-block; }
     .pk-name { font-size: 15.5px; font-weight: 900; color: var(--ink-1); }
-    .pk-why { font-size: 11.2px; color: var(--ink-2); font-weight: 600; line-height: 1.46; }
-    .pk-rule { font-size: 10.6px; font-weight: 800; padding: 5.5px 8.5px; border-radius: 8px; background: rgba(244,240,231,0.75); border: 1px dashed rgba(185,176,160,0.65); }
 
     /* PILLAR 03: Interactive Expandable Glass Dragon Ladder + Straight-Line Relay */
     .ladder-layout { display: grid; grid-template-columns: 1.42fr 1fr; gap: 14px; align-items: start; }
@@ -530,7 +561,7 @@
     }
 
     @media (max-width: 1200px) {
-      .plan-grid, .ladder-layout, .workbench { grid-template-columns: 1fr; }
+      .plan-top, .ladder-layout, .workbench { grid-template-columns: 1fr; }
       .sector-grid { grid-template-columns: repeat(2, 1fr); }
       .kpi-row, .f-grid { grid-template-columns: repeat(3, 1fr); }
     }
@@ -558,7 +589,7 @@
       .sec-sub { font-size: 10.8px; }
       .glass-card { padding: 10px 11px; border-radius: 12px; }
       .card-h { font-size: 13px; }
-      .picks-grid, .sector-grid { grid-template-columns: 1fr; gap: 8px; }
+      .if-grid, .sector-grid { grid-template-columns: 1fr; gap: 8px; }
       .f-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
       .tier-cards { grid-template-columns: 1fr; }
       .chip-strip { grid-template-columns: repeat(2, 1fr); gap: 6px; }
@@ -623,9 +654,9 @@
     <section class="glass masthead-wrap">
       <header class="masthead">
         <div>
-          <div class="eyebrow">LONGMAI · 龙脉 · A-SHARE LIQUID GLASS TERMINAL v5.1</div>
+          <div class="eyebrow">LONGMAI · 龙脉 · A-SHARE LIQUID GLASS TERMINAL v5.2</div>
           <h1>龙脉 LongMai · 暖玉毛玻璃交互看盘终端</h1>
-          <p class="mh-sub">点击任意个股右侧滑出毛玻璃深度看盘抽屉（160日交互K线 × 5均线 × 压力支撑位 × 筹码峰分布）· 连板天梯全量展开与自定义排序</p>
+          <p class="mh-sub">160日全量真实历史连板归档（每日自动更新）· 2板+全梯队 IF-THEN 预期/买点/红线决策矩阵 · 60fps 电脑/手机自适应</p>
         </div>
         <div class="mh-right">
           <div class="quad-pill relax" id="quadPill">
@@ -648,8 +679,8 @@
 
     <!-- PILLAR 01: INTERACTIVE ZOOMABLE/PANNABLE HERO K-LINE × S-CURVE -->
     <div class="sec-h" id="sec01">
-      <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线（滚轮缩放 / 拖拽滑动 / 5均线）× 优美 S 型情绪周期全景</span></div>
-      <span class="sec-sub">★ 缩放到任意跨度均自动标注核心最高板与龙头 · 悬停弹出跟随毛玻璃详情卡 · 点击任意一天切换全页复盘日</span>
+      <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线（滚轮缩放 / 拖拽滑动 / 5均线）× 160日全量真实 S 型情绪周期全景</span></div>
+      <span class="sec-sub">★ 160日全部已补齐真实最高连板/涨跌停数据并每日自动归档 · 悬停弹出毛玻璃详情卡 · 点击任意历史日均可切全页复盘</span>
     </div>
     <section class="glass-card">
       <div class="chart-toolbar">
@@ -659,7 +690,7 @@
           <div class="zoom-group">
             <button class="zbtn ripple-host" id="heroZoomIn" type="button">＋ 放大</button>
             <button class="zbtn ripple-host" id="heroZoomOut" type="button">－ 缩小</button>
-            <button class="zbtn ripple-host" id="heroReset" type="button">⟲ 默认22日</button>
+            <button class="zbtn ripple-host" id="heroReset" type="button">⟲ 默认26日</button>
           </div>
         </div>
       </div>
@@ -669,19 +700,19 @@
           <div class="glass-tip" id="heroTip"></div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:7px;padding:5px 10px;background:rgba(246,242,234,0.72);border-radius:8px;font-size:10.5px;color:var(--ink-2);font-weight:700;">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:7px;padding:5px 10px;background:rgba(246,242,234,0.72);border-radius:8px;font-size:10.5px;color:var(--ink-2);font-weight:700;">
         <span style="white-space:nowrap;">历史时间轴滑动 (160日)：</span>
-        <input id="heroScrub" type="range" min="0" max="138" value="138" style="flex:1;accent-color:#161C26;cursor:pointer;" />
+        <input id="heroScrub" type="range" min="0" max="134" value="134" style="flex:1;min-width:120px;accent-color:#161C26;cursor:pointer;" />
         <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
       </div>
     </section>
 
-    <!-- PILLAR 02: TOMORROW'S EXPECTATION & EXPLICIT RECOMMENDED PICKS -->
+    <!-- PILLAR 02: TOMORROW'S EXPECTATION & FULL 2B+ IF-THEN BATTLE MATRIX -->
     <div class="sec-h" id="sec02">
-      <div class="sec-t"><span class="sec-n">02</span><span>明日预期推演 × 优选标的决策台（明日重点盯谁 / 买点条件 / 回避谁）</span></div>
-      <span class="sec-sub">点击任意标的卡片，屏幕右侧立刻滑出毛玻璃深度看盘抽屉（无需翻页找图！）</span>
+      <div class="sec-t"><span class="sec-n">02</span><span>明日预期推演 × 全梯队 2板+ &amp; 主线中军 IF-THEN 精细化作战矩阵</span></div>
+      <span class="sec-sub">严格按24课规则拆解每只 2B+ 核心股的「明日合理预期 · IF满足可买条件 → THEN买点 · ELSE低于预期/严禁买入红线」· 点击卡片右侧看筹码K线</span>
     </div>
-    <section class="plan-grid" id="tomorrowPlanGrid"></section>
+    <section class="plan-wrap" id="tomorrowPlanGrid"></section>
 
     <!-- PILLAR 03: EXPANDABLE/SORTABLE GLASS DRAGON LADDER + STRAIGHT-LINE 5-DAY RELAY -->
     <div class="sec-h" id="sec03">
@@ -829,7 +860,7 @@
     </section>
 
     <footer class="glass foot">
-      <span>龙脉 LongMai · 暖玉毛玻璃高定终端 v5.1 · 60fps零卡顿渲染 · 电脑/手机自适应 · 免费直连东方财富实时数据</span>
+      <span>龙脉 LongMai · 暖玉毛玻璃高定终端 v5.2 · 160日真实连板每日自动归档 · 2B+ IF-THEN精细预案 · 电脑/手机自适应</span>
       <span>仅供短线情绪周期体系学习与复盘可视化研究，不构成投资建议</span>
     </footer>
   </div>
@@ -1227,44 +1258,125 @@
   // 4. GLOBAL STATE (Including Per-Tier Sort & Expand Controls + Drawer State)
   // =========================================================================
   const ST = {
-    sseBars: [], cybBars: [], dayCache: new Map(), sparkCache: new Map(), detailCache: new Map(), localArchive: loadLocalArchive(),
+    sseBars: [], cybBars: [], dayCache: new Map(), sparkCache: new Map(), detailCache: new Map(), localArchive: loadLocalArchive(), staticArchiveLoaded: false,
     selectedYmd: "", latestYmd: "", liveIndices: [], trend20: [], unifiedStocks: [],
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     preset: "all", activeSector: "", sparkMode: "both",
+    planFilter: "all", planExpand: false,
     tierLimit: { "2": 6, "20cm": 6, "1": 6 },
     tierSort: { "2": "fund", "20cm": "amt", "1": "fund" },
     intervalSec: 60, cd: 60, timer: null,
-    heroView: { count: 22, endOffset: 0, maOn: { ma5:true, ma10:true, ma20:true, ma30:true, ma60:true } },
+    heroView: { count: 26, endOffset: 0, maOn: { ma5:true, ma10:true, ma20:true, ma30:true, ma60:true } },
     stkView:  { count: 36, endOffset: 0, showSR: true, showChip: true, maOn: { ma5:true, ma10:true, ma20:true, ma30:true, ma60:true } },
     wbView:   { count: 36, endOffset: 0, showSR: true, showChip: true, maOn: { ma5:true, ma10:true, ma20:true, ma30:true, ma60:true } },
   };
 
+  async function loadStaticHistoryArchive() {
+    if (ST.staticArchiveLoaded) return;
+    ST.staticArchiveLoaded = true;
+    const ver = Math.floor(Date.now() / 300000);
+    const urls = [`./data/daily_history.json?v=${ver}`, `https://longmai-pro.github.io/data/daily_history.json?v=${ver}`];
+    for (const u of urls) {
+      try {
+        const res = await fetch(u, { cache: "no-cache" });
+        if (!res.ok) continue;
+        const db = await res.json();
+        if (db && typeof db === "object") {
+          ST.localArchive = { ...db, ...ST.localArchive };
+          // Keep server archive's topList & fresher stats if local lacked topList
+          Object.keys(db).forEach(k => {
+            if (!ST.localArchive[k]?.topList && db[k]?.topList) ST.localArchive[k] = { ...db[k], ...ST.localArchive[k], topList: db[k].topList };
+          });
+          return;
+        }
+      } catch {}
+    }
+  }
+
+  function tsToBJInt(tsSec) {
+    if (!tsSec) return 93000;
+    const d = new Date((+tsSec + 8 * 3600) * 1000);
+    return d.getUTCHours() * 10000 + d.getUTCMinutes() * 100 + d.getUTCSeconds();
+  }
+
+  async function apiXgbDayPools(ymd) {
+    const full = `${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6,8)}`;
+    const base = "https://flash-api.xuangubao.cn/api/pool/detail";
+    const fetchPool = async (name) => {
+      const r = await fetch(`${base}?pool_name=${name}&date=${full}`);
+      if (!r.ok) return [];
+      const j = await r.json();
+      return (j?.data || []).filter(x => {
+        const nm = (x.stock_chi_name || "").toUpperCase();
+        const code = String(x.symbol || "").split(".")[0];
+        return !nm.includes("ST") && !nm.includes("退") && !/^[489]/.test(code);
+      });
+    };
+    const [ztRaw, zbRaw, dtRaw] = await Promise.all([fetchPool("limit_up"), fetchPool("limit_up_broken"), fetchPool("limit_down")]);
+    if (!ztRaw.length && !zbRaw.length && !dtRaw.length) return null;
+    const mapItem = (x) => {
+      const code = String(x.symbol || "").split(".")[0];
+      const m = String(x.symbol || "").endsWith(".SS") || code.startsWith("6") ? 1 : 0;
+      const cap = +x.non_restricted_capital || 0;
+      const tr = +x.turnover_ratio || 0;
+      const br = +x.buy_lock_volume_ratio || 0;
+      const plates = x.surge_reason?.related_plates || [];
+      const lbc = Math.max(1, +x.limit_up_days || 1);
+      return {
+        c: code, m, n: x.stock_chi_name || code,
+        lbc, zttj: { days: +x.m_days_n_boards_days || lbc, ct: +x.m_days_n_boards_boards || lbc },
+        fbt: tsToBJInt(x.first_limit_up), lbt: tsToBJInt(x.last_limit_up || x.first_limit_up),
+        fund: Math.round(cap * br), amount: Math.round(cap * tr),
+        hs: +(tr * 100).toFixed(1), p: Math.round((+x.price || 0) * 1000),
+        zdp: +((+x.change_percent || 0) * 100).toFixed(2),
+        zbc: +x.break_limit_up_times || 0,
+        hybk: plates[0]?.plate_name || "短线连板"
+      };
+    };
+    const ztPool = ztRaw.map(mapItem).sort((a, b) => b.lbc - a.lbc || b.fund - a.fund || a.fbt - b.fbt);
+    const zbPool = zbRaw.map(mapItem).sort((a, b) => a.fbt - b.fbt);
+    const dtPool = dtRaw.map(mapItem);
+    return {
+      zt: { total: ztPool.length, pool: ztPool },
+      zb: { total: zbPool.length, pool: zbPool },
+      dt: { total: dtPool.length, pool: dtPool }
+    };
+  }
+
   async function ensureDayPools(ymd, force = false) {
     if (!force && ST.dayCache.has(ymd) && ymd !== ST.latestYmd) return ST.dayCache.get(ymd);
     const [rZ, rB, rD] = await Promise.allSettled([apiZTPool(ymd, 250), apiZBPool(ymd), apiDTPool(ymd)]);
-    const zt = rZ.status === "fulfilled" ? rZ.value : { total: 0, pool: [] };
-    const zb = rB.status === "fulfilled" ? rB.value : { total: 0, pool: [] };
-    const dt = rD.status === "fulfilled" ? rD.value : { total: 0, pool: [] };
+    let zt = rZ.status === "fulfilled" ? rZ.value : { total: 0, pool: [] };
+    let zb = rB.status === "fulfilled" ? rB.value : { total: 0, pool: [] };
+    let dt = rD.status === "fulfilled" ? rD.value : { total: 0, pool: [] };
+    // Automatic multi-month fallback for historical dates beyond Eastmoney's 15-day window!
+    if (!zt.total && !zb.total && !dt.total) {
+      try {
+        const xgb = await apiXgbDayPools(ymd);
+        if (xgb) { zt = xgb.zt; zb = xgb.zb; dt = xgb.dt; }
+      } catch {}
+    }
     if (!zt.total && !zb.total && !dt.total) return null;
     const maxB = zt.pool.length ? Math.max(...zt.pool.map(x => +x.lbc || 1)) : 0;
     const topItem = zt.pool[0];
+    const topList = zt.pool.slice(0, 3).map(x => `${x.n}(${+x.lbc||1}B)`);
     const blowRate = +(zb.total / Math.max(1, zt.total + zb.total) * 100).toFixed(1);
     const sseBar = ST.sseBars.find(b => b.ymd === ymd) || ST.sseBars[ST.sseBars.length - 1];
     let emo = 46 + Math.tanh((zt.total - 58) / 68) * 28 - Math.tanh(dt.total / 18) * 26
       - Math.max(0, (blowRate - 28) * 0.42) + Math.max(-10, Math.min(14, (maxB - 4) * 5.2))
       + (sseBar ? Math.tanh(sseBar.pct / 1.8) * 14 : 0);
     emo = Math.max(10, Math.min(95, Math.round(emo)));
-    const entry = { ymd, zt, zb, dt, maxB, topName: topItem ? topItem.n : "-", blowRate, emoScore: emo };
+    const entry = { ymd, zt, zb, dt, maxB, topName: topItem ? topItem.n : "-", topList, blowRate, emoScore: emo };
     ST.dayCache.set(ymd, entry);
     saveLocalSummary(ymd, entry);
     return entry;
   }
 
-  // Helper: read real OR local-archived daily summary for Hero S-Curve
+  // Helper: read real OR server/local-archived daily summary for Hero S-Curve (all 160 days!)
   function getDaySummary(ymd) {
     const live = ST.dayCache.get(ymd);
-    if (live) return { maxB: live.maxB, topName: live.topName, ztTotal: live.zt.total, dtTotal: live.dt.total, blowRate: live.blowRate, emoScore: live.emoScore, real: true };
+    if (live) return { maxB: live.maxB, topName: live.topName, topList: live.topList, ztTotal: live.zt.total, dtTotal: live.dt.total, blowRate: live.blowRate, emoScore: live.emoScore, real: true };
     const arc = ST.localArchive[ymd];
     if (arc) return { ...arc, real: true };
     return null;
@@ -1278,7 +1390,8 @@
       const [sse, cyb, liveMeta] = await Promise.all([
         ST.sseBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.sseBars) : apiIndexKline("1.000001", 160),
         ST.cybBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.cybBars) : apiIndexKline("0.399006", 160),
-        ST.trend20.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve({ indices: ST.liveIndices, trend20: ST.trend20 }) : apiTop20cmAndSectors()
+        ST.trend20.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve({ indices: ST.liveIndices, trend20: ST.trend20 }) : apiTop20cmAndSectors(),
+        loadStaticHistoryArchive()
       ]);
       ST.sseBars = sse; ST.cybBars = cyb; ST.trend20 = liveMeta.trend20; ST.liveIndices = liveMeta.indices;
       ST.latestYmd = sse[sse.length - 1].ymd;
@@ -1297,17 +1410,17 @@
       document.getElementById("pulseDot").className = isLiveDay ? "pulse" : "pulse hist";
       document.getElementById("statusTxt").textContent = isLiveDay
         ? `LIVE 直连东方财富（${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} · ${nowT}）`
-        : `历史回溯：锁定 ${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} 真实天梯与板块梯队`;
+        : `历史回溯：锁定 ${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} 真实天梯与IF-THEN预案`;
 
       buildUnifiedPoolForDay(ST.selectedYmd);
       renderEverything();
 
-      // Hydrate ALL 15 available real Eastmoney ZTPool days (gentle batches of 2 -> zero throttling!)
-      const recent15 = [];
+      // Hydrate 5-day relay window around selected day (works for ANY historical date via EM/XGB!)
+      const relayDays = [];
       const wEnd = selIdx >= 0 ? selIdx : sse.length - 1;
-      for (let i = Math.max(0, wEnd - 4); i <= wEnd; i++) recent15.push(sse[i].ymd);
-      sse.slice(-15).reverse().forEach(b => { if (!recent15.includes(b.ymd)) recent15.push(b.ymd); });
-      const missing = recent15.filter(y => !ST.dayCache.has(y));
+      for (let i = Math.max(0, wEnd - 4); i <= wEnd; i++) relayDays.push(sse[i].ymd);
+      sse.slice(-15).reverse().forEach(b => { if (!ST.localArchive[b.ymd] && !relayDays.includes(b.ymd)) relayDays.push(b.ymd); });
+      const missing = relayDays.filter(y => !ST.dayCache.has(y));
       for (let i = 0; i < missing.length; i += 2) {
         if (myTok !== _hydrateTok) return;
         await Promise.allSettled(missing.slice(i, i + 2).map(y => ensureDayPools(y)));
@@ -1345,7 +1458,7 @@
   // =========================================================================
   function renderDateChips() {
     const ymd = ST.selectedYmd;
-    document.getElementById("dateChips").innerHTML = ST.sseBars.slice(-14).reverse().map(b => {
+    document.getElementById("dateChips").innerHTML = ST.sseBars.slice(-20).reverse().map(b => {
       const sum = getDaySummary(b.ymd), act = b.ymd === ymd ? "active" : "";
       const c = b.pct >= 0 ? "#C83A33" : "#166D58", isL = b.ymd === ST.latestYmd;
       return `<button class="d-chip ${act}" data-ymd="${b.ymd}" type="button">
@@ -1475,7 +1588,7 @@
     const emoPts = bars.map((b, i) => {
       const sum = getDaySummary(b.ymd);
       const sc = sum ? sum.emoScore : Math.max(16, Math.min(84, Math.round(48 + Math.tanh(b.pct / 1.5) * 28)));
-      return { x: gx(i), y: ey(sc), sc, maxB: sum ? sum.maxB : 0, topName: sum ? sum.topName : "", zt: sum ? sum.ztTotal : null, dt: sum ? sum.dtTotal : null, blow: sum ? sum.blowRate : null, b, real: !!sum };
+      return { x: gx(i), y: ey(sc), sc, maxB: sum ? sum.maxB : 0, topName: sum ? sum.topName : "", topList: sum?.topList || [], zt: sum ? sum.ztTotal : null, dt: sum ? sum.dtTotal : null, blow: sum ? sum.blowRate : null, b, real: !!sum };
     });
     const realPts = emoPts.filter(p => p.real);
     const firstRealIdx = emoPts.findIndex(p => p.real);
@@ -1667,9 +1780,10 @@
             <div class="gt-row"><span>S型情绪温度</span><span><b style="color:#F2D08A;">${pt.sc}°</b></span></div>
             ${pt.maxB > 0 ? `
               <div class="gt-row"><span>当日最高连板</span><span><b style="color:#FF8D85;">${pt.maxB}板 · ${pt.topName}</b></span></div>
+              ${pt.topList?.length > 1 ? `<div class="gt-row"><span>高标梯队前3</span><span style="color:#FAF8F3;">${pt.topList.join(" / ")}</span></div>` : ""}
               <div class="gt-row"><span>涨停 / 跌停 / 炸板</span><span>${pt.zt}涨 / ${pt.dt}跌 / ${pt.blow}%</span></div>
-            ` : `<div style="font-size:10px;color:rgba(250,248,243,0.62);margin-top:3px;">超15日免费池窗口（量价情绪估算）</div>`}
-            <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击此日可切换整页复盘</div>
+            ` : `<div style="font-size:10px;color:rgba(250,248,243,0.62);margin-top:3px;">点击此日即时拉取历史真实涨停池</div>`}
+            <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">★ 点击此日即可切换全页至当日复盘与IF-THEN预案</div>
           `;
           tipEl.style.display = "block";
           positionGlassTip(tipEl, el, e.clientX, e.clientY);
@@ -1680,7 +1794,7 @@
         tipEl.style.display = "none";
         updateHud(defaultI >= 0 ? defaultI : n - 1);
       },
-      onClickBar: (idx) => { if (idx >= 0 && idx < n && getDaySummary(bars[idx].ymd)) bootOrRefresh(bars[idx].ymd); }
+      onClickBar: (idx) => { if (idx >= 0 && idx < n) bootOrRefresh(bars[idx].ymd); }
     };
     bindZoomPanOnce(el);
     if (window.innerWidth <= 768) { const sc = el.closest(".svg-scroll"); if (sc) requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; }); }
@@ -1762,81 +1876,268 @@
   }
 
   // =========================================================================
-  // PILLAR 02: TOMORROW'S EXPECTATION & EXPLICIT RECOMMENDED PICKS
+  // PILLAR 02: FULL 2B+ & MAIN-LINE IF-THEN EXPECTATION & EXECUTION MATRIX
   // =========================================================================
+  let _lastPlanArgs = null;
+  function buildStockIfThenPlan(s, ctx) {
+    const secCnt = ctx.secCounts[s.sector] || 1;
+    const isMainSec = ctx.topSecNames.includes(s.sector) || secCnt >= 6;
+    const isSmallFast = s.amt <= 6.5 && s.fbt <= 93500 && s.turn <= 18;
+    const isOneWordExp = !s.hasHardRed && !s.is20 && s.isZT && (
+      s.isYizi ||
+      (s.lbc >= 3 && s.fbt <= 93500 && s.turn <= 18 && (ctx.isClimax || isMainSec || s.amt <= 6)) ||
+      (s.lbc === 2 && s.fbt <= 93200 && s.fund >= 1.5 && s.turn <= 12 && (ctx.isClimax || isMainSec))
+    );
+    const isHighTurn = !s.hasHardRed && !s.is20 && s.isZT && s.lbc >= 2 && (s.turn >= 28 || s.zbc >= 2);
+    const isCapRelay = !s.hasHardRed && !s.is20 && s.isZT && s.lbc >= 2 && s.amt >= 12 && !isOneWordExp;
+
+    // 0. Right-side Retreat Override (Cycles 6-7 / 8-9: Strict 0% Cash Rule!)
+    if (ctx.isRetreat) {
+      return {
+        cat: s.hasHardRed ? "avoid" : (s.is20 ? "trend" : (s.lbc >= 3 ? "high" : "tier2")),
+        cls: s.hasHardRed ? "avoid" : "relay2",
+        tag: s.hasHardRed ? "🚫 退潮期硬红线·绝对排雷" : "🛑 退潮右半区·仅观察禁接力",
+        tagBg: "#8F1D18",
+        priority: s.hasHardRed ? 95 : 70 + s.lbc * 5,
+        exp: `<b>【右半区条件严苛 · 刚性空仓 0%】</b> 当前处于退潮杀跌段（跌停 ${ctx.dtTotal} 家 / 炸板率 ${ctx.blowRate}%），按 24 课铁律停止一切弱转强、反包与连板接力；${s.name} 仅作为次日情绪风向标观察，不主动开仓。`,
+        ifBuy: `<b>IF</b> 次日补齐「点1九要素」（跌停骤降至个位数 + 指数上穿5日线放量≥10% + 该股超预期反包/大单一字带动 ${s.sector} 扩散）<b>→ THEN</b> 才解除空仓禁令，按右侧主线先于龙轻仓试错（首仓 ≤ 20%，单笔止损 ≤ 总资金 0.5%）。`,
+        elseBan: `<b>ELSE</b> 只要跌停未清零或盘中破分时均价线 <b>→ THEN</b> 严守 0% 刚性空仓纪律，绝不因“跌幅大/昨日强”伸手接退潮飞刀！`
+      };
+    }
+
+    // 1. Hard Red-Line Avoid Targets (Passive afternoon seal / Regulatory letter / Blown board)
+    if (s.hasHardRed) {
+      const reasons = s.flags.map(f => f.t).join("；");
+      return {
+        cat: "avoid", cls: "avoid", tag: "🚫 触发硬红线 · 严禁接力排雷", tagBg: "#8F1D18", priority: 98,
+        exp: `<b>【降级防核预期】</b> 虽占 ${s.spanTxt} 高度，但触发伪龙红线（${reasons}），按第 17/21 课降级为「纯市场高标/被动带板标」，明日合理预期为<b>大幅分歧、低开或被主线前排直接卡位</b>。`,
+        ifBuy: `<b>IF</b> 9:25 竞价意外强抢筹高开 ≥ +5%、开盘 3 分钟死守分时均价线且<b>全场无主线低位大单一字卡位</b> <b>→ THEN</b> 仅视为情绪活口参考（<b>仍严禁重仓接力</b>）；原持仓冲高不封板直接分批兑现。`,
+        elseBan: `<b>ELSE</b> 竞价高开不足 +3%、平低开、或开盘 5 分钟跌破分时均价线反抽不过 <b>→ THEN</b> 立刻确认老周期见顶被卡位，<b>0% 严禁抄底/接力/做龙回头</b>，严防 T+1 核按钮大面！`
+      };
+    }
+
+    // 2. 20cm Main-Line Leaders / Trend Core (中际旭创等)
+    if (s.is20 && s.pct >= 8) {
+      return {
+        cat: "trend", cls: "trend", tag: "🚀 20cm真主线先于龙 · 分歧低吸", tagBg: "#166D58", priority: 92 + Math.min(8, s.amt / 40),
+        exp: `<b>【主线中军 · 早盘冲高分歧回踩预期】</b> 所属「${s.sector}」（板块 ${secCnt} 涨停），今日 +${s.pct.toFixed(1)}% 成交 ${s.amt} 亿承载大资金主战场；按第 7/8/16 课趋势 A–C 规则，明日不要求连板一字，核心看<b>早盘分歧回踩均价线/5日线的承接力度</b>。`,
+        ifBuy: `<b>IF</b> 竞价温和开盘（-1% ~ +5% 不透支）+ 早盘回踩<b>分时均价线 (VWAP) 或 5 日线缩量止跌</b> + 重新放量翻红（回流 0 确认）且 ${s.sector} 板块整体稳健 <b>→ THEN</b> 左侧/回流低吸主线中军（占总仓 20%–30%，跌破分时均价线反抽不过/破 5 日线止损）。`,
+        elseBan: `<b>ELSE</b> 次日竞价直接高开 ≥ +10% 情绪透支、或放量滞涨跌破分时均价线反抽不过 <b>→ THEN</b> <b>严禁追高接盘！</b> 高潮次日 +1 加速滞涨只做持仓高抛做 T，绝不追买。`
+      };
+    }
+
+    // 3. Small-Cap / Fast-Seal One-Word Expectation Core (证通电子 / 全筑股份 / 利君股份 / 常山北明 等!)
+    if (isOneWordExp) {
+      const targetFund = Math.max(1.0, +(s.fund * 1.15).toFixed(1));
+      const secTag = isMainSec ? `主线「${s.sector}」强势发酵（${secCnt}涨停）` : `高潮环境 + 板块「${s.sector}」身位领先`;
+      return {
+        cat: "yizi", cls: "yizi",
+        tag: s.lbc >= 3 ? `🔥 ${s.lbc}B小盘核心 · 硬核一字预期` : "🔥 2B主线强封 · 一字加速预期",
+        tagBg: "#C83A33",
+        priority: 100 + s.lbc * 6 + Math.min(10, s.fund),
+        exp: `<b>【一字板硬预期 · 不开一字即低于预期！】</b> ${secTag} + 小盘早盘强封（首封 ${s.fbtStr} · 封单 ${s.fund} 亿 · 成交仅 ${s.amt} 亿 · 换手 ${s.turn}%），明日<b>唯一合理预期就是继续开大单一字板</b>（9:25 封单建议 ≥ ${targetFund} 亿或稳居同梯队第一）；<b>只要该一字却未开一字，立刻定性为「低于预期」！</b>`,
+        ifBuy: `<b>IF ①（顶死一字）</b> 9:15–9:25 封单稳居前排且加单顶死 <b>→ THEN</b> 买不到属正常，作为板块最强锚点，绝不退而求其次买杂毛跟风；<b>IF ②（一字开板唯一买点·第18课）</b> 开盘一字爆量开板但<b>分时死守均价线 (VWAP) 上方 + 买盘主动扫货 + 5 分钟内高质量回封</b>（达安全爆量且换手 ≤ 30%）<b>→ THEN</b> 允许右侧回封/水上承接切入（单笔仓位 ≤ 20%，破均价线反抽不过立刻止损）。`,
+        elseBan: `<b>ELSE（低于预期红线！）</b> 9:25 <b>没有开一字板</b>（仅高开 +2%~+7%、平低开、或 9:20 后大单撤单封单腰斩）<b>→ THEN</b> 明确判定为<b>「严重低于预期」</b>（资金借高潮兑现或主线被卡位），<b>0% 严禁凭“昨日强/小盘股”盲目低吸接盘！</b> 原持仓开盘 5 分钟不能反包上板或跌破均价线直接兑现。`
+      };
+    }
+
+    // 4. High-Turnover / Divergent 2B+ (Weak-to-Strong PK! e.g. 天圣制药 46% turnover)
+    if (isHighTurn) {
+      return {
+        cat: s.lbc >= 3 ? "high" : "tier2", cls: "turn",
+        tag: `⚡ ${s.lbc}B高换手分歧 · 弱转强预期`, tagBg: "#BC7E1D",
+        priority: 82 + s.lbc * 4,
+        exp: `<b>【高换手弱转强预期（非一字预期）】</b> 昨日换手高达 ${s.turn}%（炸板 ${s.zbc} 次 · 封单 ${s.fund} 亿），获利盘与分歧筹码极重；明日不奢求缩量一字，合理预期为<b>竞价强弱转强高开 +3% ~ +7% 并爆量抢筹</b>（第 19 课）。`,
+        ifBuy: `<b>IF</b> 9:25 竞价高开 <b>+3% ~ +7%</b> 且竞价成交额放大 + 开盘 5–10 分钟分时阶梯式拉升稳居均价线上 + <b>成为同身位（${s.lbc}进${s.lbc+1}）第一只主动封板</b>并带动「${s.sector}」脉冲 <b>→ THEN</b> 确认真弱转强，可打回封板或水上换手切入（仓位 ≤ 15%，止损跌破均价线/前低 -4%）。`,
+        elseBan: `<b>ELSE</b> 平开/低开后仅缓慢绿翻红（无板块扩散）、开盘换手飙升 ≥ 50% 爆历史天量滞涨不封、或被同身位更早封板卡位 <b>→ THEN</b> 按第 19 课红线 6/8 定性为<b>「假弱转强 / 天量出货」</b>，<b>0% 严禁买入！</b>`
+      };
+    }
+
+    // 5. Large-Capacity Main-Line 2B/3B (e.g. 拓维信息 成交20.9亿 封2.48亿)
+    if (isCapRelay) {
+      return {
+        cat: s.lbc >= 3 ? "high" : "tier2", cls: "relay2",
+        tag: `🏛 ${s.lbc}B容量核心 · 强高开承接预期`, tagBg: "#22517A",
+        priority: 86 + s.lbc * 4 + Math.min(6, s.fund),
+        exp: `<b>【大容量主线核心 · 强高开换手承接预期】</b> 成交 ${s.amt} 亿、封单 ${s.fund} 亿（换手 ${s.turn}%），属于「${s.sector}」（${secCnt} 涨停）容量中军型连板；不要求缩量一字，明日合理预期为<b>竞价高开 +2% ~ +6% 且开盘持续放量稳站均价线上</b>。`,
+        ifBuy: `<b>IF</b> 9:25 竞价高开 <b>+2% ~ +6%</b> + 开盘 15 分钟分时回踩均价线 (VWAP) 不破并主动翻红上攻 + 板块前排一字标（如小盘锚定标）未炸板 <b>→ THEN</b> 允许在均价线上方分批低吸或打放量换手板（仓位 ≤ 20%，跌破均价线反抽不过止损）。`,
+        elseBan: `<b>ELSE</b> 竞价低开 / 高开后 10 分钟内直线砸穿分时均价线且大单净流出、或板块前排一字核心集体炸板 <b>→ THEN</b> 说明主线分歧转退潮，<b>严禁抄底接力！</b>`
+      };
+    }
+
+    // 6. Standard 2B / 3B Turnover Relay (同身位 PK 淘汰赛)
+    const is3Plus = s.lbc >= 3;
+    return {
+      cat: is3Plus ? "high" : "tier2",
+      cls: is3Plus ? "turn" : "relay2",
+      tag: is3Plus ? `🥈 ${s.lbc}B中位晋级 · 同身位PK` : "⚡ 2进3淘汰赛 · 板块前排PK",
+      tagBg: is3Plus ? "#BC7E1D" : "#22517A",
+      priority: 72 + s.lbc * 5 + Math.min(5, s.fund),
+      exp: `<b>【${s.lbc}进${s.lbc+1} 同身位 PK 预期】</b> 所属「${s.sector}」（${secCnt} 涨停），昨日首封 ${s.fbtStr} · 封单 ${s.fund} 亿 · 换手 ${s.turn}%；${ctx.isClimax ? "高潮次日晋级率骤降，同梯队将残酷淘汰，" : ""}明日合理预期为<b>竞价高开 +2% ~ +6% 并迅速抢占板块第一上板身位</b>。`,
+      ifBuy: `<b>IF</b> 所属板块「${s.sector}」竞价延续强势 + 该股竞价涨幅居同身位前三 + <b>9:30–9:45 率先放量换手封板</b>（守住分时均价线且换手 10%–35% 健康区间）<b>→ THEN</b> 只买同梯队 PK 唯一胜出者（仓位 ≤ 15%，单笔最大止损 ≤ 总资金 1%）。`,
+      elseBan: `<b>ELSE</b> 竞价平低开被同板块更快个股卡位、或缩量无换手脉冲高开 >+7% 无承接、或午后才被动跟风上板 <b>→ THEN</b> 明确判定为<b>「后排跟风/淘汰品」</b>，<b>0% 严禁买入！</b> 持仓逢冲高无力先卖弱票。`
+    };
+  }
+
   function renderTomorrowPlan(cur, sseB, cybB, qNode, posT) {
+    _lastPlanArgs = [cur, sseB, cybB, qNode, posT];
     const isClimax = cur.zt.total >= 150 && cur.dt.total <= 5;
+    const isRetreat = cur.blowRate >= 48 || cur.dt.total >= 25 || sseB.pct <= -1.5;
     const isIce = cur.dt.total >= 25;
-    const isEve = cur.dt.total <= 12 && cur.zt.total >= 45 && cur.zt.total < 150;
+    const isEve = !isRetreat && cur.dt.total <= 12 && cur.zt.total >= 45 && cur.zt.total < 150;
+
+    // Count sector strength for context-aware expectation rules!
+    const secCounts = {};
+    cur.zt.pool.forEach(x => { const k = x.hybk || "其他"; secCounts[k] = (secCounts[k] || 0) + 1; });
+    const topSecs = Object.entries(secCounts).sort((a, b) => b[1] - a[1]);
+    const topSecNames = topSecs.slice(0, 4).map(x => x[0]);
+    const topSecStr = topSecs.slice(0, 4).map(([k, v]) => `<b>${k}</b>(${v}涨)`).join(" · ");
+
     const headline = isClimax
-      ? "明日预期：高潮次日「早盘冲高分歧 → 强承接者晋级」，去弱留强聚焦前排核心！"
-      : isIce ? "明日预期：二次冰点后紧盯「核按钮是否清零」，绝不提前抄底老周期，只盯节点1新龙！"
-      : isEve ? "明日预期：卖盘已近枯竭，重点观察「节点1」是否放量共振，优中选优做主动封板前排！"
-      : "明日预期：震荡轮动格局，严守「只做高标活口或20cm主线中军，不做后排杂毛」！";
+      ? "明日总纲：高潮次日「早盘分歧淘汰 → 主线前排一字定锚 / 强承接者晋级」，绝不接低于预期杂毛！"
+      : isRetreat ? "明日总纲：右半区【条件严苛】· 刚性空仓 0%，管住手防核按钮，紧盯点1九要素何时齐全！"
+      : isEve ? "明日总纲：卖盘枯竭（节点1前夜）· 紧盯明日 9:15–9:40 放量共振与首只超预期一字主线！"
+      : "明日总纲：结构震荡轮动 · 严守「买主线先于龙/高标活口，卖先砍后排跟风与被动高标」！";
+
     const branchA = isClimax
-      ? "【分支 A · 进攻剧本】开盘30分钟成交额维持万亿节奏、20cm先于龙继续领涨、3B/4B身位龙强封或弱转强承接 → 顺势围绕首选核心做分歧低吸/换手晋级，仓位上限 5–7 成。"
-      : isIce ? "【分支 A · 节点1重生】跌停锐减至个位数 + 午后无新增核按钮 + 新题材首板/2板放量突破 → 触发右侧试错信号，首仓 2–3 成切入新周期前排。"
-      : "【分支 A · 放量突破】大盘放量站稳 MA5 且 3板以上晋级率 ≥50% → 围绕当日最强主线前排核心（封单大+早盘主动）接力，仓位 3–5 成。";
+      ? "【分支 A · 超预期延续】9:25 主线小盘前排全部大单一字顶死 + 开盘 30 分钟两市维持万亿放量 + 20cm 中军回踩均价线强承接 → 顺势围绕主线容量核心低吸或做 3B/4B 唯一弱转强胜出者，总仓上限 5–7 成。"
+      : isRetreat ? "【分支 A · 节点1右侧重启（唯一解禁条件）】同时满足：跌停骤降至个位数 + 883958/883900 跳空高开 + 出现超预期大单一字新主线 + 指数上穿 5 日线且前 10 分钟放量 ≥10% → 才允许右侧试错 2–3 成。"
+      : "【分支 A · 放量共振进攻】大盘放量站稳 MA5 且 2板+ 晋级率 ≥50% + 主线板块扩散 → 围绕当日最强主线前排核心（一字开板回封 / 真弱转强）接力，仓位 3–5 成。";
+
     const branchB = isClimax
-      ? "【分支 B · 分歧兑现】高开后炸板率迅速飙升 >40% 或最高板(被动带板标)直接核按钮下杀 → 严禁追高接力，兑现获利筹码，等回踩分时均线/MA5 二次确认。"
-      : isIce ? "【分支 B · 继续杀跌】跌停家数继续扩大或高标继续一字跌停 → 严格空仓/≤1成观察，管住手就是大赚！"
-      : "【分支 B · 缩量回落】冲高无量承接、中位3B集中断板 → 及时减仓防守，仅留红线100分水上核心。";
+      ? "【分支 B · 低于预期强分歧（必防！）】主线小盘核心该一字却未开一字（低于预期）或开盘后炸板率飙升 >40% + 老周期最高板触发核按钮 → 严禁追高接盘！立刻先砍后排跟风与不及预期标的，退守分时均价线/5日线二次确认。"
+      : isRetreat ? "【分支 B · 退潮延续】跌停继续扩大或高标继续核按钮 → 无条件 0% 刚性空仓，绝不因“连续杀跌”伸手抄底！"
+      : "【分支 B · 缩量回落】冲高无量承接、中位 3B 集中断板 → 迅速压降仓位至 ≤2 成，仅留红线 100 分水上核心。";
 
-    const cleanDragons = ST.unifiedStocks.filter(s => s.isZT && !s.hasHardRed && s.lbc >= 3).sort((a, b) => (b.isYizi?1:0)-(a.isYizi?1:0) || b.fund-a.fund || b.lbc-a.lbc);
-    const pick1 = cleanDragons[0] || ST.unifiedStocks.find(s => s.isZT && !s.hasHardRed);
-    const pick2 = cleanDragons[1] || ST.unifiedStocks.find(s => s.isZT && !s.hasHardRed && s.lbc === 2 && s.code !== pick1?.code);
-    const pick20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10 && !s.hasHardRed).sort((a, b) => b.amt - a.amt)[0];
-    const pick2B = ST.unifiedStocks.filter(s => s.isZT && s.lbc === 2 && !s.hasHardRed).sort((a, b) => b.fund - a.fund)[0];
-    const avoidStock = ST.unifiedStocks.filter(s => s.hasHardRed && (s.lbc >= 4 || s.blewBoard)).sort((a, b) => b.lbc - a.lbc || b.amt - a.amt)[0];
+    const bidChecklist = isClimax
+      ? `<div><b>① 主线一字定锚检验：</b>今日最强主线为 ${topSecStr}；主线小盘前排（如早盘秒封/一字身位股）<b>明日必须开大单一字</b>，不开一字即低于预期！</div>
+         <div><b>② 同身位 PK 顺序：</b>按 24 课买点优先级 <b>主线先于龙 > 主线连板龙 > 主线空间龙 > 市场最高板</b>；卖出严格相反，先砍被动高标与跟风！</div>
+         <div><b>③ 盘中生命线：</b>任何买入标的跌破<b>分时均价线 (VWAP) 且反抽不过</b>即视为买点失效，单笔计划最大亏损严控 ≤ 账户 <b>0.5%–1%</b>。</div>`
+      : `<div><b>① 9:15–9:25 竞价验真：</b>核对昨日涨停/连板指数是否跳空红开，紧盯当日最强主线 ${topSecStr} 封单是否全场最大。</div>
+         <div><b>② 9:30–9:40 开盘确认：</b>核对大盘是否站稳 5 日线、预估放量 ≥10%，以及 2B+ 同身位谁率先主动封板带动板块扩散。</div>
+         <div><b>③ 严禁盘中扩池：</b>只做盘前写死 IF-THEN 预案的标的，严禁亏损加仓，破分时均价线反抽不过无条件执行止损。</div>`;
 
-    const cards = [];
-    if (pick1) cards.push({ cls:"", tag:"🥇 明日身位核心首选", tagBg:"#C83A33", s:pick1,
-      why:`${pick1.spanTxt}（${pick1.sector}）· 首封 ${pick1.fbtStr} · 封单 ${pick1.fund}亿 · 换手 ${pick1.turn}% · 红线 ${pick1.redScore}分全通过。`,
-      rule:`明日观察：竞价高开 +3%~+7% 放量换手承接水上可盯弱转强；若高开秒板缩量不追，跌破分时均线放弃。` });
-    if (pick20) cards.push({ cls:"trend", tag:"🚀 20cm 真主线先于龙", tagBg:"#166D58", s:pick20,
-      why:`${pick20.sector} 绝对中军 · 今日 +${pick20.pct.toFixed(1)}% · 成交 ${pick20.amt}亿，大资金主战场，承载主线方向。`,
-      rule:`明日观察：早盘分歧回踩分时均线(VWAP)或5日线不破且承接强劲时低吸，严禁情绪高潮日盲目追高 +15% 以上。` });
-    const third = (pick2 && pick2.code !== pick1?.code) ? pick2 : pick2B;
-    if (third) cards.push({ cls:"relay", tag:third.lbc>=3?"🥈 中高位晋级备选":"⚡ 2板最强封单梯队", tagBg:"#BC7E1D", s:third,
-      why:`${third.spanTxt}（${third.sector}）· 首封 ${third.fbtStr} · 封单 ${third.fund}亿 · 换手 ${third.turn}%，板块身位梯队清晰。`,
-      rule:`明日观察：看同梯队 PK 谁先上板/谁承接最强，去弱留强，只做板块第一身位。` });
-    if (avoidStock) cards.push({ cls:"avoid", tag:"🚫 明日明确回避 / 排雷", tagBg:"#8F1D18", s:avoidStock,
-      why:`${avoidStock.spanTxt} · 触发硬红线：${avoidStock.flags.map(f=>f.t).join("；")}。`,
-      rule:`纪律红线：老周期纯最高板/被动带板标，明早一旦低开或承接走弱极易触发核按钮，严禁盲目接力！` });
+    // Build IF-THEN cards for ALL 2B+ stocks + Top 3 20cm main-line leaders!
+    const ctx = { isClimax, isRetreat, isIce, isEve, qNode, posT, secCounts, topSecNames, dtTotal: cur.dt.total, blowRate: cur.blowRate };
+    const pool2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2);
+    const pool20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10 && !s.hasHardRed).sort((a, b) => b.amt - a.amt).slice(0, 3);
+    const seen = new Set();
+    const candidates = [];
+    [...pool2Plus, ...pool20].forEach(s => { if (!seen.has(s.code)) { seen.add(s.code); candidates.push(s); } });
+
+    const allPlans = candidates.map(s => ({ s, ...buildStockIfThenPlan(s, ctx) }))
+      .sort((a, b) => b.priority - a.priority || b.s.lbc - a.s.lbc || b.s.fund - a.s.fund);
+
+    const cnts = {
+      all: allPlans.length,
+      yizi: allPlans.filter(x => x.cat === "yizi").length,
+      high: allPlans.filter(x => x.s.lbc >= 3 && !x.s.hasHardRed).length,
+      tier2: allPlans.filter(x => x.s.lbc === 2 && !x.s.hasHardRed).length,
+      trend: allPlans.filter(x => x.cat === "trend").length,
+      avoid: allPlans.filter(x => x.cat === "avoid").length,
+    };
+
+    const filtered = allPlans.filter(x => {
+      if (ST.planFilter === "yizi") return x.cat === "yizi";
+      if (ST.planFilter === "high") return x.s.lbc >= 3 && !x.s.hasHardRed;
+      if (ST.planFilter === "tier2") return x.s.lbc === 2 && !x.s.hasHardRed;
+      if (ST.planFilter === "trend") return x.cat === "trend";
+      if (ST.planFilter === "avoid") return x.cat === "avoid";
+      return true;
+    });
+
+    const limit = ST.planExpand ? filtered.length : Math.min(6, filtered.length);
+    const visible = filtered.slice(0, limit);
+    const hiddenCnt = filtered.length - visible.length;
+
+    const tabs = [
+      ["all", `全部 2B+ 与核心 (${cnts.all})`],
+      ["yizi", `🔥 一字硬预期 (${cnts.yizi})`],
+      ["high", `🏆 3B+ 高度梯队 (${cnts.high})`],
+      ["tier2", `⚡ 2B 晋级PK (${cnts.tier2})`],
+      ["trend", `🚀 20cm主线中军 (${cnts.trend})`],
+      ["avoid", `🚫 红线排雷 (${cnts.avoid})`]
+    ];
 
     document.getElementById("tomorrowPlanGrid").innerHTML = `
-      <div class="glass-card plan-macro">
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-            <span class="badge b-dark">${qNode}</span>
-            <span style="font-size:11px;font-weight:900;color:var(--red);">明日仓位上限：${posT}</span>
-          </div>
-          <div style="font-family:var(--font-serif);font-size:16.5px;font-weight:900;color:#11161F;line-height:1.4;">${headline}</div>
-        </div>
-        <div class="branch-box branch-a">${branchA}</div>
-        <div class="branch-box branch-b">${branchB}</div>
-        <div style="font-size:10.5px;color:var(--ink-3);font-weight:600;">※ 右侧卡片点击后直接从屏幕右侧滑出毛玻璃深度看盘抽屉（含支撑压力位与筹码峰），供复盘研究参考。</div>
-      </div>
-      <div class="picks-grid">
-        ${cards.map(c => `
-          <div class="pick-card ${c.cls}" data-open-code="${c.s.code}">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
-                <span class="pk-tag" style="background:${c.tagBg};color:#FFF;">${c.tag}</span>
-                <span style="font-family:var(--font-mono);font-size:11.5px;font-weight:800;color:${c.s.pct>=0?"#C83A33":"#166D58"};">${c.s.price.toFixed(2)} (${c.s.pct>=0?"+":""}${c.s.pct.toFixed(1)}%)</span>
-              </div>
-              <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
-                <span class="pk-name">${c.s.name}</span>
-                <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);font-weight:700;">${c.s.code}</span>
-                <span class="badge b-blue">${c.s.spanTxt}</span>
-              </div>
-              <div class="pk-why">${c.why}</div>
+      <div class="plan-top">
+        <div class="glass-card plan-macro">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+              <span class="badge ${isRetreat?"b-err":"b-dark"}">${qNode}</span>
+              <span style="font-size:11.5px;font-weight:900;color:var(--red);">明日仓位硬上限：${posT}</span>
             </div>
-            <div class="pk-rule">${c.rule}</div>
+            <div style="font-family:var(--font-serif);font-size:16px;font-weight:900;color:#11161F;line-height:1.42;">${headline}</div>
           </div>
-        `).join("")}
+          <div class="branch-box branch-a">${branchA}</div>
+          <div class="branch-box branch-b">${branchB}</div>
+        </div>
+        <div class="glass-card plan-macro">
+          <div class="card-h" style="margin-bottom:2px;">
+            <span>9:15–9:40 竞价与盘口硬核核对卡（24课铁律）</span>
+            <span class="badge b-blue">共拆解 ${allPlans.length} 只核心标</span>
+          </div>
+          <div class="bid-check" style="display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center;">
+            ${bidChecklist}
+          </div>
+          <div style="font-size:10.4px;color:var(--ink-3);font-weight:700;">※ 下方覆盖全部 2 连板及以上梯队 + 20cm 主线中军；点击任意卡片立刻滑出右侧毛玻璃筹码/K线抽屉。</div>
+        </div>
       </div>
+
+      <div class="if-toolbar">
+        <div class="if-tabs">
+          ${tabs.map(([k, lbl]) => `<button class="if-tab ${ST.planFilter===k?"active":""}" data-plan-tab="${k}" type="button">${lbl}</button>`).join("")}
+        </div>
+        ${filtered.length > 6 ? `<button class="exp-btn" id="btnPlanExpand" type="button" style="width:auto;margin-top:0;padding:4px 12px;">${ST.planExpand ? "收起至精选前 6 只 ▲" : `展开全部 ${filtered.length} 只 2B+ 细化预案 ▼`}</button>` : ""}
+      </div>
+
+      <div class="if-grid">
+        ${visible.length ? visible.map(c => {
+          const s = c.s;
+          const scCnt = secCounts[s.sector] || 1;
+          return `
+            <div class="if-card ${c.cls}" data-open-code="${s.code}">
+              <div class="if-head">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="pk-tag" style="background:${c.tagBg};color:#FFF;">${c.tag}</span>
+                  <span class="pk-name">${s.name}</span>
+                  <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);font-weight:700;">${s.code}</span>
+                  <span class="badge b-blue">${s.spanTxt}</span>
+                </div>
+                <span style="font-family:var(--font-mono);font-size:12px;font-weight:900;color:${s.pct>=0?"#C83A33":"#166D58"};">${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
+              </div>
+              <div class="if-meta">
+                <span>板块 <b>${s.sector}</b>(${scCnt}涨)</span>
+                <span>首封 <b>${s.fbtStr}</b></span>
+                <span style="color:#C83A33;">封单 <b>${s.fund>0?s.fund+"亿":"--"}</b></span>
+                <span>成交 <b>${s.amt}亿</b></span>
+                <span>换手 <b>${s.turn}%</b></span>
+                <span style="color:${s.hasHardRed?"#C83A33":"#166D58"};">红线 <b>${s.redScore}分</b></span>
+              </div>
+              <div class="if-row if-exp"><span class="if-lbl" style="color:#8F5B0B;">🎯 明日合理预期：</span>${c.exp}</div>
+              <div class="if-row if-buy"><span class="if-lbl" style="color:#0E5947;">✅ 可买条件 (IF→THEN)：</span>${c.ifBuy}</div>
+              <div class="if-row if-ban"><span class="if-lbl" style="color:#A8241E;">❌ 禁买/不及预期红线：</span>${c.elseBan}</div>
+            </div>
+          `;
+        }).join("") : `<div class="glass-card" style="grid-column:span 2;text-align:center;padding:24px;color:var(--ink-3);font-weight:800;">当前分类暂无标的，点击「全部 2B+ 与核心」查看完整预案。</div>`}
+      </div>
+      ${hiddenCnt > 0 ? `<button class="exp-btn" id="btnPlanExpandBottom" type="button">▼ 展开剩余 ${hiddenCnt} 只 2B+ 梯队 IF-THEN 详细预案（共 ${filtered.length} 只）</button>` : ""}
     `;
+
+    document.querySelectorAll("[data-plan-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ST.planFilter = btn.dataset.planTab;
+        ST.planExpand = false;
+        if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
+      });
+    });
+    ["btnPlanExpand", "btnPlanExpandBottom"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", () => {
+        ST.planExpand = !ST.planExpand;
+        if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
+      });
+    });
   }
 
   // =========================================================================
@@ -2775,7 +3076,7 @@
   // Zoom & Scrub Controls
   document.getElementById("heroZoomIn").addEventListener("click", () => { ST.heroView.count = Math.max(12, Math.round(ST.heroView.count * 0.72)); renderHeroInteractive(); });
   document.getElementById("heroZoomOut").addEventListener("click", () => { ST.heroView.count = Math.min(120, Math.round(ST.heroView.count * 1.38)); renderHeroInteractive(); });
-  document.getElementById("heroReset").addEventListener("click", () => { ST.heroView.count = 22; ST.heroView.endOffset = 0; renderHeroInteractive(); });
+  document.getElementById("heroReset").addEventListener("click", () => { ST.heroView.count = 26; ST.heroView.endOffset = 0; renderHeroInteractive(); });
   document.getElementById("heroScrub").addEventListener("input", (e) => {
     const maxOff = Math.max(0, ST.sseBars.length - ST.heroView.count);
     ST.heroView.endOffset = Math.max(0, maxOff - (+e.target.value)); renderHeroInteractive();
