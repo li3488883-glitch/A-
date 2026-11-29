@@ -1,0 +1,41 @@
+name: 每日收盘自动复盘与个股筛选 (A股系统)
+
+on:
+  schedule:
+    # 北京时间每个交易日(周一至周五) 15:25 自动执行 (UTC 07:25)
+    - cron: "25 7 * * 1-5"
+  workflow_dispatch: # 支持在 GitHub 页面手动一键立刻刷新！
+
+permissions:
+  contents: write
+
+jobs:
+  daily-screen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install free market data dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Fetch free A-share market data & run 24-lesson screening engine
+        run: python scripts/fetch_data.py --mode live
+
+      - name: Commit & push updated daily screening snapshot
+        run: |
+          git config user.name "A股系统自动复盘机器人"
+          git config user.email "bot@ashare-system.local"
+          git add docs/data/
+          if git diff --staged --quiet; then
+            echo "今日为非交易日或数据无变化，跳过提交。"
+          else
+            git commit -m "chore(data): 自动更新每日情绪周期复盘与选股池 ($(date +'%Y-%m-%d'))"
+            git push
+          fi

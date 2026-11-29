@@ -1,0 +1,52 @@
+[
+  {
+    "date": "2026-11-27",
+    "weekday": "周五",
+    "stage": "启动 → 跳级发酵高潮",
+    "quadrant_type": "relax",
+    "sse_pct": 3.73,
+    "cyb_pct": 11.61,
+    "zt_count": 417,
+    "dt_count": 0
+  },
+  {
+    "date": "2026-11-26",
+    "weekday": "周四",
+    "stage": "冰点末端 · 节点1前夜",
+    "quadrant_type": "eve",
+    "sse_pct": 0.01,
+    "cyb_pct": 0.29,
+    "zt_count": 66,
+    "dt_count": 8
+  },
+  {
+    "date": "2026-11-25",
+    "weekday": "周三",
+    "stage": "杀空间 · 二次冰点",
+    "quadrant_type": "ice",
+    "sse_pct": -2.03,
+    "cyb_pct": -4.19,
+    "zt_count": 54,
+    "dt_count": 43
+  },
+  {
+    "date": "2026-11-24",
+    "weekday": "周二",
+    "stage": "炸尾盘 · 强分歧兑现",
+    "quadrant_type": "strict",
+    "sse_pct": 0.27,
+    "cyb_pct": -0.05,
+    "zt_count": 60,
+    "dt_count": 14
+  },
+  {
+    "date": "2026-11-23",
+    "weekday": "周一",
+    "stage": "冰点 → 启动试探",
+    "quadrant_type": "probe",
+    "sse_pct": 0.15,
+    "cyb_pct": 3.08,
+    "zt_count": 148,
+    "dt_count": 4
+  }
+]

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A股系统 · 24课情绪周期与龙头战法每日筛选台</title>
+  <meta name="description" content="基于24课情绪周期、第一性原理与10条伪龙红线的A股每日自动复盘与重K线选股系统（免费公开行情 + GitHub Actions 自动更新）。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <div class="editorial-frame">
+      <!-- Top Editorial Meta -->
+      <div class="top-meta">
+        <div class="meta-left">
+          <span class="plate-tag" id="plateTag">A股系统 · LIVE</span>
+          <span id="metaSource">数据源加载中...</span>
+        </div>
+        <div class="meta-actions">
+          <a class="btn-ghost" id="btnActions" href="https://github.com/li3488883-glitch/A-stock-system/actions" target="_blank" rel="noopener">
+            ↻ 手动触发今日选股 (Actions)
+          </a>
+          <button class="btn-ghost" id="btnOpenAuditor" type="button">
+            ✦ 自定义个股10红线体检
+          </button>
+        </div>
+      </div>
+
+      <!-- Masthead -->
+      <header class="masthead">
+        <div class="mh-brand">
+          <h1>A股系统 · 情绪周期与龙头战法每日筛选台</h1>
+          <p class="mh-sub" id="mhStageSub">重 K 线 · 重图形 · 轻文字 · 每日收盘自动跑 24 课周期定位与 10 条伪龙红线排雷</p>
+        </div>
+        <div class="mh-status">
+          <div class="quadrant-pill" id="quadrantPill">
+            <span class="qp-lbl" id="cycleNodeLbl">周期节点</span>
+            <span class="qp-val" id="quadrantVal">加载中...</span>
+          </div>
+          <div class="pos-card">
+            <span class="qp-lbl" style="color:var(--ink-muted);">体系建议仓位</span>
+            <div class="pos-segs" id="posSegs"></div>
+            <span style="font-size:11.5px;font-weight:900;" id="posLabel">--</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Historical Date Switcher -->
+      <nav class="date-timeline" aria-label="历史复盘日期切换">
+        <span class="dt-label">交易日切换 (零事后诸葛亮视角)：</span>
+        <div id="dateChips" style="display:flex;gap:7px;"></div>
+      </nav>
+
+      <!-- Market KPI Strip -->
+      <section class="kpi-bar" id="kpiBar" aria-label="当日情绪核心指标"></section>
+
+      <!-- Section 1: Twin Interactive Index K-Lines + Next-Day Ghost Forecast -->
+      <div class="section-head">
+        <div class="sh-title">
+          <span class="sh-num">01</span>
+          <span>大盘锚 × 弹性锚 · 真实日 K 与右侧虚线「明日双分支」推演</span>
+        </div>
+        <span class="sh-note">鼠标悬停任意 K 线查看精确 OHLCV / MA5 / MA10 · 右侧虚线严格截断在当日 15:00 收盘推演</span>
+      </div>
+
+      <section class="twin-kline-grid">
+        <article class="kline-panel">
+          <div class="kp-head">
+            <div class="kp-left">
+              <span class="kp-badge" style="background:#1B2028;">大盘锚</span>
+              <span class="kp-name">上证指数</span>
+              <span class="kp-code">000001.SH</span>
+            </div>
+            <div class="kp-right">
+              <span class="kp-price" id="ssePrice">--</span>
+              <span style="color:#C2882A;">━ MA5</span>
+              <span style="color:#6D4C7D;">┄ MA10</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="sseChartWrap"></div>
+          <div class="branch-mini-row" id="sseBranches"></div>
+        </article>
+
+        <article class="kline-panel">
+          <div class="kp-head">
+            <div class="kp-left">
+              <span class="kp-badge" style="background:#C63D36;">弹性主线锚</span>
+              <span class="kp-name">创业板指</span>
+              <span class="kp-code">399006.SZ</span>
+            </div>
+            <div class="kp-right">
+              <span class="kp-price" id="cybPrice">--</span>
+              <span style="color:#C2882A;">━ MA5</span>
+              <span style="color:#6D4C7D;">┄ MA10</span>
+            </div>
+          </div>
+          <div class="svg-wrap" id="cybChartWrap"></div>
+          <div class="branch-mini-row" id="cybBranches"></div>
+        </article>
+      </section>
+
+      <!-- Point 1 Golden Signal LED Strip & Concise First Principles -->
+      <section class="signal-panel" aria-label="节点1黄金信号灯与第一性原理">
+        <div class="led-grid" id="point1Leds"></div>
+        <div class="fp-strip" id="fpStrip"></div>
+        <div class="next-plan-banner">
+          <span class="npb-tag">次日核心预案</span>
+          <span id="nextPlanText">--</span>
+        </div>
+      </section>
+
+      <!-- Section 2: Daily Stock Screener (Heavy K-Line Cards) -->
+      <div class="section-head">
+        <div class="sh-title">
+          <span class="sh-num">02</span>
+          <span>每日自动筛选个股池 · 四大战法 × 10 条伪龙红线实时排雷</span>
+        </div>
+        <span class="sh-note" id="stockCountNote">点击任意个股 K 线卡展开大图 + 分时均价线解剖</span>
+      </div>
+
+      <div class="screener-bar">
+        <div class="track-tabs" id="trackTabs">
+          <button class="track-tab active" data-track="all" type="button">全部核心池</button>
+          <button class="track-tab" data-track="mainline_20cm" type="button">20cm真主线先于龙</button>
+          <button class="track-tab" data-track="board_ladder" type="button">连板身位梯队</button>
+          <button class="track-tab" data-track="crossing_dragon" type="button">冰点逆势穿越</button>
+          <button class="track-tab" data-track="dragon_pullback" type="button">龙回头 / N+1</button>
+        </div>
+        <div class="filter-controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="chkOnlyPassed" />
+            <span>仅看通过红线验真（隐藏高危伪龙）</span>
+          </label>
+          <input class="search-input" id="stockSearch" type="search" placeholder="搜索代码 / 名称 / 板块..." />
+        </div>
+      </div>
+
+      <section class="stock-grid" id="stockGrid" aria-label="每日筛选个股K线卡片"></section>
+
+      <!-- Section 3: Interactive 10-Red-Line Custom Stock Auditor -->
+      <div class="section-head" id="auditorSection">
+        <div class="sh-title">
+          <span class="sh-num">03</span>
+          <span>买前 10 秒防踩坑 · 10 条伪龙红线自检仪（实盘通用）</span>
+        </div>
+        <span class="sh-note">勾选你准备买入个股存在的瑕疵，系统按 24 课红线规则实时输出仓位建议</span>
+      </div>
+
+      <section class="auditor-box">
+        <div class="auditor-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input class="search-input" id="customStockName" type="text" placeholder="输入自选股名称/代码（如 克来机电）" style="width:240px;" />
+            <button class="btn-ghost" id="btnResetAuditor" type="button">重置勾选</button>
+          </div>
+          <span style="font-size:11.5px;color:var(--ink-muted);font-weight:700;">基于第14 / 16 / 17 / 18 / 22课提炼</span>
+        </div>
+        <div class="auditor-checks" id="auditorChecks"></div>
+        <div class="auditor-result" id="auditorResult"></div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="site-footer">
+        <span>A股系统 · 免费公开行情驱动（AKShare / 东方财富 / 腾讯财经） · GitHub Actions 每个交易日 15:25 自动更新</span>
+        <span>本系统仅供交易体系学习与复盘研究使用，不构成任何投资建议</span>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Stock Detail & Intraday VWAP Inspection Modal -->
+  <div class="modal-backdrop" id="stockModal" role="dialog" aria-modal="true" aria-label="个股K线与红线验真详情">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <span class="plate-tag" id="modalRoleTag">角色定位</span>
+          <h2 id="modalTitle" style="font-family:var(--serif);font-size:21px;font-weight:900;margin-top:5px;">--</h2>
+        </div>
+        <button class="modal-close" id="btnCloseModal" type="button">✕ 关闭</button>
+      </div>
+      <div class="modal-charts" id="modalCharts"></div>
+      <div id="modalDiagnosis" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
