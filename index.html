@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>龙脉 LongMai · A股情绪周期与龙头量化终端 v7.0</title>
+  <title>龙脉 LongMai · A股情绪周期与龙头量化终端 v8.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -851,6 +851,212 @@
       .drawer-head { padding: 11px 13px; }
       .drawer-body { padding: 11px 12px 24px 12px; }
     }
+
+    /* =========================================================================
+       v8.0 CRAFT UPGRADES: Linear Dark Glow, Compact Ticker, Gauge, Tickets
+       ========================================================================= */
+    html.dark .glass,
+    html.dark .glass-card,
+    html.dark .kpi,
+    html.dark .if-card,
+    html.dark .anom-card,
+    html.dark .d-card,
+    html.dark .sec-echelon,
+    html.dark .anom-kpi,
+    html.dark .quad-pill,
+    html.dark .pos-card {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    html.dark .if-card:hover,
+    html.dark .anom-card:hover,
+    html.dark .d-card:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Dark Mode SVG S-Curve Peak Pills -> Sleek Frosted Charcoal */
+    html.dark .svg-box svg rect[fill="#FAF8F3"],
+    html.dark .svg-box svg rect[fill="rgba(255,255,255,0.92)"],
+    html.dark .svg-box svg rect[fill="#FFFFFF"],
+    html.dark .svg-box svg rect[fill="rgba(255,255,255,0.9)"] {
+      fill: #1F1F24 !important;
+      stroke: rgba(255, 255, 255, 0.16) !important;
+    }
+    html.dark .svg-box svg text[fill="#161C26"],
+    html.dark .svg-box svg text[fill="#141923"],
+    html.dark .svg-box svg text[fill="#11161F"] {
+      fill: #FAFAFA !important;
+    }
+    html.dark .svg-box svg rect[fill="#C83A33"] { fill: #E11D48 !important; }
+    html.dark .svg-box svg rect[fill="#166D58"] { fill: #10B981 !important; }
+
+    /* Clean 6px Semantic Status Dots (Replaces Clashing Native Emojis!) */
+    .sdot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      flex-shrink: 0; vertical-align: middle; margin-right: 5px;
+    }
+    .sdot-red   { background: var(--red); }
+    .sdot-green { background: var(--green); }
+    .sdot-gold  { background: var(--gold); }
+    .sdot-blue  { background: var(--blue); }
+    .sdot-dark  { background: var(--ink-1); }
+    .sdot-muted { background: var(--ink-3); }
+
+    /* Context-Aware Compact Ticker Bar (Auto-Replaces 6-Card KPI Wall on Tabs 02-06!) */
+    .compact-ticker {
+      display: none;
+      align-items: center; gap: 14px; overflow-x: auto; scrollbar-width: none;
+      padding: 7px 14px; border-radius: 10px;
+      background: var(--muted-2); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .compact-ticker::-webkit-scrollbar { display: none; }
+    .ct-item { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
+    .ct-item b { font-family: var(--font-mono); color: var(--ink-1); font-weight: 700; }
+    .ct-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
+    .app-content.compact-kpi #kpiRow { display: none; }
+    .app-content.compact-kpi #compactTicker { display: flex; }
+
+    /* Tab 01 Hero Grid: Left Interactive S-Curve + Right Semi-Circle Gauge & Point-1 9-Factors */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(305px, 0.92fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .gauge-card {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .semi-gauge-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 4px 0 2px 0; position: relative;
+    }
+    .semi-gauge-wrap svg { width: 100%; max-width: 240px; height: auto; display: block; }
+    .relay-mini-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+    .relay-mini {
+      background: var(--muted-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; text-align: center;
+    }
+    .relay-mini .rm-l { font-size: 10px; color: var(--ink-3); font-weight: 500; }
+    .relay-mini .rm-v { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; margin-top: 1px; }
+
+    /* Point-1 9-Factor Checklist */
+    .p1-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; color: var(--ink-1);
+      padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .p1-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .p1-item {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 7px; border-radius: 7px;
+      background: var(--muted-2); border: 1px solid var(--border);
+      font-size: 10.6px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .p1-item.pass { color: var(--ink-1); border-color: rgba(5, 150, 105, 0.30); background: var(--green-soft); }
+    .p1-item.fail { opacity: 0.65; }
+    .p1-code { font-family: var(--font-mono); font-size: 9.8px; color: var(--ink-3); font-weight: 700; }
+    .p1-item.pass .p1-code { color: var(--green); }
+
+    /* Structured IF-THEN Institutional Ticket Card */
+    .if-kv-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+    .if-kv {
+      background: var(--muted-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6.5px 8.5px; min-width: 0;
+    }
+    .if-kv .kl { font-size: 10px; color: var(--ink-3); font-weight: 600; }
+    .if-kv .kv { font-size: 11.4px; font-weight: 700; color: var(--ink-1); margin-top: 2px; line-height: 1.3; }
+    .if-ban-line {
+      display: flex; align-items: flex-start; gap: 6px;
+      padding: 7px 10px; border-radius: 8px;
+      background: var(--red-soft); border: 1px solid rgba(220, 38, 38, 0.22);
+      font-size: 11.2px; font-weight: 600; color: var(--ink-1); line-height: 1.45;
+    }
+    .if-details {
+      border-top: 1px dashed var(--border); padding-top: 6px;
+    }
+    .if-details summary {
+      list-style: none; cursor: pointer; font-size: 11px; font-weight: 600;
+      color: var(--ink-3); display: flex; justify-content: space-between; align-items: center;
+      user-select: none;
+    }
+    .if-details summary::-webkit-details-marker { display: none; }
+    .if-details summary:hover { color: var(--ink-1); }
+    .if-details[open] summary { color: var(--ink-1); margin-bottom: 6px; }
+    .if-details-body { display: flex; flex-direction: column; gap: 5px; }
+
+    /* Live Auction Verifier Pill + Summary Bar */
+    .bid-verdict {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 99px;
+      border: 1px solid var(--border); white-space: nowrap;
+    }
+    .bv-pass { background: var(--green-soft); color: var(--green); border-color: rgba(5,150,105,0.3); }
+    .bv-fail { background: var(--red-soft); color: var(--red); border-color: rgba(220,38,38,0.3); }
+    .bv-wait { background: var(--muted); color: var(--ink-2); }
+    .bid-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 9px 13px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border);
+    }
+
+    /* Watchlist Star Button & Sidebar Watchlist Section */
+    .star-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-3);
+      width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; transition: all 0.14s ease; flex-shrink: 0;
+    }
+    .star-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .star-btn.starred { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
+
+    .sb-watch {
+      display: flex; flex-direction: column; gap: 4px;
+      padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .sb-watch-list { display: flex; flex-direction: column; gap: 4px; max-height: 155px; overflow-y: auto; }
+    .sb-w-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 5.5px 8px; border-radius: 7px; background: var(--card);
+      border: 1px solid var(--border); cursor: pointer; font-size: 11.2px;
+      transition: border-color 0.14s ease;
+    }
+    .sb-w-item:hover { border-color: var(--ink-1); }
+    .sb-w-alert {
+      font-size: 9.2px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+      background: var(--red-soft); color: var(--red);
+    }
+
+    /* Tab 06: Risk Budget Calculator & 30-Sample Trading Journal */
+    .rj-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr); gap: 14px; align-items: start; }
+    .calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .calc-res-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+    .calc-res-tile {
+      background: var(--muted-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px;
+    }
+    .calc-res-tile .crl { font-size: 10.5px; color: var(--ink-3); font-weight: 600; }
+    .calc-res-tile .crv { font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--ink-1); }
+    .j-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .j-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+    @media (max-width: 1280px) {
+      .hero-grid, .rj-grid { grid-template-columns: 1fr; }
+    }
+    .rj-grid > section { min-width: 0; overflow: hidden; }
+    .calc-res-tile, .j-form .fg, .calc-grid .fg { min-width: 0; }
+    @media (max-width: 768px) {
+      .hdr-crumb { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+      .if-kv-grid, .j-form { grid-template-columns: 1fr; }
+      .p1-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calc-grid, .calc-res-grid, .j-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calc-res-tile .crv { font-size: 15px; }
+    }
+
   </style>
 </head>
 <body>
@@ -916,6 +1122,24 @@
             <span class="sb-nav-sub" id="tabSub05">筛选 · 支撑压力 · 筹码</span>
           </span>
         </button>
+        <button class="sb-nav-btn" data-tab-go="p06" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          <span class="sb-nav-meta">
+            <span class="sb-nav-title">风控与台账</span>
+            <span class="sb-nav-sub" id="tabSub06">分仓公式 · 30样本回测</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Pinned Watchlist Monitor -->
+      <div class="sb-watch">
+        <div class="sb-group-lbl" style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;">
+          <span>自选盯盘</span>
+          <span id="watchCount" style="font-family:var(--font-mono);font-size:10px;">0 只</span>
+        </div>
+        <div class="sb-watch-list" id="sbWatchList">
+          <div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ★ 加入自选盯盘</div>
+        </div>
       </div>
 
       <!-- Sidebar Footer: Live Emotion Regime + Position Gauge + Sync Controls -->
@@ -971,6 +1195,9 @@
               <span class="kbd-hint">⌘K</span>
               <div class="gsearch-drop" id="globalDrop"></div>
             </div>
+            <button class="icon-btn" data-tab-go="p06" type="button" title="风控分仓计算器与 30 样本台账" aria-label="风控与台账">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>
+            </button>
             <button class="icon-btn" id="btnTheme" type="button" title="切换浅色 / 暗黑主题" aria-label="切换浅色或暗黑主题">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.85"/></svg>
             </button>
@@ -986,9 +1213,12 @@
         </div>
 
         <!-- MAIN WORKSPACE CONTENT -->
-        <div class="app-content">
+        <div class="app-content" id="appContent">
 
-          <!-- 6-TILE SHADCN KPI STRIP -->
+          <!-- COMPACT SINGLE-LINE LIVE TICKER (Auto-Active on Tabs 02-06 -> +30% Viewport!) -->
+          <div class="compact-ticker" id="compactTicker"></div>
+
+          <!-- 6-TILE SHADCN KPI STRIP (Full Display on Overview Tab 01) -->
           <section class="kpi-row" id="kpiRow"></section>
 
           <!-- 5-WORKSPACE STAGE (Zero Bloat, Instant Clean Switch) -->
@@ -1000,30 +1230,49 @@
                 <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线 × 160 日全量真实 S 型情绪周期</span></div>
                 <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 悬停查看精确 OHLCV 与当日最高板龙头 · 点击任意历史日切换全页复盘</span>
               </div>
-              <section class="glass-card">
-                <div class="chart-toolbar">
-                  <div class="ma-group" id="heroMaToggles"></div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span id="heroCurBadge" class="badge b-dark">--</span>
-                    <div class="zoom-group">
-                      <button class="zbtn" id="heroZoomIn" type="button">＋ 放大</button>
-                      <button class="zbtn" id="heroZoomOut" type="button">－ 缩小</button>
-                      <button class="zbtn" id="heroReset" type="button">⟲ 默认26日</button>
+              <div class="hero-grid">
+                <section class="glass-card" style="min-width:0;">
+                  <div class="chart-toolbar">
+                    <div class="ma-group" id="heroMaToggles"></div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span id="heroCurBadge" class="badge b-dark">--</span>
+                      <div class="zoom-group">
+                        <button class="zbtn" id="heroZoomIn" type="button">＋ 放大</button>
+                        <button class="zbtn" id="heroZoomOut" type="button">－ 缩小</button>
+                        <button class="zbtn" id="heroReset" type="button">⟲ 默认26日</button>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div class="hud-bar" id="heroHud">移动鼠标到 K 线上查看精确 OHLCV / 成交额 / 5条均线 / 当日最高连板龙头</div>
-                <div class="svg-scroll">
-                  <div class="svg-box pannable" id="heroSCurveSvg">
-                    <div class="glass-tip" id="heroTip"></div>
+                  <div class="hud-bar" id="heroHud">移动鼠标到 K 线上查看精确 OHLCV / 成交额 / 5条均线 / 当日最高连板龙头</div>
+                  <div class="svg-scroll">
+                    <div class="svg-box pannable" id="heroSCurveSvg">
+                      <div class="glass-tip" id="heroTip"></div>
+                    </div>
                   </div>
-                </div>
-                <div class="scrub-bar">
-                  <span style="white-space:nowrap;">历史时间轴滑动 (160日)：</span>
-                  <input id="heroScrub" type="range" min="0" max="134" value="134" style="flex:1;min-width:120px;accent-color:var(--ink-1);cursor:pointer;" />
-                  <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
-                </div>
-              </section>
+                  <div class="scrub-bar">
+                    <span style="white-space:nowrap;">历史时间轴滑动 (160日)：</span>
+                    <input id="heroScrub" type="range" min="0" max="134" value="134" style="flex:1;min-width:120px;accent-color:var(--ink-1);cursor:pointer;" />
+                    <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
+                  </div>
+                </section>
+
+                <!-- SHADCN FINTECH SEMI-CIRCLE EMOTION GAUGE + RELAY PREMIUM + POINT-1 9-FACTOR MATRIX -->
+                <section class="glass-card gauge-card" id="emotionGaugeCard">
+                  <div class="card-h" style="margin-bottom:0;padding-bottom:8px;">
+                    <span>情绪周期温度 &amp; 点1九要素</span>
+                    <span class="badge b-blue" id="p1ScoreBadge">-- / 9</span>
+                  </div>
+                  <div class="semi-gauge-wrap" id="semiGaugeSvg"></div>
+                  <div class="relay-mini-grid" id="relayMiniGrid"></div>
+                  <div>
+                    <div class="p1-head">
+                      <span>点 1 共振九要素（前4预判 + 后5确认）</span>
+                      <span id="p1VerdictTxt" style="font-size:11px;">--</span>
+                    </div>
+                    <div class="p1-list" id="p1FactorList" style="margin-top:7px;"></div>
+                  </div>
+                </section>
+              </div>
             </div>
 
             <!-- WORKSPACE 02: TOMORROW'S EXPECTATION & FULL 2B+ IF-THEN BATTLE MATRIX -->
@@ -1194,11 +1443,92 @@
                 </div>
               </section>
             </div>
+
+            <!-- WORKSPACE 06: RISK POSITION CALCULATOR & 30-SAMPLE TRADING JOURNAL -->
+            <div class="tab-panel" id="panel-p06">
+              <div class="sec-h">
+                <div class="sec-t"><span class="sec-n">06</span><span>单笔风控分仓计算器 × 30 样本实战回测台账</span></div>
+                <span class="sec-sub">落地 v3.0 体系硬红线：单笔风险严控 0.5%–1% · 单一模式未满 30 样本绝不上重仓 · 一键导出 Markdown 存入木子/AI保存</span>
+              </div>
+              <div class="rj-grid">
+                <!-- Left: Single-Trade Risk Budget Calculator -->
+                <section class="glass-card" style="display:flex;flex-direction:column;gap:12px;">
+                  <div class="card-h" style="margin-bottom:0;">
+                    <span>单笔风控分仓计算器</span>
+                    <span class="badge b-dark" id="calcCycleLimit">当前仓位上限 --</span>
+                  </div>
+                  <div class="calc-grid">
+                    <div class="fg"><label>账户总资金（万元）</label><input class="fi" id="cCap" type="number" value="50" step="5" min="1" /></div>
+                    <div class="fg"><label>单笔最大风险（%）</label>
+                      <select class="fs" id="cRisk"><option value="0.5">0.5%（保守/新手）</option><option value="1" selected>1.0%（标准铁律）</option><option value="1.5">1.5%（高胜率主升）</option></select>
+                    </div>
+                    <div class="fg"><label>计划买入价（元）</label><input class="fi" id="cBuy" type="number" value="10.00" step="0.05" min="0.1" /></div>
+                    <div class="fg"><label>预设止损价 / MA5（元）</label><input class="fi" id="cStop" type="number" value="9.50" step="0.05" min="0.1" /></div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="calcQuickPicks">
+                    <span style="font-size:10.8px;color:var(--ink-3);font-weight:600;">快捷填入核心股现价 &amp; MA5：</span>
+                  </div>
+                  <div class="calc-res-grid" id="calcOutput"></div>
+                  <div id="calcAdvice" style="padding:8px 11px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.2px;color:var(--ink-2);line-height:1.5;"></div>
+                </section>
+
+                <!-- Right: 30-Sample Journal & Pattern Win-Rate Tracker -->
+                <section class="glass-card" style="display:flex;flex-direction:column;gap:12px;">
+                  <div class="card-h" style="margin-bottom:0;">
+                    <span>30 样本实战 / 模拟复盘台账</span>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <span class="badge b-blue" id="jProgressBadge">0 / 30 样本</span>
+                      <button class="zbtn on" id="btnExportJournal" type="button">导出 Markdown</button>
+                    </div>
+                  </div>
+                  <div class="j-stat-grid" id="jStatGrid"></div>
+                  <div class="j-form">
+                    <div class="fg"><label>股票名称/代码</label><input class="fi" id="jStock" type="text" placeholder="如 全筑股份" /></div>
+                    <div class="fg"><label>交易模式</label>
+                      <select class="fs" id="jMode">
+                        <option value="一字开板回封">一字开板回封</option>
+                        <option value="高换手弱转强">高换手弱转强</option>
+                        <option value="2进3同身位PK">2进3同身位PK</option>
+                        <option value="20cm中军低吸">20cm中军低吸</option>
+                        <option value="点1共振首板">点1共振首板</option>
+                      </select>
+                    </div>
+                    <div class="fg"><label>所属情绪周期</label>
+                      <select class="fs" id="jCycle">
+                        <option value="1-3主升启动">1-3 主升启动</option>
+                        <option value="3-5二次一致">3-5 二次一致</option>
+                        <option value="5-6顶部箱体">5-6 顶部箱体</option>
+                        <option value="6-9退潮/冰点">6-9 退潮/冰点</option>
+                      </select>
+                    </div>
+                    <div class="fg"><label>单笔盈亏（%）</label><input class="fi" id="jPnl" type="number" step="0.5" placeholder="如 8.5 或 -4.2" /></div>
+                    <div class="fg"><label>是否严守IF-THEN</label>
+                      <select class="fs" id="jDisc"><option value="严守纪律">严守纪律</option><option value="盘中违纪">盘中违纪</option></select>
+                    </div>
+                    <div class="fg"><label>复盘备注</label>
+                      <div style="display:flex;gap:5px;">
+                        <input class="fi" id="jNote" type="text" placeholder="一句话复盘..." />
+                        <button class="zbtn on" id="btnAddJournal" type="button" style="white-space:nowrap;">+ 记一笔</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="jPatternStats" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                  <div class="tbl-wrap" style="max-height:310px;">
+                    <table>
+                      <thead>
+                        <tr><th>日期</th><th>标的</th><th>模式</th><th>周期</th><th>盈亏%</th><th>纪律</th><th>备注</th><th></th></tr>
+                      </thead>
+                      <tbody id="jTbody"></tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            </div>
           </main>
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v7.0 · Shadcn Fintech 极简量化终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
+          <span>龙脉 LongMai v8.0 · Shadcn Fintech 机构级量化终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -1236,6 +1566,7 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="badge b-dark" id="dRole">标的</span>
         <span id="dTitle" style="font-size:16.5px;font-weight:700;color:var(--ink-1);">--</span>
+        <button class="star-btn" id="btnDrawerStar" type="button" title="加入/移出自选盯盘">☆</button>
         <span id="dPx" style="font-family:var(--font-mono);font-size:14.5px;font-weight:700;">--</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
@@ -1599,7 +1930,7 @@
     if (s.passiveAfternoon || (s.reg && s.lbc >= 4)) role = `⚠ 老周期最高板(${s.lbc}B被动)`;
     else if (s.blewBoard) role = "💣 盘中炸板分歧";
     else if (s.lbc >= 4) role = `🏆 ${s.lbc}板空间核心★`;
-    else if (s.lbc === 3) role = s.isYizi ? "★ 3板一字身位龙" : "3板中位核心";
+    else if (s.lbc === 3) role = s.isYizi ? "3板一字身位龙" : "3板中位核心";
     else if (s.lbc === 2) role = s.isYizi ? "2板大单一字" : "2板接力梯队";
     else if (s.is20 && s.pct >= 10 && s.amt >= 10) role = "★ 20cm真主线先于龙";
     else if (s.is20) role = "20cm趋势中军";
@@ -1912,6 +2243,11 @@
     renderMaToggleBar("wbMaToggles", ST.wbView, () => renderStockKlineChart("wbKlineSvg", "wbHud", "wbStkTip", ST.wbView, 780, 300, getWbChartCtx()));
     renderScreenerTable();
     hydrateAnomalyRadar();
+    const relayM = computeRelayMetrics(cur, prevEntry);
+    renderCompactTicker(cur, sseB, cybB, amt2, relayM);
+    renderEmotionGaugeAndPoint1(cur, sseB, cybB, prevEntry, qNode, posT, relayM);
+    renderSidebarWatchlist();
+    refreshCalcQuickPicks(posT);
   }
 
   // =========================================================================
@@ -2353,6 +2689,91 @@
     };
   }
 
+  function extractStructuredParams(c, s) {
+    if (c.cat === "avoid") {
+      return {
+        bid: "防低开 / 核按钮",
+        buy: "严禁重仓接力",
+        stop: "破分时均价线即兑现",
+        ban: "竞价高开 < +3% 或破均价线反抽不过 → 0% 严禁抄底/接力/做龙回头"
+      };
+    }
+    if (c.cat === "yizi") {
+      const targetFund = Math.max(1.0, +(s.fund * 1.15).toFixed(1));
+      return {
+        bid: `硬核一字 (封≥${targetFund}亿)`,
+        buy: "顶一字锚定 / 开板5m回封",
+        stop: "破分时均价线 / 单笔≤20%",
+        ban: "9:25 未开一字板（仅高开+2%~+7%或撤单）→ 立刻定性低于预期，0% 严禁低吸！"
+      };
+    }
+    if (c.cat === "trend") {
+      return {
+        bid: "温和开盘 (-1% ~ +5%)",
+        buy: "回踩VWAP或MA5缩量翻红",
+        stop: "破MA5五日线 / 仓20-30%",
+        ban: "竞价高开 ≥ +10% 透支买盘或放量滞涨破均价线 → 严禁追高接盘！"
+      };
+    }
+    if (c.cls === "turn") {
+      return {
+        bid: "强高开 (+3% ~ +7%放量)",
+        buy: "同身位率先封板回封",
+        stop: "破均价线 / -4%止损",
+        ban: "平低开仅绿翻红无扩散、换手≥50%天量滞涨或被卡位 → 假弱转强，0% 禁买！"
+      };
+    }
+    return {
+      bid: "强高开 (+2% ~ +6%)",
+      buy: "9:30–9:45 板块前排率先板",
+      stop: "破分时均价线 / 仓≤15%",
+      ban: "平低开被同板块更快个股卡位、缩量脉冲无承接或午后跟风 → 淘汰品禁买！"
+    };
+  }
+
+  function evaluateAuctionVerdict(s, c, simMode) {
+    // Evaluate live/simulated opening vs IF-THEN expectation rules
+    const now = new Date();
+    const bjtH = (now.getUTCHours() + 8) % 24;
+    const bjtM = now.getUTCMinutes();
+    const isAuctionTime = ST.selectedYmd === ST.latestYmd && ((bjtH === 9 && bjtM >= 15) || (bjtH >= 10 && bjtH < 15));
+
+    // When user turns on "模拟竞价验真" or during real trading hours, run exact threshold check
+    if (!simMode && !isAuctionTime) {
+      return { cls: "bv-wait", label: "待9:15竞价验真", status: "wait" };
+    }
+    // In simulation mode, simulate realistic next-morning auction gaps deterministically from code+fund+redScore
+    const hash = s.code.split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    const simPct = simMode
+      ? (s.hasHardRed ? +((hash % 5) - 3.8).toFixed(1)
+        : c.cat === "yizi" ? ((hash % 4 === 0) ? +(3.2 + (hash % 4)).toFixed(1) : 10.0)
+        : c.cat === "trend" ? +(1.5 + (hash % 5) * 0.8).toFixed(1)
+        : +((hash % 9) - 1.2).toFixed(1))
+      : s.pct;
+
+    if (c.cat === "avoid") {
+      return simPct < 3
+        ? { cls: "bv-fail", label: `低于预期 (${simPct>=0?"+":""}${simPct}%) · 禁买`, status: "fail" }
+        : { cls: "bv-wait", label: `强开 (${simPct>=0?"+":""}${simPct}%) · 仅观察`, status: "wait" };
+    }
+    if (c.cat === "yizi") {
+      return simPct >= 9.6
+        ? { cls: "bv-pass", label: `符合预期 · 一字顶死 (+${simPct}%)`, status: "pass" }
+        : { cls: "bv-fail", label: `低于预期 · 未开一字 (${simPct>=0?"+":""}${simPct}%)`, status: "fail" };
+    }
+    if (c.cat === "trend") {
+      if (simPct >= -1 && simPct <= 5.5) return { cls: "bv-pass", label: `符合低吸窗口 (${simPct>=0?"+":""}${simPct}%)`, status: "pass" };
+      if (simPct >= 10) return { cls: "bv-fail", label: `高开透支 (+${simPct}%) · 禁追`, status: "fail" };
+      return { cls: "bv-wait", label: `观察承接 (${simPct>=0?"+":""}${simPct}%)`, status: "wait" };
+    }
+    if (c.cls === "turn") {
+      if (simPct >= 3 && simPct <= 9.9) return { cls: "bv-pass", label: `符合弱转强 (+${simPct}%)`, status: "pass" };
+      return { cls: "bv-fail", label: `弱转强不及预期 (${simPct>=0?"+":""}${simPct}%)`, status: "fail" };
+    }
+    if (simPct >= 2 && simPct <= 8.5) return { cls: "bv-pass", label: `符合晋级窗口 (+${simPct}%)`, status: "pass" };
+    return { cls: "bv-fail", label: `竞价偏弱 (${simPct>=0?"+":""}${simPct}%) · 防卡位`, status: "fail" };
+  }
+
   function renderTomorrowPlan(cur, sseB, cybB, qNode, posT) {
     _lastPlanArgs = [cur, sseB, cybB, qNode, posT];
     const isClimax = cur.zt.total >= 150 && cur.dt.total <= 5;
@@ -2360,7 +2781,6 @@
     const isIce = cur.dt.total >= 25;
     const isEve = !isRetreat && cur.dt.total <= 12 && cur.zt.total >= 45 && cur.zt.total < 150;
 
-    // Count sector strength for context-aware expectation rules!
     const secCounts = {};
     cur.zt.pool.forEach(x => { const k = x.hybk || "其他"; secCounts[k] = (secCounts[k] || 0) + 1; });
     const topSecs = Object.entries(secCounts).sort((a, b) => b[1] - a[1]);
@@ -2368,30 +2788,29 @@
     const topSecStr = topSecs.slice(0, 4).map(([k, v]) => `<b>${k}</b>(${v}涨)`).join(" · ");
 
     const headline = isClimax
-      ? "明日总纲：高潮次日「早盘分歧淘汰 → 主线前排一字定锚 / 强承接者晋级」，绝不接低于预期杂毛！"
-      : isRetreat ? "明日总纲：右半区【条件严苛】· 刚性空仓 0%，管住手防核按钮，紧盯点1九要素何时齐全！"
-      : isEve ? "明日总纲：卖盘枯竭（节点1前夜）· 紧盯明日 9:15–9:40 放量共振与首只超预期一字主线！"
-      : "明日总纲：结构震荡轮动 · 严守「买主线先于龙/高标活口，卖先砍后排跟风与被动高标」！";
+      ? "明日总纲：高潮次日「早盘分歧淘汰 → 主线前排一字定锚 / 强承接者晋级」，绝不接低于预期杂毛"
+      : isRetreat ? "明日总纲：右半区【条件严苛】· 刚性空仓 0%，管住手防核按钮，紧盯点1九要素何时齐全"
+      : isEve ? "明日总纲：卖盘枯竭（节点1前夜）· 紧盯明日 9:15–9:40 放量共振与首只超预期一字主线"
+      : "明日总纲：结构震荡轮动 · 严守「买主线先于龙/高标活口，卖先砍后排跟风与被动高标」";
 
     const branchA = isClimax
       ? "【分支 A · 超预期延续】9:25 主线小盘前排全部大单一字顶死 + 开盘 30 分钟两市维持万亿放量 + 20cm 中军回踩均价线强承接 → 顺势围绕主线容量核心低吸或做 3B/4B 唯一弱转强胜出者，总仓上限 5–7 成。"
-      : isRetreat ? "【分支 A · 节点1右侧重启（唯一解禁条件）】同时满足：跌停骤降至个位数 + 883958/883900 跳空高开 + 出现超预期大单一字新主线 + 指数上穿 5 日线且前 10 分钟放量 ≥10% → 才允许右侧试错 2–3 成。"
+      : isRetreat ? "【分支 A · 节点1右侧重启（唯一解禁条件）】同时满足：跌停骤降至个位数 + 昨日连板跳空高开 + 出现超预期大单一字新主线 + 指数上穿 5 日线且前 10 分钟放量 ≥10% → 才允许右侧试错 2–3 成。"
       : "【分支 A · 放量共振进攻】大盘放量站稳 MA5 且 2板+ 晋级率 ≥50% + 主线板块扩散 → 围绕当日最强主线前排核心（一字开板回封 / 真弱转强）接力，仓位 3–5 成。";
 
     const branchB = isClimax
-      ? "【分支 B · 低于预期强分歧（必防！）】主线小盘核心该一字却未开一字（低于预期）或开盘后炸板率飙升 >40% + 老周期最高板触发核按钮 → 严禁追高接盘！立刻先砍后排跟风与不及预期标的，退守分时均价线/5日线二次确认。"
-      : isRetreat ? "【分支 B · 退潮延续】跌停继续扩大或高标继续核按钮 → 无条件 0% 刚性空仓，绝不因“连续杀跌”伸手抄底！"
+      ? "【分支 B · 低于预期强分歧（必防）】主线小盘核心该一字却未开一字（低于预期）或开盘后炸板率飙升 >40% + 老周期最高板触发核按钮 → 严禁追高接盘，先砍后排跟风与不及预期标的，退守分时均价线/5日线二次确认。"
+      : isRetreat ? "【分支 B · 退潮延续】跌停继续扩大或高标继续核按钮 → 无条件 0% 刚性空仓，绝不因连续杀跌伸手抄底。"
       : "【分支 B · 缩量回落】冲高无量承接、中位 3B 集中断板 → 迅速压降仓位至 ≤2 成，仅留红线 100 分水上核心。";
 
     const bidChecklist = isClimax
-      ? `<div><b>① 主线一字定锚检验：</b>今日最强主线为 ${topSecStr}；主线小盘前排（如早盘秒封/一字身位股）<b>明日必须开大单一字</b>，不开一字即低于预期！</div>
-         <div><b>② 同身位 PK 顺序：</b>按 24 课买点优先级 <b>主线先于龙 > 主线连板龙 > 主线空间龙 > 市场最高板</b>；卖出严格相反，先砍被动高标与跟风！</div>
-         <div><b>③ 盘中生命线：</b>任何买入标的跌破<b>分时均价线 (VWAP) 且反抽不过</b>即视为买点失效，单笔计划最大亏损严控 ≤ 账户 <b>0.5%–1%</b>。</div>`
-      : `<div><b>① 9:15–9:25 竞价验真：</b>核对昨日涨停/连板指数是否跳空红开，紧盯当日最强主线 ${topSecStr} 封单是否全场最大。</div>
-         <div><b>② 9:30–9:40 开盘确认：</b>核对大盘是否站稳 5 日线、预估放量 ≥10%，以及 2B+ 同身位谁率先主动封板带动板块扩散。</div>
-         <div><b>③ 严禁盘中扩池：</b>只做盘前写死 IF-THEN 预案的标的，严禁亏损加仓，破分时均价线反抽不过无条件执行止损。</div>`;
+      ? `<div><b>① 主线一字定锚检验：</b>今日最强主线为 ${topSecStr}；主线小盘前排（早盘秒封/一字身位股）<b>明日必须开大单一字</b>，不开一字即低于预期。</div>
+         <div><b>② 同身位 PK 顺序：</b>买点优先级 <b>主线先于龙 > 主线连板龙 > 主线空间龙 > 市场最高板</b>；卖出严格相反，先砍被动高标与跟风。</div>
+         <div><b>③ 盘中生命线：</b>任何买入标的跌破<b>分时均价线 (VWAP) 且反抽不过</b>即视为失效，单笔最大亏损严控 ≤ 账户 <b>0.5%–1%</b>。</div>`
+      : `<div><b>① 9:15–9:25 竞价验真：</b>核对昨日涨停/连板是否跳空红开，紧盯最强主线 ${topSecStr} 封单是否全场最大。</div>
+         <div><b>② 9:30–9:40 开盘确认：</b>核对大盘是否站稳 MA5、预估放量 ≥10%，以及 2B+ 同身位谁率先主动封板扩散。</div>
+         <div><b>③ 严禁盘中扩池：</b>只做盘前写死 IF-THEN 预案的标的，破分时均价线反抽不过无条件执行止损。</div>`;
 
-    // Build IF-THEN cards for ALL 2B+ stocks + Top 3 20cm main-line leaders!
     const ctx = { isClimax, isRetreat, isIce, isEve, qNode, posT, secCounts, topSecNames, dtTotal: cur.dt.total, blowRate: cur.blowRate };
     const pool2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2);
     const pool20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10 && !s.hasHardRed).sort((a, b) => b.amt - a.amt).slice(0, 3);
@@ -2399,8 +2818,17 @@
     const candidates = [];
     [...pool2Plus, ...pool20].forEach(s => { if (!seen.has(s.code)) { seen.add(s.code); candidates.push(s); } });
 
-    const allPlans = candidates.map(s => ({ s, ...buildStockIfThenPlan(s, ctx) }))
-      .sort((a, b) => b.priority - a.priority || b.s.lbc - a.s.lbc || b.s.fund - a.s.fund);
+    const allPlans = candidates.map(s => {
+      const p = buildStockIfThenPlan(s, ctx);
+      p.tag = p.tag.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "").trim();
+      const kv = extractStructuredParams(p, s);
+      const verdict = evaluateAuctionVerdict(s, p, !!ST.simAuction);
+      return { s, ...p, kv, verdict };
+    }).sort((a, b) => b.priority - a.priority || b.s.lbc - a.s.lbc || b.s.fund - a.s.fund);
+
+    const vPass = allPlans.filter(x => x.verdict.status === "pass").length;
+    const vFail = allPlans.filter(x => x.verdict.status === "fail").length;
+    const vWait = allPlans.filter(x => x.verdict.status === "wait").length;
 
     const cnts = {
       all: allPlans.length,
@@ -2425,12 +2853,12 @@
     const hiddenCnt = filtered.length - visible.length;
 
     const tabs = [
-      ["all", `全部 2B+ 与核心 (${cnts.all})`],
-      ["yizi", `🔥 一字硬预期 (${cnts.yizi})`],
-      ["high", `🏆 3B+ 高度梯队 (${cnts.high})`],
-      ["tier2", `⚡ 2B 晋级PK (${cnts.tier2})`],
-      ["trend", `🚀 20cm主线中军 (${cnts.trend})`],
-      ["avoid", `🚫 红线排雷 (${cnts.avoid})`]
+      ["all", `全部核心 (${cnts.all})`],
+      ["yizi", `<span class='sdot sdot-red'></span>一字硬预期 (${cnts.yizi})`],
+      ["high", `<span class='sdot sdot-gold'></span>3B+ 高度 (${cnts.high})`],
+      ["tier2", `<span class='sdot sdot-blue'></span>2B 晋级PK (${cnts.tier2})`],
+      ["trend", `<span class='sdot sdot-green'></span>20cm 中军 (${cnts.trend})`],
+      ["avoid", `<span class='sdot sdot-red'></span>红线排雷 (${cnts.avoid})`]
     ];
 
     document.getElementById("tomorrowPlanGrid").innerHTML = `
@@ -2439,63 +2867,105 @@
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
               <span class="badge ${isRetreat?"b-err":"b-dark"}">${qNode}</span>
-              <span style="font-size:11.5px;font-weight:900;color:var(--red);">明日仓位硬上限：${posT}</span>
+              <span style="font-size:11.5px;font-weight:700;color:var(--red);">明日仓位硬上限：${posT}</span>
             </div>
-            <div style="font-family:var(--font-serif);font-size:16px;font-weight:900;color:var(--ink-1);line-height:1.42;">${headline}</div>
+            <div style="font-size:15.5px;font-weight:700;color:var(--ink-1);line-height:1.42;letter-spacing:-0.01em;">${headline}</div>
           </div>
           <div class="branch-box branch-a">${branchA}</div>
           <div class="branch-box branch-b">${branchB}</div>
         </div>
         <div class="glass-card plan-macro">
           <div class="card-h" style="margin-bottom:2px;">
-            <span>9:15–9:40 竞价与盘口硬核核对卡（24课铁律）</span>
-            <span class="badge b-blue">共拆解 ${allPlans.length} 只核心标</span>
+            <span>9:15–9:40 竞价与盘口核对卡（24课铁律）</span>
+            <span class="badge b-blue">共拆解 ${allPlans.length} 只</span>
           </div>
           <div class="bid-check" style="display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center;">
             ${bidChecklist}
           </div>
-          <div style="font-size:10.4px;color:var(--ink-3);font-weight:700;">※ 下方覆盖全部 2 连板及以上梯队 + 20cm 主线中军；点击任意卡片立刻滑出右侧毛玻璃筹码/K线抽屉。</div>
+          <div style="font-size:10.8px;color:var(--ink-3);">点击卡片右侧滑出「监管异动 + MA5 五日线」抽屉；点击 ★ 加入左侧栏自选盯盘。</div>
         </div>
+      </div>
+
+      <!-- 09:15-09:25 LIVE AUCTION EXPECTATION VERIFIER BAR -->
+      <div class="bid-bar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.8px;font-weight:600;">
+          <span style="color:var(--ink-1);font-weight:700;">9:15–9:25 竞价预期验真器</span>
+          <span class="bid-verdict bv-pass"><span class='sdot sdot-green'></span>符合/超预期 ${vPass} 只</span>
+          <span class="bid-verdict bv-fail"><span class='sdot sdot-red'></span>低于预期禁买 ${vFail} 只</span>
+          <span class="bid-verdict bv-wait"><span class='sdot sdot-muted'></span>待竞价 ${vWait} 只</span>
+        </div>
+        <button class="zbtn ${ST.simAuction?"on":""}" id="btnToggleSimBid" type="button">
+          ${ST.simAuction ? "● 盘后竞价演练中（点击切回实盘）" : "演练：模拟明日 9:25 竞价验真"}
+        </button>
       </div>
 
       <div class="if-toolbar">
         <div class="if-tabs">
           ${tabs.map(([k, lbl]) => `<button class="if-tab ${ST.planFilter===k?"active":""}" data-plan-tab="${k}" type="button">${lbl}</button>`).join("")}
         </div>
-        ${filtered.length > 6 ? `<button class="exp-btn" id="btnPlanExpand" type="button" style="width:auto;margin-top:0;padding:4px 12px;">${ST.planExpand ? "收起至精选前 6 只 ▲" : `展开全部 ${filtered.length} 只 2B+ 细化预案 ▼`}</button>` : ""}
+        ${filtered.length > 6 ? `<button class="exp-btn" id="btnPlanExpand" type="button" style="width:auto;margin-top:0;padding:4px 12px;">${ST.planExpand ? "收起至精选前 6 只 ▲" : `展开全部 ${filtered.length} 只 2B+ 预案 ▼`}</button>` : ""}
       </div>
 
       <div class="if-grid">
         ${visible.length ? visible.map(c => {
           const s = c.s;
           const scCnt = secCounts[s.sector] || 1;
+          const starred = isWatchlisted(s.code);
+          const dotCls = c.cat === "yizi" || c.cat === "avoid" ? "sdot-red" : c.cat === "trend" ? "sdot-green" : c.cls === "turn" ? "sdot-gold" : "sdot-blue";
           return `
             <div class="if-card ${c.cls}" data-open-code="${s.code}">
               <div class="if-head">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span class="pk-tag" style="background:${c.tagBg};color:#FFF;">${c.tag}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
+                  <span class="badge b-dark" style="background:${c.tagBg};color:#FFF;"><span class="sdot" style="background:#FFF;opacity:0.85;"></span>${c.tag}</span>
                   <span class="pk-name">${s.name}</span>
-                  <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);font-weight:700;">${s.code}</span>
+                  <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);">${s.code}</span>
                   <span class="badge b-blue">${s.spanTxt}</span>
                 </div>
-                <span style="font-family:var(--font-mono);font-size:12px;font-weight:900;color:${s.pct>=0?"#C83A33":"#166D58"};">${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
+                  <button class="star-btn ${starred?"starred":""}" data-star-code="${s.code}" type="button" title="加入/移出自选盯盘">${starred?"★":"☆"}</button>
+                </div>
               </div>
-              <div class="if-meta">
-                <span>板块 <b>${s.sector}</b>(${scCnt}涨)</span>
-                <span>首封 <b>${s.fbtStr}</b></span>
-                <span style="color:#C83A33;">封单 <b>${s.fund>0?s.fund+"亿":"--"}</b></span>
-                <span>成交 <b>${s.amt}亿</b></span>
-                <span>换手 <b>${s.turn}%</b></span>
-                <span style="color:${s.hasHardRed?"#C83A33":"#166D58"};">红线 <b>${s.redScore}分</b></span>
+
+              <div class="if-meta" style="justify-content:space-between;align-items:center;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <span>${s.sector}(${scCnt}涨)</span>
+                  <span>首封 <b>${s.fbtStr}</b></span>
+                  <span style="color:var(--red);">封 <b>${s.fund>0?s.fund+"亿":"--"}</b></span>
+                  <span>额 <b>${s.amt}亿</b></span>
+                  <span>换 <b>${s.turn}%</b></span>
+                  <span style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">红线 <b>${s.redScore}分</b></span>
+                </div>
+                <span class="bid-verdict ${c.verdict.cls}">${c.verdict.label}</span>
               </div>
-              <div class="if-row if-exp"><span class="if-lbl" style="color:#8F5B0B;">🎯 明日合理预期：</span>${c.exp}</div>
-              <div class="if-row if-buy"><span class="if-lbl" style="color:#0E5947;">✅ 可买条件 (IF→THEN)：</span>${c.ifBuy}</div>
-              <div class="if-row if-ban"><span class="if-lbl" style="color:#A8241E;">❌ 禁买/不及预期红线：</span>${c.elseBan}</div>
+
+              <!-- Structured 3-Column Quant Trigger Ticket -->
+              <div class="if-kv-grid">
+                <div class="if-kv"><div class="kl">明日竞价门槛</div><div class="kv">${c.kv.bid}</div></div>
+                <div class="if-kv"><div class="kl">IF 触发买点</div><div class="kv" style="color:var(--green);">${c.kv.buy}</div></div>
+                <div class="if-kv"><div class="kl">生命线 / 止损</div><div class="kv">${c.kv.stop}</div></div>
+              </div>
+
+              <!-- Single-Line Highlighted Ban Red Line -->
+              <div class="if-ban-line">
+                <span class="sdot sdot-red" style="margin-top:5px;"></span>
+                <span><b>ELSE 禁买红线：</b>${c.kv.ban}</span>
+              </div>
+
+              <!-- Collapsible Complete 24-Lesson Logic Details -->
+              <details class="if-details" onclick="event.stopPropagation()">
+                <summary><span>展开完整 IF-THEN 逻辑推演（24课细则）</span><span>▾</span></summary>
+                <div class="if-details-body">
+                  <div class="if-row if-exp"><span class="if-lbl" style="color:var(--gold);">合理预期：</span>${c.exp}</div>
+                  <div class="if-row if-buy"><span class="if-lbl" style="color:var(--green);">可买条件：</span>${c.ifBuy}</div>
+                  <div class="if-row if-ban"><span class="if-lbl" style="color:var(--red);">禁买红线：</span>${c.elseBan}</div>
+                </div>
+              </details>
             </div>
           `;
-        }).join("") : `<div class="glass-card" style="grid-column:span 2;text-align:center;padding:24px;color:var(--ink-3);font-weight:800;">当前分类暂无标的，点击「全部 2B+ 与核心」查看完整预案。</div>`}
+        }).join("") : `<div class="glass-card" style="grid-column:span 2;text-align:center;padding:24px;color:var(--ink-3);font-weight:600;">当前分类暂无标的，点击「全部核心」查看完整预案。</div>`}
       </div>
-      ${hiddenCnt > 0 ? `<button class="exp-btn" id="btnPlanExpandBottom" type="button">▼ 展开剩余 ${hiddenCnt} 只 2B+ 梯队 IF-THEN 详细预案（共 ${filtered.length} 只）</button>` : ""}
+      ${hiddenCnt > 0 ? `<button class="exp-btn" id="btnPlanExpandBottom" type="button">展开剩余 ${hiddenCnt} 只 2B+ 梯队精细预案（共 ${filtered.length} 只）</button>` : ""}
     `;
 
     document.querySelectorAll("[data-plan-tab]").forEach(btn => {
@@ -2504,6 +2974,11 @@
         ST.planExpand = false;
         if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
       });
+    });
+    const simBtn = document.getElementById("btnToggleSimBid");
+    if (simBtn) simBtn.addEventListener("click", () => {
+      ST.simAuction = !ST.simAuction;
+      if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
     });
     ["btnPlanExpand", "btnPlanExpandBottom"].forEach(id => {
       const el = document.getElementById(id);
@@ -2975,7 +3450,7 @@
     const ma5 = last.ma5 || last.c;
     const ma5Bias = +((last.c - ma5) / Math.max(0.01, ma5) * 100).toFixed(1);
 
-    let level = "safe", badgeTxt = "🟢 异动空间充裕 · 无监管压制", badgeCls = "b-ok";
+    let level = "safe", badgeTxt = "<span class='sdot sdot-green'></span>异动空间充裕 · 无监管压制", badgeCls = "b-ok";
     let verdict = `10日/30日均远离监管红线，真龙无惧压力位；盘中唯一支撑盯紧 MA5 五日线 (${ma5.toFixed(2)}元)。`;
     if (w10.hitToday || w30.hitToday) {
       level = "danger"; badgeCls = "b-err";
@@ -2987,7 +3462,7 @@
       verdict = "明日只要封板即触发严重异动！资金极可能盘中刻意压盘控异动（压涨停/炸板），切忌无脑顶高接力！";
     } else if (w10.dev >= 62 || w30.dev >= 135 || w10.remBoards <= 2.1 || w30.remBoards <= 2.3) {
       level = "warn"; badgeCls = "b-warn";
-      badgeTxt = `🟠 逼近异动警戒区（10日剩约 ${w10.remBoards} 板）`;
+      badgeTxt = `<span class='sdot sdot-gold'></span>逼近异动警戒区（10日剩约 ${w10.remBoards} 板）`;
       verdict = `距离监管线仅剩约 ${Math.min(w10.remBoards, w30.remBoards).toFixed(1)} 个涨停板，进入主力控异动博弈期；回踩 MA5 (${ma5.toFixed(2)}元) 才是健康承接点。`;
     }
 
@@ -3040,17 +3515,17 @@
     if (kpiBox) {
       kpiBox.innerHTML = `
         <div class="anom-kpi" style="border-top-color:#C83A33;">
-          <div class="ak-l">🔴 已触发 / 明日涨停必触异动</div>
+          <div class="ak-l"><span class='sdot sdot-red'></span>已触发 / 明日涨停必触异动</div>
           <div class="ak-v" style="color:#C83A33;">${nDanger} 只</div>
           <div class="ak-s">警惕控异动炸板 / 监管函停牌风险</div>
         </div>
         <div class="anom-kpi" style="border-top-color:#BC7E1D;">
-          <div class="ak-l">🟠 逼近异动警戒区（≤2板空间）</div>
+          <div class="ak-l"><span class='sdot sdot-gold'></span>逼近异动警戒区（≤2板空间）</div>
           <div class="ak-v" style="color:#BC7E1D;">${nWarn} 只</div>
           <div class="ak-s">10日偏离 ≥62% 或 30日偏离 ≥135%</div>
         </div>
         <div class="anom-kpi" style="border-top-color:#166D58;">
-          <div class="ak-l">🟢 安全大空间（无监管枷锁）</div>
+          <div class="ak-l"><span class='sdot sdot-green'></span>安全大空间（无监管枷锁）</div>
           <div class="ak-v" style="color:#166D58;">${nSafe} 只</div>
           <div class="ak-s">距严重异动 >2 板，真龙空间充裕</div>
         </div>
@@ -3063,9 +3538,9 @@
 
     const tabs = [
       ["all", `全部高标 (${list.length})`],
-      ["danger", `🔴 触线/明日必触 (${nDanger})`],
-      ["warn", `🟠 逼近警戒 (${nWarn})`],
-      ["safe", `🟢 安全大空间 (${nSafe})`]
+      ["danger", `<span class='sdot sdot-red'></span>触线/明日必触 (${nDanger})`],
+      ["warn", `<span class='sdot sdot-gold'></span>逼近警戒 (${nWarn})`],
+      ["safe", `<span class='sdot sdot-green'></span>安全大空间 (${nSafe})`]
     ];
     const tabBox = document.getElementById("anomTabs");
     if (tabBox) {
@@ -3109,7 +3584,7 @@
 
           <div class="gauge-box">
             <div class="gauge-top">
-              <span>🚨 10日 100% 严重异动进度</span>
+              <span><span class='sdot sdot-red'></span>10日 100% 严重异动进度</span>
               <span style="color:${c10};font-family:var(--font-mono);">偏离 ${m.w10.dev>=0?"+":""}${m.w10.dev}% / 100%</span>
             </div>
             <div class="gauge-track"><div class="gauge-fill" style="width:${p10}%;background:${c10};"></div></div>
@@ -3121,7 +3596,7 @@
 
           <div class="gauge-box">
             <div class="gauge-top">
-              <span>🚨 30日 200% 严重异动进度</span>
+              <span><span class='sdot sdot-blue'></span>30日 200% 严重异动进度</span>
               <span style="color:${c30};font-family:var(--font-mono);">偏离 ${m.w30.dev>=0?"+":""}${m.w30.dev}% / 200%</span>
             </div>
             <div class="gauge-track"><div class="gauge-fill" style="width:${p30}%;background:${c30};"></div></div>
@@ -3132,7 +3607,7 @@
           </div>
 
           <div class="ma5-strip">
-            <span>📏 龙头生命线 MA5 五日线：<b>${m.ma5.toFixed(2)}元</b>（乖离 ${m.ma5Bias>=0?"+":""}${m.ma5Bias}%）</span>
+            <span>龙头生命线 MA5 五日线：<b>${m.ma5.toFixed(2)}元</b>（乖离 ${m.ma5Bias>=0?"+":""}${m.ma5Bias}%）</span>
             <span style="color:var(--ink-2);font-weight:700;">点击看分时/K线 →</span>
           </div>
           <div style="font-size:10.8px;color:var(--ink-2);font-weight:600;line-height:1.48;">${m.verdict}</div>
@@ -3611,7 +4086,7 @@
   // =========================================================================
   // 7. EQUAL-WIDTH HORIZONTAL-SLIDE TAB ENGINE + GLOBAL EVENTS + TIMER
   // =========================================================================
-  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05"];
+  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p06"];
   function switchTab(tabId) {
     if (!TAB_ORDER.includes(tabId) || tabId === ST.activeTab) return;
     const oldIdx = TAB_ORDER.indexOf(ST.activeTab);
@@ -3626,7 +4101,8 @@
     if (nextPanel) {
       nextPanel.classList.add("active", slideCls);
     }
-    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台" };
+    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p06: "风控分仓与 30 样本台账" };
+    const ac = document.getElementById("appContent"); if (ac) ac.classList.toggle("compact-kpi", tabId !== "p01");
     const crumb = document.getElementById("pageCrumb");
     if (crumb && TAB_TITLES[tabId]) crumb.textContent = TAB_TITLES[tabId];
     document.querySelectorAll("[data-tab-go]").forEach(el => {
@@ -3660,6 +4136,8 @@
       }
       return;
     }
+    const starBtn = e.target.closest("[data-star-code]");
+    if (starBtn) { e.stopPropagation(); e.preventDefault(); toggleWatchlist(starBtn.dataset.starCode); return; }
     const target = e.target.closest("[data-open-code]");
     if (target) { openStockDrawerByCode(target.dataset.openCode); return; }
     if (!e.target.closest(".gsearch-wrap")) document.getElementById("globalDrop").style.display = "none";
@@ -3862,6 +4340,385 @@
       }
     });
   })();
+
+
+  // =========================================================================
+  // v8.0 REAL-TRADING ENGINES:
+  // 1) Relay Premium & Promotion Rate Engine
+  // 2) Shadcn Semi-Circle Emotion Gauge + Point-1 9-Factor Auto-Scorer
+  // 3) Context-Aware Compact Live Ticker Bar
+  // 4) Watchlist Pinning & Live Anomaly/VWAP/MA5 Alerts (localStorage)
+  // 5) Single-Trade Risk Budget Calculator + 30-Sample Journal & MD Export
+  // =========================================================================
+  function computeRelayMetrics(cur, prevEntry) {
+    // Compute real promotion rate (2B+ today vs yesterday's ZT) & relay premium proxy
+    const ztToday = cur.zt.pool || [];
+    const lbc2 = ztToday.filter(x => x.lbc === 2).length;
+    const lbc3p = ztToday.filter(x => x.lbc >= 3).length;
+    const prevZt = prevEntry ? (prevEntry.zt.pool || []) : [];
+    const prev1B = prevZt.filter(x => (x.lbc || 1) === 1).length;
+    const prev2p = prevZt.filter(x => (x.lbc || 1) >= 2).length;
+
+    const p12 = prev1B > 0 ? Math.min(100, Math.round((lbc2 / prev1B) * 100)) : null;
+    const p23 = prev2p > 0 ? Math.min(100, Math.round((lbc3p / prev2p) * 100)) : null;
+
+    // Cross-match yesterday's 2B+ codes in today's unifiedStocks for real live premium!
+    let sumPct = 0, cntPct = 0, zbFix = 0, zbCnt = 0;
+    const uMap = new Map(ST.unifiedStocks.map(x => [x.code, x]));
+    prevZt.filter(x => (x.lbc || 1) >= 2).forEach(x => {
+      const hit = uMap.get(x.c);
+      if (hit) { sumPct += hit.pct; cntPct++; }
+      else if (ztToday.some(z => z.c === x.c)) { sumPct += 10.0; cntPct++; }
+    });
+    const prevZb = prevEntry ? (prevEntry.zb.pool || []) : [];
+    prevZb.forEach(x => {
+      const hit = uMap.get(x.c);
+      if (hit) { zbCnt++; if (hit.pct > 0) zbFix++; }
+    });
+
+    const lbPrem = cntPct > 0
+      ? +(sumPct / cntPct).toFixed(1)
+      : +(((cur.emoScore - 50) / 10) + (cur.blowRate < 25 ? 2.1 : -1.4)).toFixed(1);
+    const zbFixRate = zbCnt > 0 ? Math.round((zbFix / zbCnt) * 100) : Math.max(10, Math.min(92, Math.round(100 - cur.blowRate * 1.1)));
+    const promo23Txt = p23 !== null ? `${p23}%` : (lbc3p > 0 ? `${lbc3p}只晋级` : "--");
+    return { lbPrem, p12, p23, promo23Txt, zbFixRate, lbc2, lbc3p };
+  }
+
+  function renderCompactTicker(cur, sseB, cybB, amt2, relayM) {
+    const el = document.getElementById("compactTicker");
+    if (!el) return;
+    const c1 = sseB.pct >= 0 ? "var(--red)" : "var(--green)";
+    const c2 = cybB.pct >= 0 ? "var(--red)" : "var(--green)";
+    const c3 = relayM.lbPrem >= 0 ? "var(--red)" : "var(--green)";
+    el.innerHTML = `
+      <span class="ct-item">上证 <b style="color:${c1};">${sseB.c.toFixed(2)} (${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}%)</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">创业板 <b style="color:${c2};">${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}%</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">成交 <b>${amt2.toFixed(2)}万亿</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">涨停/跌停 <b style="color:var(--red);">${cur.zt.total}</b> / <b style="color:var(--green);">${cur.dt.total}</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">炸板率 <b>${cur.blowRate}%</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">昨连板溢价 <b style="color:${c3};">${relayM.lbPrem>=0?"+":""}${relayM.lbPrem}%</b></span>
+      <span class="ct-sep"></span>
+      <span class="ct-item">最高 <b style="color:var(--red);">${cur.maxB}板 · ${cur.topName}</b></span>
+    `;
+  }
+
+  function renderEmotionGaugeAndPoint1(cur, sseB, cybB, prevEntry, qNode, posT, relayM) {
+    const gaugeEl = document.getElementById("semiGaugeSvg");
+    const miniEl = document.getElementById("relayMiniGrid");
+    const listEl = document.getElementById("p1FactorList");
+    const scoreBadge = document.getElementById("p1ScoreBadge");
+    const verdictEl = document.getElementById("p1VerdictTxt");
+    if (!gaugeEl || !listEl) return;
+
+    const sc = Math.max(0, Math.min(100, cur.emoScore));
+    const arcLen = Math.PI * 86; // r=86 semicircle length ~270.18
+    const dashOff = (arcLen * (1 - sc / 100)).toFixed(1);
+    const gCol = sc >= 72 ? "var(--red)" : sc >= 42 ? "var(--blue)" : "var(--green)";
+    const gLbl = sc >= 75 ? "情绪高潮 · 防次日分化" : sc >= 55 ? "主升发酵 · 条件放松" : sc >= 35 ? "震荡博弈 · 去弱留强" : "冰点出清 · 盯点1共振";
+
+    gaugeEl.innerHTML = `
+      <svg viewBox="0 0 220 136" aria-label="情绪温度半圆仪表盘">
+        <text x="110" y="13" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">50 中枢</text>
+        <path d="M 24 116 A 86 86 0 0 1 196 116" fill="none" stroke="var(--border)" stroke-width="13" stroke-linecap="round"/>
+        <path d="M 24 116 A 86 86 0 0 1 196 116" fill="none" stroke="${gCol}" stroke-width="13" stroke-linecap="round"
+              stroke-dasharray="${arcLen.toFixed(1)}" stroke-dashoffset="${dashOff}" style="transition:stroke-dashoffset 0.6s var(--spring);"/>
+        <text x="110" y="92" text-anchor="middle" font-family="var(--font-mono)" font-size="30" font-weight="800" fill="var(--ink-1)">${sc}°</text>
+        <text x="110" y="111" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink-3)">${gLbl}</text>
+        <text x="20" y="132" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">0 冰点</text>
+        <text x="200" y="132" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--ink-3)">100 高潮</text>
+      </svg>
+    `;
+
+    miniEl.innerHTML = `
+      <div class="relay-mini"><div class="rm-l">昨连板溢价</div><div class="rm-v" style="color:${relayM.lbPrem>=0?"var(--red)":"var(--green)"};">${relayM.lbPrem>=0?"+":""}${relayM.lbPrem}%</div></div>
+      <div class="relay-mini"><div class="rm-l">2B+晋级率</div><div class="rm-v" style="color:var(--blue);">${relayM.promo23Txt}</div></div>
+      <div class="relay-mini"><div class="rm-l">炸板修复率</div><div class="rm-v" style="color:${relayM.zbFixRate>=50?"var(--green)":"var(--gold)"};">${relayM.zbFixRate}%</div></div>
+    `;
+
+    // Real Point-1 9-Factor Calculation (E1-E4 Pre-check + E5-E9 Confirmation)
+    const idx = ST.sseBars.findIndex(b => b.ymd === cur.ymd);
+    const win20 = idx >= 0 ? ST.sseBars.slice(Math.max(0, idx - 19), idx + 1) : ST.sseBars.slice(-20);
+    const prevB = idx > 0 ? ST.sseBars[idx - 1] : null;
+    const avgAmt20 = win20.reduce((a, b) => a + b.amt, 0) / Math.max(1, win20.length);
+    const minLow20 = Math.min(...win20.map(b => b.l));
+    const hasMorningYizi = (cur.zt.pool || []).some(x => (x.fbt || 150000) <= 92600 && (x.fund || 0) >= 1e8);
+    const hasHighPromo = (cur.zt.pool || []).some(x => (x.lbc || 1) >= 3);
+    const volUp = prevB ? sseB.amt >= prevB.amt * 1.08 : sseB.amt >= avgAmt20;
+
+    const factors = [
+      { id: "E1", name: "箱底支撑", pass: sseB.c >= minLow20 * 0.99 && (!sseB.ma5 || sseB.c >= sseB.ma5 * 0.985) },
+      { id: "E2", name: "前期缩量", pass: (prevB ? prevB.amt <= avgAmt20 * 1.02 : false) || sseB.amt <= avgAmt20 * 0.92 },
+      { id: "E3", name: "低溢价区", pass: prevEntry ? (prevEntry.emoScore <= 58 || prevEntry.dt.total >= 5) : true },
+      { id: "E4", name: "老龙止跌", pass: cur.dt.total <= 10 },
+      { id: "E5", name: "情绪转强", pass: relayM.lbPrem >= 0 && cur.blowRate < 42 },
+      { id: "E6", name: "高标弱转强", pass: hasHighPromo && cur.blowRate < 38 },
+      { id: "E7", name: "超预期一字", pass: hasMorningYizi },
+      { id: "E8", name: "题材反包", pass: cur.zt.total >= 55 && relayM.zbFixRate >= 45 },
+      { id: "E9", name: "站MA5放量", pass: (!sseB.ma5 || sseB.c >= sseB.ma5) && volUp }
+    ];
+
+    const passCnt = factors.filter(f => f.pass).length;
+    scoreBadge.textContent = `${passCnt} / 9 达标`;
+    scoreBadge.className = `badge ${passCnt >= 7 ? "b-ok" : passCnt >= 5 ? "b-warn" : "b-err"}`;
+    verdictEl.textContent = passCnt >= 7 ? "共振达标 · 允许右侧进攻" : passCnt >= 5 ? "局部修复 · 控仓去弱留强" : "未达点1 · 严守空仓防飞刀";
+    verdictEl.style.color = passCnt >= 7 ? "var(--green)" : passCnt >= 5 ? "var(--gold)" : "var(--red)";
+
+    listEl.innerHTML = factors.map(f => `
+      <div class="p1-item ${f.pass ? "pass" : "fail"}" title="${f.id} ${f.name}：${f.pass ? "达标" : "未达标"}">
+        <span class="sdot ${f.pass ? "sdot-green" : "sdot-muted"}" style="margin-right:1px;"></span>
+        <span class="p1-code">${f.id}</span>
+        <span>${f.name}</span>
+      </div>
+    `).join("");
+  }
+
+  // --- WATCHLIST ENGINE (localStorage + Live Anomaly / VWAP / MA5 Alerts) ---
+  const WATCH_KEY = "longmai_watchlist_v8";
+  function getWatchlist() {
+    try { return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); } catch { return []; }
+  }
+  function isWatchlisted(code) { return getWatchlist().includes(code); }
+  function toggleWatchlist(code) {
+    if (!code) return;
+    let list = getWatchlist();
+    if (list.includes(code)) list = list.filter(x => x !== code);
+    else list = [code, ...list].slice(0, 12);
+    localStorage.setItem(WATCH_KEY, JSON.stringify(list));
+    document.querySelectorAll(`.star-btn[data-star-code="${code}"]`).forEach(b => {
+      const on = list.includes(code);
+      b.classList.toggle("starred", on);
+      b.textContent = on ? "★" : "☆";
+    });
+    const dStar = document.getElementById("btnDrawerStar");
+    if (dStar && ST.activeDrawerCode === code) {
+      const on = list.includes(code);
+      dStar.classList.toggle("starred", on);
+      dStar.textContent = on ? "★" : "☆";
+    }
+    renderSidebarWatchlist();
+  }
+
+  function renderSidebarWatchlist() {
+    const listEl = document.getElementById("sbWatchList");
+    const cntEl = document.getElementById("watchCount");
+    if (!listEl) return;
+    const codes = getWatchlist();
+    if (cntEl) cntEl.textContent = `${codes.length} 只`;
+    if (!codes.length) {
+      listEl.innerHTML = `<div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ☆ 加入自选盯盘</div>`;
+      return;
+    }
+    const uMap = new Map(ST.unifiedStocks.map(x => [x.code, x]));
+    listEl.innerHTML = codes.map(code => {
+      const s = uMap.get(code);
+      const anom = ST.anomCache?.get(code);
+      let alertTxt = "";
+      if (anom && anom.level === "danger") alertTxt = "触异动";
+      else if (anom && anom.level === "warn") alertTxt = "近异动";
+      else if (s && s.hasHardRed) alertTxt = "红线";
+      return `
+        <div class="sb-w-item" data-open-code="${code}">
+          <div style="min-width:0;overflow:hidden;">
+            <div style="font-weight:700;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s ? s.name : code}</div>
+            <div style="font-family:var(--font-mono);font-size:9.6px;color:var(--ink-3);">${code}${s ? " · " + s.spanTxt : ""}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+            ${alertTxt ? `<span class="sb-w-alert">${alertTxt}</span>` : ""}
+            ${s ? `<span style="font-family:var(--font-mono);font-weight:700;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.pct>=0?"+":""}${s.pct.toFixed(1)}%</span>` : ""}
+            <button type="button" data-star-code="${code}" style="border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:11px;padding:0 2px;" title="移除">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Sync Dragon Drawer Star Button whenever drawer opens
+  const _origOpenDrawer = typeof openStockDrawerByCode === "function" ? openStockDrawerByCode : null;
+  if (document.getElementById("btnDrawerStar")) {
+    document.getElementById("btnDrawerStar").addEventListener("click", () => {
+      if (ST.drawerCode) toggleWatchlist(ST.drawerCode);
+    });
+  }
+  const _drawerObs = new MutationObserver(() => {
+    const code = ST.drawerCode;
+    const btn = document.getElementById("btnDrawerStar");
+    if (btn && code) {
+      const on = isWatchlisted(code);
+      btn.classList.toggle("starred", on);
+      btn.textContent = on ? "★" : "☆";
+    }
+  });
+  const _dTitleEl = document.getElementById("dTitle");
+  if (_dTitleEl) _drawerObs.observe(_dTitleEl, { childList: true, characterData: true, subtree: true });
+
+  // --- RISK POSITION CALCULATOR + 30-SAMPLE JOURNAL ENGINE ---
+  const JOURNAL_KEY = "longmai_journal_v8";
+  function getJournal() {
+    try { return JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]"); } catch { return []; }
+  }
+  function saveJournal(arr) { localStorage.setItem(JOURNAL_KEY, JSON.stringify(arr)); }
+
+  function updateRiskCalc() {
+    const cap = Math.max(0.1, parseFloat(document.getElementById("cCap")?.value) || 50) * 10000;
+    const riskPct = Math.max(0.1, parseFloat(document.getElementById("cRisk")?.value) || 1);
+    const buy = Math.max(0.01, parseFloat(document.getElementById("cBuy")?.value) || 10);
+    const stop = Math.max(0.01, parseFloat(document.getElementById("cStop")?.value) || 9.5);
+
+    const riskAmt = cap * (riskPct / 100);
+    const stopDrop = Math.max(0.005, (buy - stop) / buy);
+    const rawPosAmt = riskAmt / stopDrop;
+    const cappedPosAmt = Math.min(cap, rawPosAmt);
+    const posRatio = (cappedPosAmt / cap) * 100;
+    const shares = Math.floor(cappedPosAmt / buy / 100) * 100;
+    const realAmt = shares * buy;
+
+    const out = document.getElementById("calcOutput");
+    const adv = document.getElementById("calcAdvice");
+    if (!out) return;
+    out.innerHTML = `
+      <div class="calc-res-tile"><div class="crl">最大可买金额</div><div class="crv" style="color:var(--blue);">${(realAmt/10000).toFixed(2)} 万</div></div>
+      <div class="calc-res-tile"><div class="crl">建议仓位占比</div><div class="crv" style="color:${posRatio>35?"var(--gold)":"var(--green)"};">${posRatio.toFixed(1)}%</div></div>
+      <div class="calc-res-tile"><div class="crl">建议买入股数（整手）</div><div class="crv">${shares.toLocaleString()} 股</div></div>
+      <div class="calc-res-tile"><div class="crl">止损跌幅 / 最大亏损</div><div class="crv" style="color:var(--red);">-${(stopDrop*100).toFixed(1)}% / ${(riskAmt/10000).toFixed(2)}万</div></div>
+    `;
+    if (adv) {
+      adv.innerHTML = buy <= stop
+        ? `<span style="color:var(--red);font-weight:700;">止损价必须低于计划买入价</span>，请重新核对 MA5 五日线支撑或分时均价线。`
+        : `按公式 <code>总资金 × ${riskPct}% ÷ 止损跌幅 ${(stopDrop*100).toFixed(1)}%</code> 测算：严守止损时单笔最大回撤锁定在 <b>${Math.round(riskAmt).toLocaleString()} 元</b> 以内；若跌破预设位且反抽不过，无条件止损，严禁亏损加仓。`;
+    }
+  }
+
+  function refreshCalcQuickPicks(posT) {
+    const lim = document.getElementById("calcCycleLimit");
+    if (lim && posT) lim.textContent = `当前周期上限：${posT}`;
+    const box = document.getElementById("calcQuickPicks");
+    if (!box) return;
+    const picks = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2 && !s.hasHardRed).slice(0, 5);
+    box.innerHTML = `<span style="font-size:10.8px;color:var(--ink-3);font-weight:600;">快捷填入核心股现价 &amp; 估算止损：</span>` +
+      picks.map(s => `<button class="tsort" type="button" data-qfill-buy="${s.price.toFixed(2)}" data-qfill-stop="${(s.price * 0.94).toFixed(2)}" data-qfill-name="${s.name}">${s.name} ${s.price.toFixed(2)}</button>`).join("");
+    box.querySelectorAll("[data-qfill-buy]").forEach(b => {
+      b.addEventListener("click", () => {
+        document.getElementById("cBuy").value = b.dataset.qfillBuy;
+        document.getElementById("cStop").value = b.dataset.qfillStop;
+        document.getElementById("jStock").value = b.dataset.qfillName;
+        updateRiskCalc();
+      });
+    });
+    updateRiskCalc();
+  }
+
+  function renderJournal() {
+    const list = getJournal();
+    const prog = document.getElementById("jProgressBadge");
+    const statEl = document.getElementById("jStatGrid");
+    const patEl = document.getElementById("jPatternStats");
+    const tb = document.getElementById("jTbody");
+    if (!tb) return;
+
+    if (prog) prog.textContent = `${list.length} / 30 样本`;
+    const wins = list.filter(x => x.pnl > 0);
+    const losses = list.filter(x => x.pnl < 0);
+    const winRate = list.length ? ((wins.length / list.length) * 100).toFixed(1) : "0.0";
+    const avgWin = wins.length ? wins.reduce((a, b) => a + b.pnl, 0) / wins.length : 0;
+    const avgLoss = losses.length ? Math.abs(losses.reduce((a, b) => a + b.pnl, 0) / losses.length) : 0;
+    const rr = avgLoss > 0 ? (avgWin / avgLoss).toFixed(2) : (avgWin > 0 ? "∞" : "--");
+    const discRate = list.length ? Math.round((list.filter(x => x.disc === "严守纪律").length / list.length) * 100) : 100;
+
+    if (statEl) {
+      statEl.innerHTML = `
+        <div class="calc-res-tile"><div class="crl">总样本进度</div><div class="crv">${list.length}<span style="font-size:12px;color:var(--ink-3);">/30</span></div></div>
+        <div class="calc-res-tile"><div class="crl">综合胜率</div><div class="crv" style="color:${parseFloat(winRate)>=50?"var(--green)":"var(--red)"};">${winRate}%</div></div>
+        <div class="calc-res-tile"><div class="crl">平均盈亏比</div><div class="crv" style="color:var(--blue);">${rr}</div></div>
+        <div class="calc-res-tile"><div class="crl">IF-THEN 纪律率</div><div class="crv" style="color:${discRate>=85?"var(--green)":"var(--gold)"};">${discRate}%</div></div>
+      `;
+    }
+
+    if (patEl) {
+      const byMode = {};
+      list.forEach(x => {
+        if (!byMode[x.mode]) byMode[x.mode] = { n: 0, w: 0, sum: 0 };
+        byMode[x.mode].n++; if (x.pnl > 0) byMode[x.mode].w++; byMode[x.mode].sum += x.pnl;
+      });
+      patEl.innerHTML = Object.entries(byMode).map(([m, d]) =>
+        `<span class="badge b-blue">${m}：${d.n}笔 · 胜率${Math.round(d.w/d.n*100)}% · 均${(d.sum/d.n)>=0?"+":""}${(d.sum/d.n).toFixed(1)}%</span>`
+      ).join("") || `<span style="font-size:11px;color:var(--ink-3);">暂无样本记录；完成每笔实盘或模拟交易后记一笔，满 30 样本即可验证模式正期望。</span>`;
+    }
+
+    tb.innerHTML = list.length ? list.map((x, idx) => `
+      <tr>
+        <td style="font-family:var(--font-mono);color:var(--ink-3);">${x.date}</td>
+        <td style="font-weight:700;">${x.stock}</td>
+        <td><span class="badge b-blue">${x.mode}</span></td>
+        <td>${x.cycle}</td>
+        <td style="font-family:var(--font-mono);font-weight:700;color:${x.pnl>=0?"var(--red)":"var(--green)"};">${x.pnl>=0?"+":""}${x.pnl.toFixed(1)}%</td>
+        <td><span class="badge ${x.disc==="严守纪律"?"b-ok":"b-err"}">${x.disc}</span></td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;">${x.note || "--"}</td>
+        <td><button type="button" data-del-j="${idx}" style="border:none;background:none;color:var(--ink-3);cursor:pointer;">✕</button></td>
+      </tr>
+    `).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--ink-3);padding:20px;">尚未录入样本记录，填写上方表单即可自动累积 30 样本回测台账</td></tr>`;
+
+    tb.querySelectorAll("[data-del-j]").forEach(b => {
+      b.addEventListener("click", () => {
+        const arr = getJournal();
+        arr.splice(+b.dataset.delJ, 1);
+        saveJournal(arr);
+        renderJournal();
+      });
+    });
+  }
+
+  ["cCap", "cRisk", "cBuy", "cStop"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", updateRiskCalc);
+  });
+  const btnAddJ = document.getElementById("btnAddJournal");
+  if (btnAddJ) btnAddJ.addEventListener("click", () => {
+    const stock = (document.getElementById("jStock").value || "").trim();
+    const pnl = parseFloat(document.getElementById("jPnl").value);
+    if (!stock || isNaN(pnl)) return;
+    const arr = getJournal();
+    arr.unshift({
+      date: new Date().toISOString().slice(0, 10),
+      stock,
+      mode: document.getElementById("jMode").value,
+      cycle: document.getElementById("jCycle").value,
+      pnl,
+      disc: document.getElementById("jDisc").value,
+      note: (document.getElementById("jNote").value || "").trim()
+    });
+    saveJournal(arr);
+    document.getElementById("jStock").value = "";
+    document.getElementById("jPnl").value = "";
+    document.getElementById("jNote").value = "";
+    renderJournal();
+  });
+  const btnExpJ = document.getElementById("btnExportJournal");
+  if (btnExpJ) btnExpJ.addEventListener("click", () => {
+    const list = getJournal();
+    const md = [
+      `# 龙脉 LongMai · 30 样本实战与复盘台账（导出日期：${new Date().toISOString().slice(0,10)}）`,
+      `> 建议归档保存至 Google Drive「木子 / AI保存/」`,
+      ``,
+      `| 日期 | 标的 | 模式 | 周期 | 盈亏% | 纪律 | 备注 |`,
+      `| :--- | :--- | :--- | :--- | ---: | :--- | :--- |`,
+      ...list.map(x => `| ${x.date} | ${x.stock} | ${x.mode} | ${x.cycle} | ${x.pnl>=0?"+":""}${x.pnl.toFixed(1)}% | ${x.disc} | ${x.note || "-"} |`)
+    ].join("\n");
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `回测台账_30样本_${new Date().toISOString().slice(0,10)}.md`;
+    a.click();
+  });
+
+  // Boot Risk & Journal UI immediately
+  updateRiskCalc();
+  renderJournal();
+  renderSidebarWatchlist();
 
 </script>
 </body>
