@@ -841,10 +841,17 @@
         const upSec = sectors.reduce((a, x) => a + x.up, 0);
         const dnSec = sectors.reduce((a, x) => a + x.dn, 0);
         const upEst = Math.round(5300 * (upSec / Math.max(1, upSec + dnSec)));
+        const nowBjt = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);
+        const hm = nowBjt.getHours() * 60 + nowBjt.getMinutes();
+        let elapsedMin = 240;
+        if (hm >= 570 && hm <= 690) elapsedMin = Math.max(5, hm - 570);
+        else if (hm > 690 && hm < 780) elapsedMin = 120;
+        else if (hm >= 780 && hm < 900) elapsedMin = 120 + (hm - 780);
+        const amtForecast = elapsedMin >= 235 ? amtTotal : +(amtTotal * (240 / elapsedMin)).toFixed(2);
         APP.marketCtx = {
           up: upEst, dn: 5300 - upEst, zt: ztCnt, dt: rawStocks.filter(s => s.pct <= -9.6).length,
           blow: +(blowCnt / Math.max(1, ztCnt + blowCnt) * 100).toFixed(1),
-          amtTotal, amtForecast: +(amtTotal * 1.15).toFixed(2),
+          amtTotal, amtForecast,
           cybPct: cyb.pct, ssePct: sse.pct, timeStr: nowStr
         };
         APP.indices = indices;
