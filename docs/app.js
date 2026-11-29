@@ -248,7 +248,7 @@ function renderIntradayVwapChart(container, intraday, stockName) {
           <span style="color:#C2882A;">━ 均价线</span>
         </div>
       </div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto">
+      <svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:auto;">
         <rect x="${ix(0)}" y="${PT}" width="${ix(120) - ix(0)}" height="${PB - PT}" fill="#1E6F5C" fill-opacity="0.06"/>
         <text x="${ix(60)}" y="${PT + 13}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1E6F5C">早盘弱势区（均价线下方运行）</text>
         <rect x="${ix(120)}" y="${PT}" width="${ix(148) - ix(120)}" height="${PB - PT}" fill="#C63D36" fill-opacity="0.09"/>
@@ -266,8 +266,8 @@ function renderIntradayVwapChart(container, intraday, stockName) {
         `).join("")}
         <polyline points="${vStr}" fill="none" stroke="#C2882A" stroke-width="1.9"/>
         <polyline points="${pStr}" fill="none" stroke="#264E70" stroke-width="2.3"/>
-        <rect x="${PL}" y="274" width="${W - PL - PR}" height="34" rx="5" fill="#FBEAE8" stroke="#C63D36" stroke-width="1"/>
-        <text x="${PL + 10}" y="295" font-size="10.2" font-weight="900" fill="#C63D36">⚠ 验真结论：${intraday.verdict}（${intraday.seal_time} 被动封板）</text>
+        <rect x="8" y="274" width="${W - 16}" height="34" rx="5" fill="#FBEAE8" stroke="#C63D36" stroke-width="1"/>
+        <text x="${W / 2}" y="295" text-anchor="middle" font-size="9.6" font-weight="900" fill="#C63D36">⚠ 验真结论：${intraday.verdict}（${intraday.seal_time}被动封）</text>
       </svg>
     </div>
   `;
