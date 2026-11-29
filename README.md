@@ -1,8 +1,8 @@
-# A股系统 v5.0 · 暖玉毛玻璃高定交互看盘终端
+# 龙脉 LongMai · 暖玉毛玻璃高定交互看盘终端 (v5.0)
 
 > **暖玉磨砂毛玻璃 UI × 丝滑点击波纹动效 · 右侧滑出毛玻璃深度看盘抽屉 · 支撑压力位 + 60日筹码峰 · 免费直连东方财富实时数据**
 
-**在线访问地址（GitHub Pages）：** https://li3488883-glitch.github.io/A-/
+**在线访问地址（GitHub Pages）：** https://li3488883-glitch.github.io/longmai/
 
 ## v5.0 六大核心交互与美学升级
 
