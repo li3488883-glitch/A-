@@ -7,8 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v11.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v11.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1241,8 +1242,8 @@
     .hd-tbl thead th {
       position: sticky; top: 0; z-index: 2;
       background: var(--muted-2); color: var(--ink-3);
-      font-size: 10.6px; font-weight: 700; text-align: left;
-      padding: 7px 10px; border-bottom: 1px solid var(--border);
+      font-size: 10.4px; font-weight: 700; text-align: left;
+      padding: 7px 7px; border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
     .hd-tbl tbody tr {
@@ -1252,7 +1253,7 @@
     .hd-tbl tbody tr:last-child { border-bottom: none; }
     .hd-tbl tbody tr:hover { background: var(--muted-2) !important; }
     .hd-tbl td {
-      padding: 6.5px 10px; vertical-align: middle; line-height: 1.35;
+      padding: 6px 7px; vertical-align: middle; line-height: 1.35;
     }
 
     /* 4-Tier Regulatory Anomaly Color Depth (Deep Crimson -> Vermilion -> Amber -> Emerald) */
@@ -1271,11 +1272,11 @@
     .anom-pill-lv4 { background: var(--green-soft); color: var(--green); border: 1px solid rgba(5, 150, 105, 0.28); }
     html.dark .anom-pill-lv3 { color: #FBBF24; background: rgba(217, 119, 6, 0.24); }
 
-    .hd-pbar-wrap { display: flex; flex-direction: column; gap: 2.5px; min-width: 142px; }
-    .hd-pbar-top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 11px; font-weight: 700; gap: 6px; }
+    .hd-pbar-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 118px; }
+    .hd-pbar-top { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-mono); font-size: 11px; font-weight: 700; gap: 4px; }
     .hd-pbar-track { height: 5px; border-radius: 99px; background: var(--muted); overflow: hidden; }
     .hd-pbar-fill { height: 100%; border-radius: 99px; }
-    .hd-pbar-sub { font-size: 10px; color: var(--ink-3); font-family: var(--font-mono); white-space: nowrap; }
+    .hd-pbar-sub { font-size: 9.6px; color: var(--ink-3); font-family: var(--font-mono); white-space: nowrap; }
 
     /* High-Contrast HD Mini Intraday Sparkline Box (Zero Overlapping Text!) */
     .hd-spark-box {
@@ -1661,17 +1662,35 @@
               <div id="p03SubBroken" style="display:none;flex-direction:column;gap:14px;"></div>
             </div>
 
-            <!-- WORKSPACE 04: DEDICATED REGULATORY ANOMALY RADAR (10D 100% & 30D 200%) -->
+            <!-- WORKSPACE 04: DEDICATED REGULATORY ANOMALY RADAR (2026 LATEST RULES) -->
             <div class="tab-panel" id="panel-p04">
               <div class="sec-h" id="secAnom">
-                <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管监控专题（10日100% · 30日200% · 4级深浅色阶分级）</span></div>
+                <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管监控专题（2026最新规则：10日100% · 30日200% · 10日4次/科创3次同向异动 · 重点监控期）</span></div>
                 <span class="sec-sub">深红=已触线 · 橙红=明日涨停必触 · 琥珀=逼近警戒(≤2板) · 绿=安全空间 · 覆盖连板与近10~30日断板控异动牛股</span>
               </div>
+              <details class="glass-card" style="padding:8px 12px;margin-bottom:2px;">
+                <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.6px;font-weight:700;color:var(--ink-1);">
+                  <span>📜 2026 沪深交易所最新监管红线速查（2026.04 修订《交易规则》· 点击展开完整细则）</span>
+                  <span style="display:flex;gap:5px;flex-wrap:wrap;font-size:10.4px;font-weight:600;">
+                    <span class="badge anom-pill-lv1">10日100% / 30日200%</span>
+                    <span class="badge anom-pill-lv2">10日4次异动(科创3次)</span>
+                    <span class="badge anom-pill-lv3">触发后10日重点监控(1分&gt;1000万)</span>
+                    <span class="badge b-blue">2026新规: ST主板10%</span>
+                  </span>
+                </summary>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;font-size:11px;line-height:1.55;color:var(--ink-2);">
+                  <div><b style="color:#991B1B;">① 严重异常波动三大红线：</b>连续 10 个交易日内收盘价涨幅偏离累计 <b>+100%</b>（跌-50%）；连续 30 日累计 <b>+200%</b>（跌-70%）；或连续 10 日内出现 <b>4 次同向普通异动</b>（<b>科创板更严：10日内 3 次</b>）。</div>
+                  <div><b style="color:#EA580C;">② 触发后 10 日「重点监控锁定期」：</b>股票触发严重异动后的 <b>10 个交易日内</b>，连续竞价阶段 <b>1 分钟单向申报买入/卖出超 1000 万元</b> 或高频拉抬打压将被交易所实时重点监控、发函警示乃至限制账户交易。</div>
+                  <div><b style="color:#B45309;">③ 普通异动 &amp; 停牌核查高危：</b>主板 3 日偏离 ±20%、创业板/科创板 3 日偏离 ±30% 触发龙虎榜普通异动；若连续触发严重异动且多次公告无基本面支撑，极易突发 <b>停牌核查</b>。</div>
+                  <div><b style="color:#2563EB;">④ 2026.04 修订要点：</b>主板风险警示（ST）涨跌幅由 5% 调整为 <b>10%</b>；严重异动偏离均扣减对应基准指数（沪主板扣上证、深主板扣深证A指、创业板扣创业板指、科创板扣科创50/基准）。</div>
+                </div>
+              </details>
               <section class="anom-kpis" id="anomKpis"></section>
               <div class="if-toolbar">
                 <div class="if-tabs" id="anomTabs"></div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span id="anomStatus" style="font-size:11.2px;font-weight:600;color:var(--blue);">正在计算全市场高标 10日/30日 异动偏离空间...</span>
+                  <button class="zbtn" id="btnReScanAnom" type="button" title="强制重新扫描全市场异动高标">↻ 重新测算</button>
                   <div class="hd-view-seg" id="anomViewSeg">
                     <button class="hd-view-btn active" data-anom-view="table" type="button">☰ 极速横表</button>
                     <button class="hd-view-btn" data-anom-view="cards" type="button">⊞ 展开卡片</button>
@@ -1883,7 +1902,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v11.0 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
+          <span>龙脉 LongMai v11.1 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2046,9 +2065,9 @@
       </div>
 
       <div class="sop-card">
-        <h4><span>4. 大佬图 6 条铁律 · 龙回头四禁 · 买卖反向优先级</span><span class="badge b-blue">风控核心</span></h4>
+        <h4><span>4. 大佬图 6 条铁律 · 2026最新监管红线 · 龙回头四禁 · 买卖反向优先级</span><span class="badge b-blue">风控核心</span></h4>
         <ul class="sop-list">
-          <li><b>真龙不看压力位</b>：高位龙头只看 <b>MA5 五日线生命线</b> 与 <b>10日100% / 30日200% 严重异动偏离空间</b>（主板偏离 100%/200%，双创 20cm 同理叠加基准指数扣减）。</li>
+          <li><b>真龙不看压力位，只畏 2026 最新监管四大红线</b>：① <b>10日偏离 +100%</b> ② <b>30日偏离 +200%</b> ③ <b>10日内 4 次同向普通异动（科创板更严：10日内 3 次！）</b> ④ <b>触发后 10 个交易日重点监控期（1分钟单向申报 &gt;1000 万将被重点监控/限制交易）</b>；2026.04 起主板 ST 涨跌幅已由 5% 调为 10%。唯一生命线盯 <b>MA5 五日线</b>。</li>
           <li><b>龙回头四禁</b>：① 破五日线反抽无量禁买 ② 跌停A杀核按钮次日禁抄底 ③ 退潮初期首阴禁接飞刀 ④ 板块彻底退潮孤龙禁博反弹。</li>
           <li><b>买点优先级</b>：核心龙头分歧转一致 &gt; 主线中军回踩均线 &gt; 后排套利（绝不买杂毛）。</li>
           <li><b>卖点反向优先级</b>：<b>先清后排杂毛 → 再减中位跟风 → 最后留最高标核心看五日线/断板走留</b>。</li>
@@ -2176,51 +2195,137 @@
     return "sz" + code;
   }
 
+  function parseTencentMinuteJson(j, sym) {
+    const node = j?.data?.[sym];
+    const raw = node?.data?.data || [];
+    if (!raw.length) return null;
+    const qt = node?.qt?.[sym] || [];
+    const prev = parseFloat(qt[4]) || 0;
+    const name = qt[1] || "";
+    const trends = raw.map((line, idx) => {
+      const p = line.split(" ");
+      const hhmm = p[0] || "";
+      const tStr = hhmm.length >= 4 ? `${hhmm.slice(0,2)}:${hhmm.slice(2,4)}` : hhmm;
+      const px = parseFloat(p[1]) || 0;
+      const cumVol = parseFloat(p[2]) || 0;
+      const cumAmt = parseFloat(p[3]) || 0;
+      let vw = cumVol > 0 ? (cumAmt / cumVol) : px;
+      if (vw > px * 25) vw = vw / 100;
+      if (!isFinite(vw) || vw <= 0 || Math.abs(vw - px) / Math.max(0.01, px) > 0.35) vw = px;
+      return { t: tStr, m: idx, px, vw: +vw.toFixed(3) };
+    });
+    return { name, prev, trends };
+  }
+
+  function fetchTencentMinuteJsonp(sym, timeoutMs = 4500) {
+    return new Promise((resolve) => {
+      const varName = `min_data_${sym}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,5)}`;
+      const s = document.createElement("script");
+      let done = false;
+      const finish = (val) => {
+        if (done) return; done = true; clearTimeout(t);
+        try { delete window[varName]; } catch { window[varName] = undefined; }
+        s.remove(); resolve(val);
+      };
+      const t = setTimeout(() => finish(null), timeoutMs);
+      s.onload = () => finish(parseTencentMinuteJson(window[varName], sym));
+      s.onerror = () => finish(null);
+      s.src = `https://web.ifzq.gtimg.cn/appstock/app/minute/query?_var=${varName}&code=${sym}`;
+      document.head.appendChild(s);
+    });
+  }
+
+  function fetchSinaMinuteJsonp(secid, timeoutMs = 4500) {
+    const sym = secidToQqSym(secid);
+    if (!sym || sym.startsWith("bj")) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const cb = `__lm_snm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+      const s = document.createElement("script");
+      let done = false;
+      const finish = (val) => {
+        if (done) return; done = true; clearTimeout(t);
+        try { delete window[cb]; } catch { window[cb] = undefined; }
+        s.remove(); resolve(val);
+      };
+      const t = setTimeout(() => finish(null), timeoutMs);
+      window[cb] = (data) => {
+        if (!Array.isArray(data) || !data.length) { finish(null); return; }
+        const lastDay = String(data[data.length - 1]?.day || "").slice(0, 10);
+        if (!lastDay) { finish(null); return; }
+        const prevBars = data.filter(x => String(x.day || "").slice(0, 10) < lastDay);
+        const todayBars = data.filter(x => String(x.day || "").slice(0, 10) === lastDay);
+        if (!todayBars.length) { finish(null); return; }
+        const prev = prevBars.length ? (+prevBars[prevBars.length - 1].close || 0) : (+todayBars[0].open || 0);
+        let cumV = 0, cumA = 0;
+        const trends = todayBars.map((bar, idx) => {
+          const px = +bar.close || 0;
+          const v = +bar.volume || 0;
+          const a = +bar.amount || (px * v);
+          cumV += v; cumA += a;
+          const vw = cumV > 0 ? +(cumA / cumV).toFixed(3) : px;
+          return { t: String(bar.day || "").slice(11, 16), m: idx, px, vw };
+        });
+        finish({ name: "", prev, trends });
+      };
+      s.onerror = () => finish(null);
+      s.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/${cb}/CN_MarketDataService.getKLineData?symbol=${sym}&scale=1&ma=no&datalen=246`;
+      document.head.appendChild(s);
+    });
+  }
+
   async function fetchTencentMinute(secid) {
     const sym = secidToQqSym(secid);
     if (!sym || sym.startsWith("bj")) return null;
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 5000);
-      const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${sym}`, { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!r.ok) return null;
-      const j = await r.json();
-      const node = j?.data?.[sym];
-      const raw = node?.data?.data || [];
-      if (!raw.length) return null;
-      const qt = node?.qt?.[sym] || [];
-      const prev = parseFloat(qt[4]) || 0;
-      const name = qt[1] || "";
-      const trends = raw.map((line, idx) => {
-        const p = line.split(" ");
-        const hhmm = p[0] || "";
-        const tStr = hhmm.length >= 4 ? `${hhmm.slice(0,2)}:${hhmm.slice(2,4)}` : hhmm;
-        const px = parseFloat(p[1]) || 0;
-        const cumVol = parseFloat(p[2]) || 0;
-        const cumAmt = parseFloat(p[3]) || 0;
-        let vw = cumVol > 0 ? (cumAmt / cumVol) : px;
-        if (vw > px * 25) vw = vw / 100; // Main/ChiNext cumVol is hands(100); STAR is shares(1)
-        if (!isFinite(vw) || vw <= 0 || Math.abs(vw - px) / Math.max(0.01, px) > 0.35) vw = px;
-        return { t: tStr, m: idx, px, vw: +vw.toFixed(3) };
-      });
-      return { name, prev, trends };
-    } catch { return null; }
+    const qqCooling = (ST._qqWafUntil || 0) > Date.now();
+    // Engine 1: Tencent CORS 1m minute (skipped during 90s WAF cooldown)
+    if (!qqCooling) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2800);
+        const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${sym}`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (r.ok) {
+          const txt = await r.text();
+          if (txt.includes("waf.tencent.com") || txt.trim().startsWith("<")) {
+            ST._qqWafUntil = Date.now() + 90000;
+          } else {
+            const res = parseTencentMinuteJson(JSON.parse(txt), sym);
+            if (res?.trends?.length) return res;
+          }
+        } else {
+          ST._qqWafUntil = Date.now() + 90000;
+        }
+      } catch {}
+    }
+    // Engine 2: Sina 1m JSONP (independent domain quotes.sina.cn, zero CORS, zero Tencent WAF, exact VWAP across Main/ChiNext/STAR!)
+    const sn = await fetchSinaMinuteJsonp(secid, 4500);
+    if (sn?.trends?.length) return sn;
+    // Engine 3: Tencent script JSONP last resort
+    if ((ST._qqWafUntil || 0) <= Date.now()) {
+      return fetchTencentMinuteJsonp(sym, 3200);
+    }
+    return null;
   }
 
   async function fetchTencentKline(secid, lmt = 160) {
     const sym = secidToQqSym(secid);
     if (!sym) return [];
+    if ((ST._qqWafUntil || 0) > Date.now()) return [];
     const code = String(secid || "").split(".")[1] || "";
     const isIdx = code === "000001" && sym.startsWith("sh") || code.startsWith("399");
     const isStar = code.startsWith("688");
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 5000);
+      const t = setTimeout(() => ctrl.abort(), 4500);
       const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},day,,,${lmt},qfq`, { signal: ctrl.signal });
       clearTimeout(t);
-      if (!r.ok) return [];
-      const j = await r.json();
+      if (!r.ok) { ST._qqWafUntil = Date.now() + 90000; return []; }
+      const txt = await r.text();
+      if (txt.includes("waf.tencent.com") || txt.trim().startsWith("<")) {
+        ST._qqWafUntil = Date.now() + 90000;
+        return [];
+      }
+      const j = JSON.parse(txt);
       const node = j?.data?.[sym];
       const arr = node?.qfqday || node?.day || [];
       let prevC = 0;
@@ -2229,10 +2334,10 @@
         const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
         prevC = c;
         const amt = isIdx
-          ? Math.round(vol / 4.2e5) // Index volume-based 亿 estimate (only used if Eastmoney index amt unavailable)
+          ? Math.round(vol / 4.2e5)
           : isStar
-            ? +((vol * c) / 1e8).toFixed(2)       // STAR vol is shares
-            : +((vol * c * 100) / 1e8).toFixed(2); // Main/ChiNext vol is hands (100 shares)
+            ? +((vol * c) / 1e8).toFixed(2)
+            : +((vol * c * 100) / 1e8).toFixed(2);
         return {
           full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
           o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
@@ -2240,6 +2345,45 @@
       });
       return attachMAs(rows);
     } catch { return []; }
+  }
+
+  function fetchSinaKlineJsonp(secid, lmt = 65, timeoutMs = 5000) {
+    const sym = secidToQqSym(secid);
+    if (!sym || sym.startsWith("bj")) return Promise.resolve([]);
+    const code = String(secid || "").split(".")[1] || "";
+    const isIdx = (code === "000001" && sym.startsWith("sh")) || code === "000688" || code.startsWith("399");
+    return new Promise((resolve) => {
+      const cb = `__lm_sn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+      const s = document.createElement("script");
+      let done = false;
+      const finish = (arr) => {
+        if (done) return; done = true; clearTimeout(t);
+        try { delete window[cb]; } catch { window[cb] = undefined; }
+        s.remove(); resolve(arr);
+      };
+      const t = setTimeout(() => finish([]), timeoutMs);
+      window[cb] = (data) => {
+        if (!Array.isArray(data) || !data.length) { finish([]); return; }
+        let prevC = 0;
+        const rows = data.map(x => {
+          const full = String(x.day || "").slice(0, 10);
+          const o = +x.open, c = +x.close, h = +x.high, l = +x.low, vol = +x.volume || 0;
+          const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
+          prevC = c;
+          const amt = isIdx
+            ? Math.round(vol / 9e6)
+            : +((+x.amount || (vol * c)) / 1e8).toFixed(2);
+          return {
+            full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
+            o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
+          };
+        });
+        finish(attachMAs(rows));
+      };
+      s.onerror = () => finish([]);
+      s.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/${cb}/CN_MarketDataService.getKLineData?symbol=${sym}&scale=240&ma=no&datalen=${lmt}`;
+      document.head.appendChild(s);
+    });
   }
 
   async function apiIndexKline(secid, lmt = 160) {
@@ -2254,6 +2398,9 @@
     if (emRows.length) return attachMAs(emRows);
     const qqRows = rQq.status === "fulfilled" ? rQq.value : [];
     if (qqRows.length) return qqRows;
+    // Engine 3: Sina JSONP (independent backbone, zero CORS, zero Tencent WAF)
+    const snRows = await fetchSinaKlineJsonp(secid, lmt, 5000);
+    if (snRows.length) return snRows;
     throw new Error("Index kline unavailable");
   }
   async function apiZTPool(ymd, pagesize = 250) {
@@ -2333,6 +2480,7 @@
       return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e4).toFixed(1), amt:+(+p[6]/1e8).toFixed(2), pct:+p[7], turn:+(+p[8]||0).toFixed(2) };
     }));
     if (!klines.length) klines = qqK;
+    if (!klines.length) klines = await fetchSinaKlineJsonp(secid, Math.min(lmt, 120));
     if (!prev && klines.length >= 2) prev = klines[klines.length - 2].c;
 
     return {
@@ -4375,37 +4523,40 @@
     const n = allKlines.length;
     const last = allKlines[n - 1];
     const code = String(stockObj.code || "");
-    const is20 = !!stockObj.is20 || code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
+    const isStar = code.startsWith("688");
+    const is20 = !!stockObj.is20 || code.startsWith("300") || code.startsWith("301") || isStar;
     const limitStep = is20 ? 1.20 : 1.10;
     const limitPct = is20 ? 20 : 10;
 
     let benchMap = ST.idxMaps.sse, benchName = "上证指数";
     if (code.startsWith("300") || code.startsWith("301")) { benchMap = ST.idxMaps.cyb; benchName = "创业板指"; }
     else if (code.startsWith("00")) { benchMap = ST.idxMaps.sza; benchName = "深证A指"; }
+    else if (isStar) { benchMap = ST.idxMaps.sse; benchName = "科创/沪指"; }
 
     const idxCur = benchMap.get(last.ymd) || 1;
 
-    function calcWindow(maxDays, threshDec) {
-      let maxDev = -999, bestBaseYmd = "", bestBaseC = last.c;
-      const hiNow = Math.min(maxDays, n - 1);
+    function calcWindowAt(endIdx, maxDays, threshDec) {
+      const curBar = allKlines[endIdx];
+      const idxEnd = benchMap.get(curBar.ymd) || 1;
+      let maxDev = -999, bestBaseYmd = "";
+      const hiNow = Math.min(maxDays, endIdx);
       for (let k = 1; k <= hiNow; k++) {
-        const b = allKlines[n - 1 - k];
-        const idxBase = benchMap.get(b.ymd) || idxCur;
-        const dev = ((last.c / b.c - 1) - (idxCur / idxBase - 1)) * 100;
-        if (dev > maxDev) { maxDev = dev; bestBaseYmd = b.full; bestBaseC = b.c; }
+        const b = allKlines[endIdx - k];
+        const idxBase = benchMap.get(b.ymd) || idxEnd;
+        const dev = ((curBar.c / b.c - 1) - (idxEnd / idxBase - 1)) * 100;
+        if (dev > maxDev) { maxDev = dev; bestBaseYmd = b.full; }
       }
-      // Tomorrow's tightest trigger price across k = 1 .. maxDays-1 (assuming benchmark flat tomorrow)
       let minTrig = Infinity, trigBaseYmd = "";
-      const hiTom = Math.min(maxDays - 1, n - 1);
+      const hiTom = Math.min(maxDays - 1, endIdx);
       for (let k = 1; k <= hiTom; k++) {
-        const b = allKlines[n - 1 - k];
-        const idxBase = benchMap.get(b.ymd) || idxCur;
-        const pTrig = b.c * (threshDec + (idxCur / idxBase));
+        const b = allKlines[endIdx - k];
+        const idxBase = benchMap.get(b.ymd) || idxEnd;
+        const pTrig = b.c * (threshDec + (idxEnd / idxBase));
         if (pTrig < minTrig) { minTrig = pTrig; trigBaseYmd = b.full; }
       }
-      if (!isFinite(minTrig)) minTrig = last.c * (1 + threshDec);
-      const remPct = ((minTrig / last.c) - 1) * 100;
-      const remBoards = remPct <= 0 ? 0 : +(Math.log(minTrig / last.c) / Math.log(limitStep)).toFixed(2);
+      if (!isFinite(minTrig)) minTrig = curBar.c * (1 + threshDec);
+      const remPct = ((minTrig / curBar.c) - 1) * 100;
+      const remBoards = remPct <= 0 ? 0 : +(Math.log(minTrig / curBar.c) / Math.log(limitStep)).toFixed(2);
       return {
         dev: +Math.max(-99, maxDev).toFixed(1),
         baseYmd: bestBaseYmd,
@@ -4418,46 +4569,101 @@
       };
     }
 
-    const w10 = calcWindow(10, 1.00);
-    const w30 = calcWindow(30, 2.00);
-    const c3Base = allKlines[Math.max(0, n - 4)]?.c || last.c;
-    const pct3 = +(((last.c - c3Base) / Math.max(0.01, c3Base)) * 100).toFixed(1);
+    const w10 = calcWindowAt(n - 1, 10, 1.00);
+    const w30 = calcWindowAt(n - 1, 30, 2.00);
+
+    // 2026 Exchange Rule: 3-Day Ordinary Anomaly (Main ±20% / ChiNext+STAR ±30%) + 10D Same-Direction Count (4x Main/ChiNext, 3x STAR!)
     const lim3 = is20 ? 30 : 20;
+    const limitSameDir = isStar ? 3 : 4;
+    const c3Base = allKlines[Math.max(0, n - 4)]?.c || last.c;
+    const idx3Base = benchMap.get(allKlines[Math.max(0, n - 4)]?.ymd) || idxCur;
+    const pct3 = +(((last.c / Math.max(0.01, c3Base) - 1) - (idxCur / idx3Base - 1)) * 100).toFixed(1);
     const w3 = { pct: pct3, lim: lim3, hit: pct3 >= lim3, rem: +Math.max(0, lim3 - pct3).toFixed(1) };
+
+    // Simulate rolling reset ordinary anomaly triggers within last 10 trading days
+    let sameDirCount = 0;
+    const scanStart = Math.max(1, n - 10);
+    let lastTriggerI = scanStart - 1;
+    for (let i = scanStart; i < n; i++) {
+      let triggered = false;
+      const maxWin = Math.min(3, i - lastTriggerI);
+      const idxI = benchMap.get(allKlines[i].ymd) || 1;
+      for (let k = 1; k <= maxWin; k++) {
+        const b = allKlines[i - k];
+        const idxB = benchMap.get(b.ymd) || idxI;
+        const d3 = ((allKlines[i].c / Math.max(0.01, b.c) - 1) - (idxI / idxB - 1)) * 100;
+        if (d3 >= lim3) { triggered = true; break; }
+      }
+      if (triggered) { sameDirCount++; lastTriggerI = i; }
+    }
+    const hitSameDir = sameDirCount >= limitSameDir;
+    const nearSameDir = !hitSameDir && sameDirCount >= limitSameDir - 1;
+
+    // 2026 Exchange Rule: 10-Trading-Day Key Monitoring Lockout Period after triggering Severe Anomaly
+    let monitorRemDays = 0;
+    if (w10.hitToday || w30.hitToday || hitSameDir) {
+      monitorRemDays = 10;
+    } else {
+      for (let back = 1; back <= Math.min(9, n - 4); back++) {
+        const h10 = calcWindowAt(n - 1 - back, 10, 1.00);
+        const h30 = calcWindowAt(n - 1 - back, 30, 2.00);
+        if (h10.hitToday || h30.hitToday) { monitorRemDays = 10 - back; break; }
+      }
+    }
+    const suspRisk = (w10.hitToday && w30.hitToday) || (w10.hitToday && hitSameDir) || (w10.dev >= 130);
 
     const ma5 = last.ma5 || last.c;
     const ma5Bias = +((last.c - ma5) / Math.max(0.01, ma5) * 100).toFixed(1);
 
     let level = "safe", tierLv = 4, tierLabel = "安全空间", badgeTxt = "<span class='sdot sdot-green'></span>异动空间充裕 · 无监管压制", badgeCls = "b-ok";
-    let verdict = `10日/30日均远离监管红线，真龙无惧压力位；盘中唯一支撑盯紧 MA5 五日线 (${ma5.toFixed(2)}元)。`;
-    if (w10.hitToday || w30.hitToday) {
-      level = "danger"; tierLv = 1; tierLabel = "已触发异动"; badgeCls = "anom-pill-lv1";
-      badgeTxt = w10.hitToday ? "已触发 10日100% 严重异动" : "已触发 30日200% 严重异动";
-      verdict = "已正式触及交易所严重异动红线，极易触发监管问询/停牌核查，警惕主力借利空砸盘核按钮！";
-    } else if (w10.hitTomorrow || w30.hitTomorrow) {
+    let verdict = `10日/30日及同向异动次数均远离红线，真龙无惧压力位；盘中唯一支撑盯紧 MA5 五日线 (${ma5.toFixed(2)}元)。`;
+    if (w10.hitToday || w30.hitToday || hitSameDir) {
+      level = "danger"; tierLv = 1; tierLabel = suspRisk ? "停牌核查高危" : "已触发异动"; badgeCls = "anom-pill-lv1";
+      badgeTxt = hitSameDir && !w10.hitToday && !w30.hitToday
+        ? `已触发 10日${sameDirCount}次同向异动 (${isStar?"科创3次红线":"主板/创4次红线"})`
+        : (w10.hitToday ? "已触发 10日100% 严重异动" : "已触发 30日200% 严重异动");
+      verdict = `已触发严重异动，正式进入 10 日重点监控期（1分钟单向申报 >1000万将被重点监控），警惕停牌核查与主力核按钮！`;
+    } else if (w10.hitTomorrow || w30.hitTomorrow || (nearSameDir && w3.rem <= limitPct)) {
       level = "danger"; tierLv = 2; tierLabel = "明日必触"; badgeCls = "anom-pill-lv2";
-      badgeTxt = w10.hitTomorrow ? `明日涨停必触 10日100% (剩+${w10.remPct}%)` : `明日涨停必触 30日200% (剩+${w30.remPct}%)`;
+      badgeTxt = w10.hitTomorrow ? `明日涨停必触 10日100% (剩+${w10.remPct}%)`
+        : w30.hitTomorrow ? `明日涨停必触 30日200% (剩+${w30.remPct}%)`
+        : `10日已${sameDirCount}次异动 · 明日大涨必触${limitSameDir}次严重异动`;
       verdict = "明日只要封板即触发严重异动！资金极可能盘中刻意压盘控异动（压涨停/炸板），切忌无脑顶高接力！";
-    } else if (w10.dev >= 62 || w30.dev >= 135 || w10.remBoards <= 2.1 || w30.remBoards <= 2.3) {
-      level = "warn"; tierLv = 3; tierLabel = "逼近警戒"; badgeCls = "anom-pill-lv3";
-      badgeTxt = `逼近异动警戒区（10日剩约 ${w10.remBoards} 板）`;
-      verdict = `距离监管线仅剩约 ${Math.min(w10.remBoards, w30.remBoards).toFixed(1)} 个涨停板，进入主力控异动博弈期；回踩 MA5 (${ma5.toFixed(2)}元) 才是健康承接点。`;
+    } else if (w10.dev >= 62 || w30.dev >= 135 || w10.remBoards <= 2.1 || w30.remBoards <= 2.3 || nearSameDir || monitorRemDays > 0) {
+      level = "warn"; tierLv = 3; tierLabel = monitorRemDays > 0 ? `重点监控剩${monitorRemDays}日` : "逼近警戒"; badgeCls = "anom-pill-lv3";
+      badgeTxt = monitorRemDays > 0
+        ? `处于 10日重点监控期内（剩 ${monitorRemDays} 个交易日 · 1分>1000万监控）`
+        : `逼近异动警戒区（10日剩约 ${w10.remBoards} 板 · 同向${sameDirCount}/${limitSameDir}次）`;
+      verdict = monitorRemDays > 0
+        ? `近 10 日曾触严重异动，当前仍在交易所重点监控期（剩 ${monitorRemDays} 日），大资金拉抬受限；回踩 MA5 (${ma5.toFixed(2)}元) 谨慎观察。`
+        : `距离监管线仅剩约 ${Math.min(w10.remBoards, w30.remBoards).toFixed(1)} 个涨停板，进入主力控异动博弈期；回踩 MA5 (${ma5.toFixed(2)}元) 才是健康承接点。`;
     }
 
-    const urgency = (tierLv === 1 ? 600 : tierLv === 2 ? 400 : tierLv === 3 ? 200 : 0)
+    const urgency = (tierLv === 1 ? 650 : tierLv === 2 ? 420 : tierLv === 3 ? 210 : 0)
+      + (suspRisk ? 100 : 0) + (monitorRemDays > 0 ? 40 : 0)
       + Math.max(w10.dev, w30.dev / 2) + (stockObj.lbc || 0) * 6;
-    return { s: stockObj, is20, limitPct, benchName, lastC: last.c, ma5, ma5Bias, w3, w10, w30, level, tierLv, tierLabel, badgeTxt, badgeCls, verdict, urgency };
+    return {
+      s: stockObj, is20, isStar, limitPct, benchName, lastC: last.c, ma5, ma5Bias,
+      w3, w10, w30, sameDirCount, limitSameDir, hitSameDir, monitorRemDays, suspRisk,
+      level, tierLv, tierLabel, badgeTxt, badgeCls, verdict, urgency
+    };
   }
 
   async function apiStockKlineOnly(secid, lmt = 65) {
     const ck = `${secid}_160`;
     if (ST.detailCache.has(ck) && ST.detailCache.get(ck)?.klines?.length >= 35) return ST.detailCache.get(ck).klines;
     if (ST.detailCache.has(secid) && ST.detailCache.get(secid)?.klines?.length >= 35) return ST.detailCache.get(secid).klines;
+    // Engine 1: Tencent CORS fqkline (fastest ~150ms)
     let klines = await fetchTencentKline(secid, lmt);
+    // Engine 2: Sina JSONP (independent backbone, zero CORS, zero Tencent WAF, ultra-fast)
+    if (!klines.length) {
+      klines = await fetchSinaKlineJsonp(secid, lmt, 4500);
+    }
+    // Engine 3: Eastmoney JSONP fallback
     if (!klines.length) {
       try {
         const uK = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59,f61&klt=101&fqt=1&end=20500101&lmt=${lmt}`;
-        const kVal = await jsonpOnce(uK, 2800);
+        const kVal = await jsonpOnce(uK, 2600);
         klines = attachMAs((kVal?.data?.klines || []).map(row => {
           const p = row.split(",");
           return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e4).toFixed(1), amt:+(+p[6]/1e8).toFixed(2), pct:+p[7], turn:+(+p[8]||0).toFixed(2) };
@@ -4487,15 +4693,22 @@
     return obj;
   }
 
-  let _anomTok = 0;
-  async function hydrateAnomalyRadar() {
+  let _anomTok = 0, _lastAnomYmd = "", _lastAnomTs = 0;
+  async function hydrateAnomalyRadar(force = false) {
+    const curYmd = ST.selectedYmd || ST.latestYmd;
+    // Prevent 60s background auto-refresh from needlessly resetting an already-populated anomaly scan
+    if (!force && ST.anomList.length >= 15 && _lastAnomYmd === curYmd && (Date.now() - _lastAnomTs < 240000)) {
+      renderAnomalyRadar(false, ST.anomList.length);
+      return;
+    }
     const myTok = ++_anomTok;
-    ST.anomExtraMap = new Map();
+    const prevKeep = _lastAnomYmd === curYmd ? [...ST.anomList] : [];
+    const nextExtraMap = new Map(ST.anomExtraMap);
     const uMap = new Map(ST.unifiedStocks.map(s => [s.code, s]));
     const seen = new Set(), targets = [];
     const pushTarget = (s, priority = 0) => {
       if (!s || !s.code || seen.has(s.code)) return;
-      if (/^[489]/.test(s.code)) return; // Focus on Main/ChiNext/STAR 10D100% & 30D200% rules
+      if (/^[489]/.test(s.code)) return;
       if ((s.name || "").toUpperCase().includes("ST") || (s.name || "").includes("退")) return;
       seen.add(s.code);
       s._anomPrio = priority;
@@ -4505,8 +4718,8 @@
     const statEl = document.getElementById("anomStatus");
     if (statEl) statEl.textContent = `正在同步全市场「强势股池 (近10-30日阶段高度板/断板控异动)」与今日连板池...`;
 
-    // Source 1: Official Eastmoney Strong Stock Pool (captures 中京电子 8天5板, 盛剑科技 10天7板, 真视通 10天5板, 克来机电 7天6板 etc.!)
-    const qsRes = await apiStrongPool(ST.selectedYmd || ST.latestYmd).catch(() => ({ pool: [] }));
+    // Source 1: Official Eastmoney Strong Stock Pool
+    const qsRes = await apiStrongPool(curYmd).catch(() => ({ pool: [] }));
     if (myTok !== _anomTok) return;
     (qsRes.pool || []).forEach(x => {
       const code = String(x.c || "");
@@ -4514,7 +4727,6 @@
       const days = +(x.zttj?.days || 0), ct = +(x.zttj?.ct || 0);
       const pct = +(x.zdp || 0);
       const is20 = code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
-      // Include ALL multi-board strong stocks (ct>=3, or ct>=2 within 8 days, or 20cm >=14% surge, or 60d new high with ct>=2)
       if (ct >= 3 || (ct >= 2 && days <= 8) || (is20 && pct >= 14) || (x.nh === 1 && ct >= 2)) {
         const ex = uMap.get(code);
         if (ex) {
@@ -4526,7 +4738,7 @@
             code, x.m, x.n || code, x.hybk || "强势高标",
             (+x.p || 0) / 1000, pct, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct
           );
-          ST.anomExtraMap.set(code, obj);
+          nextExtraMap.set(code, obj);
           pushTarget(obj, ct * 28 + (pct >= 0 ? 12 : 6) + (is20 ? 18 : 0));
         }
       }
@@ -4537,8 +4749,8 @@
     ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10).sort((a, b) => b.amt - a.amt).slice(0, 12)
       .forEach(s => pushTarget(s, 45 + s.pct));
 
-    // Source 3: Today's broken boards (ZB) & recent 5 days' >=3B high-board leaders (in case pulled back out of QSPool)
-    const curEntry = ST.dayCache.get(ST.selectedYmd);
+    // Source 3: Today's ZB pool & recent 5 days' >=3B high-board leaders
+    const curEntry = ST.dayCache.get(curYmd);
     (curEntry?.zb?.pool || []).forEach(x => {
       const ct = +(x.zttj?.ct || 0), days = +(x.zttj?.days || 0);
       if (ct >= 2 || (+x.lbc || 0) >= 2) {
@@ -4546,12 +4758,12 @@
         if (ex) pushTarget(ex, ct * 20 + 15);
         else {
           const obj = buildNonZtStrongObj(x.c, x.m, x.n || x.c, x.hybk || "炸板高标", (+x.p || 0) / 1000, +x.zdp || 0, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct, "⚡ 炸板控异动");
-          ST.anomExtraMap.set(x.c, obj);
+          nextExtraMap.set(x.c, obj);
           pushTarget(obj, ct * 22 + 15);
         }
       }
     });
-    const sseIdx = ST.sseBars.findIndex(b => b.ymd === ST.selectedYmd);
+    const sseIdx = ST.sseBars.findIndex(b => b.ymd === curYmd);
     for (let d = Math.max(0, sseIdx - 5); d < sseIdx; d++) {
       const ent = ST.dayCache.get(ST.sseBars[d]?.ymd);
       (ent?.zt?.pool || []).forEach(x => {
@@ -4564,7 +4776,7 @@
             const ct = Math.max(+x.lbc || 0, +(x.zttj?.ct || 0));
             const days = Math.max(ct, +(x.zttj?.days || ct));
             const obj = buildNonZtStrongObj(code, x.m, x.n || code, x.hybk || "前期高标", (+x.p || 0) / 1000, 0, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct, "⚡ 近期断板高标");
-            ST.anomExtraMap.set(code, obj);
+            nextExtraMap.set(code, obj);
             pushTarget(obj, ct * 20 + 10);
           }
         }
@@ -4580,17 +4792,18 @@
         if (ex) pushTarget(ex, 60);
         else {
           const obj = buildNonZtStrongObj(code, code.startsWith("6") ? 1 : 0, code, "自选盯盘", 0, 0, 0, 0, 0, 0, "★ 自选监测");
-          ST.anomExtraMap.set(code, obj);
+          nextExtraMap.set(code, obj);
           pushTarget(obj, 60);
         }
       });
     } catch {}
 
+    ST.anomExtraMap = nextExtraMap;
     targets.sort((a, b) => (b._anomPrio || 0) - (a._anomPrio || 0) || b.lbc - a.lbc || b.amt - a.amt);
 
-    ST.anomList = [];
-    if (statEl) statEl.textContent = `正在实时测算全市场 ${targets.length} 只连板与阶段高度板（含断板/控异动牛股）10日100% / 30日200% 异动空间...`;
-    renderAnomalyRadar(true, targets.length);
+    const nextList = [];
+    if (statEl) statEl.textContent = `正在三源并发测算全市场 ${targets.length} 只高标（2026最新监管全规则）...`;
+    if (!prevKeep.length) { ST.anomList = []; renderAnomalyRadar(true, targets.length); }
 
     for (let i = 0; i < targets.length; ) {
       if (myTok !== _anomTok) return;
@@ -4600,20 +4813,31 @@
       await Promise.allSettled(batch.map(async (s) => {
         const klines = await apiStockKlineOnly(s.secid, 65);
         if (!klines?.length) return;
-        const filtK = ST.selectedYmd ? klines.filter(b => !b.ymd || b.ymd <= ST.selectedYmd) : klines;
+        const filtK = curYmd ? klines.filter(b => !b.ymd || b.ymd <= curYmd) : klines;
         if (!filtK.length) return;
         const lb = filtK[filtK.length - 1];
         if (!s.price || s.isNonZtStrong) { s.price = lb.c; s.pct = lb.pct; if (!s.amt) s.amt = lb.amt; }
         const m = computeAnomalyMetrics(s, filtK);
-        if (m) ST.anomList.push(m);
+        if (m) nextList.push(m);
       }));
       if (myTok !== _anomTok) return;
-      ST.anomList.sort((a, b) => b.urgency - a.urgency);
-      renderAnomalyRadar(i < targets.length, targets.length);
-      if (ST.activeTab !== "p04") await new Promise(r => setTimeout(r, 120));
+      if (nextList.length) {
+        nextList.sort((a, b) => b.urgency - a.urgency);
+        ST.anomList = [...nextList];
+        renderAnomalyRadar(i < targets.length, targets.length);
+      }
+      if (ST.activeTab !== "p04") await new Promise(r => setTimeout(r, 100));
     }
+
+    if (!nextList.length && prevKeep.length) {
+      ST.anomList = prevKeep;
+      renderAnomalyRadar(false, prevKeep.length);
+    }
+    if (ST.anomList.length) { _lastAnomYmd = curYmd; _lastAnomTs = Date.now(); }
     const nonZtCnt = ST.anomList.filter(x => x.s.isNonZtStrong).length;
-    if (statEl) statEl.textContent = `已完成全市场 ${ST.anomList.length} 只高标精确测算（含 ${nonZtCnt} 只断板/横盘控异动阶段牛股 · 点击卡片看分时与五日线）`;
+    if (statEl) statEl.textContent = ST.anomList.length
+      ? `已完成全市场 ${ST.anomList.length} 只高标精确测算（含 ${nonZtCnt} 只断板/控异动牛股 · 已含10日同向异动次数与10日重点监控期）`
+      : `行情接口暂忙，请点击右侧「↻ 重新测算」立即重试`;
   }
 
   function renderAnomalyRadar(loading = false, totalTarget = 0) {
@@ -4694,10 +4918,10 @@
                 <th>监管分级</th>
                 <th>标的 / 代码 / 身位</th>
                 <th>现价 / 涨幅</th>
-                <th>10日 100% 严重异动进度</th>
-                <th>30日 200% 严重异动进度</th>
-                <th>3日普通异动</th>
-                <th>MA5 五日生命线</th>
+                <th>10日 100% 异动</th>
+                <th>30日 200% 异动</th>
+                <th>3日 · 10日同向</th>
+                <th>MA5 生命线</th>
                 <th style="text-align:right;">操作</th>
               </tr>
             </thead>
@@ -4710,13 +4934,15 @@
                 const c10 = m.w10.hitToday ? "#991B1B" : m.w10.hitTomorrow ? "#EA580C" : (m.w10.dev >= 62 ? "#D97706" : "#059669");
                 const c30 = m.w30.hitToday ? "#991B1B" : m.w30.hitTomorrow ? "#EA580C" : (m.w30.dev >= 135 ? "#D97706" : "#2563EB");
                 const pxCol = s.pct >= 0 ? "#DC2626" : "#059669";
-                const sub10 = m.w10.hitToday ? `<b style="color:#991B1B;">已触 10日100% 红线</b>` : `触发 ${m.w10.trigPrice.toFixed(2)} · 剩${m.w10.remPct>=0?"+":""}${m.w10.remPct}%(${m.w10.remBoards}板)`;
-                const sub30 = m.w30.hitToday ? `<b style="color:#991B1B;">已触 30日200% 红线</b>` : `触发 ${m.w30.trigPrice.toFixed(2)} · 剩${m.w30.remBoards}板`;
+                const sub10 = m.w10.hitToday ? `<b style="color:#991B1B;">已触 10日100%</b>` : `触${m.w10.trigPrice.toFixed(2)} · 剩${m.w10.remBoards}板`;
+                const sub30 = m.w30.hitToday ? `<b style="color:#991B1B;">已触 30日200%</b>` : `触${m.w30.trigPrice.toFixed(2)} · 剩${m.w30.remBoards}板`;
                 const w3 = m.w3 || { pct: 0, lim: m.is20 ? 30 : 20, hit: false, rem: 20 };
+                const sdCnt = m.sameDirCount || 0, sdLim = m.limitSameDir || 4;
+                const sdCol = sdCnt >= sdLim ? "#991B1B" : sdCnt >= sdLim - 1 ? "#EA580C" : "var(--ink-3)";
                 return `<tr class="anom-lv${lv}" data-open-code="${s.code}">
                   <td style="white-space:nowrap;">
                     <span class="badge anom-pill-lv${lv}" style="font-size:10.4px;padding:2px 7px;">${m.tierLabel}</span>
-                    <div style="font-size:9.6px;color:var(--ink-3);margin-top:2px;">${m.benchName}·${m.is20?"20cm":"10cm"}</div>
+                    <div style="font-size:9.6px;color:${m.monitorRemDays>0?"#B45309":"var(--ink-3)"};font-weight:${m.monitorRemDays>0?700:500};margin-top:2px;">${m.monitorRemDays>0?`🔒监控剩${m.monitorRemDays}日`:`${m.benchName}·${m.is20?"20cm":"10cm"}`}</div>
                   </td>
                   <td style="white-space:nowrap;">
                     <div style="display:flex;align-items:center;gap:5px;">
@@ -4748,8 +4974,8 @@
                     </div>
                   </td>
                   <td style="white-space:nowrap;font-family:var(--font-mono);font-size:10.8px;">
-                    <b style="color:${w3.hit?"#DC2626":"var(--ink-1)"};">${w3.pct>=0?"+":""}${w3.pct}%</b>
-                    <div style="font-size:9.8px;color:${w3.hit?"#DC2626":"var(--ink-3)"};">${w3.hit?"已触龙虎榜":`距${w3.lim}% +${w3.rem}%`}</div>
+                    <b style="color:${w3.hit?"#DC2626":"var(--ink-1)"};">${w3.pct>=0?"+":""}${w3.pct}%</b> <span style="font-size:9.6px;color:${w3.hit?"#DC2626":"var(--ink-3)"};">${w3.hit?"触龙虎榜":`/${w3.lim}%`}</span>
+                    <div style="font-size:9.8px;color:${sdCol};font-weight:${sdCnt>=sdLim-1?700:500};">10日同向 <b>${sdCnt}/${sdLim}次</b>${m.isStar?"(科创)":""}</div>
                   </td>
                   <td style="white-space:nowrap;font-family:var(--font-mono);font-size:11px;">
                     <b>${m.ma5.toFixed(2)}元</b>
@@ -5575,6 +5801,10 @@
     ST.anomView = b.dataset.anomView;
     document.querySelectorAll("#anomViewSeg [data-anom-view]").forEach(x => x.classList.toggle("active", x === b));
     renderAnomalyRadar(false, ST.anomList.length);
+  });
+  document.getElementById("btnReScanAnom")?.addEventListener("click", () => {
+    ST.detailCache.clear();
+    hydrateAnomalyRadar(true);
   });
 
   startTimer();
