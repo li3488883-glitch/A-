@@ -2,8 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>龙脉 LongMai · A股情绪周期与龙头量化终端 v8.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
+  <meta name="theme-color" content="#09090B" />
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v9.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1057,6 +1062,83 @@
       .calc-res-tile .crv { font-size: 15px; }
     }
 
+
+    /* =========================================================================
+       v9.0 PRO SHORT-TERM WORKSPACE STYLES (Zero Bloat, Pure Shadcn Craft)
+       ========================================================================= */
+    .regime-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+      padding: 9px 14px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    }
+    .rr-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rr-note { font-size: 11.4px; color: var(--ink-2); font-weight: 500; }
+    .rr-metrics { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11.4px; color: var(--ink-2); }
+    .rr-m b { font-family: var(--font-mono); font-weight: 700; }
+
+    .mobile-regime-strip {
+      display: none;
+      padding: 6px 12px; border-bottom: 1px solid var(--border);
+      background: var(--surface); align-items: center; justify-content: space-between; gap: 8px;
+    }
+    @media (max-width: 1024px) {
+      .mobile-regime-strip { display: flex; }
+    }
+
+    .sub-seg-nav {
+      display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      padding: 4px; border-radius: 10px; background: var(--muted-2); border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .sub-seg-btn {
+      border: 1px solid transparent; background: transparent; color: var(--ink-2);
+      border-radius: 7px; padding: 5px 12px; font-size: 11.8px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.14s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .sub-seg-btn:hover { color: var(--ink-1); background: var(--surface); }
+    .sub-seg-btn.active {
+      background: var(--primary); color: var(--primary-fg);
+      border-color: var(--primary); box-shadow: var(--shadow-sm);
+    }
+
+    .pk-compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .pk-col-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+    .pk-kv-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .pk-kv {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 11.2px; padding: 4px 0; border-bottom: 1px solid var(--border);
+    }
+    .pk-kv span:first-child { color: var(--ink-3); }
+    .pk-kv b { font-family: var(--font-mono); color: var(--ink-1); }
+
+    .pro-intel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .hm-grid {
+      display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 3px;
+    }
+    .hm-cell { aspect-ratio: 1 / 1; border-radius: 2.5px; display: block; }
+
+    .icon-btn.active-sentinel { color: var(--red); background: var(--red-soft); border-color: rgba(220,38,38,0.28); }
+    .v9-toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 260;
+      background: var(--primary); color: var(--primary-fg);
+      padding: 9px 15px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(12px);
+      pointer-events: none; transition: all 0.25s var(--spring);
+    }
+    .v9-toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1100px) {
+      .pk-compare-grid, .pro-intel-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .v9-toast { bottom: 72px; left: 12px; right: 12px; text-align: center; }
+      .sub-seg-nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+      .sub-seg-btn { white-space: nowrap; flex-shrink: 0; padding: 5px 10px; font-size: 11px; }
+      .hm-grid { grid-template-columns: repeat(18, minmax(0, 1fr)); }
+    }
+
   </style>
 </head>
 <body>
@@ -1195,7 +1277,13 @@
               <span class="kbd-hint">⌘K</span>
               <div class="gsearch-drop" id="globalDrop"></div>
             </div>
-            <button class="icon-btn" data-tab-go="p06" type="button" title="风控分仓计算器与 30 样本台账" aria-label="风控与台账">
+            <button class="icon-btn" id="btnExportReview" type="button" title="一键导出今日完整复盘日报 (.md)" aria-label="导出今日复盘日报">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="icon-btn" id="btnSentinel" type="button" title="盘中异动哨兵（声音+弹窗提醒）" aria-label="盘中异动哨兵">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </button>
+            <button class="icon-btn" data-tab-go="p06" type="button" title="持仓守护、风控分仓与 30 样本台账" aria-label="风控与台账">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/></svg>
             </button>
             <button class="icon-btn" id="btnTheme" type="button" title="切换浅色 / 暗黑主题" aria-label="切换浅色或暗黑主题">
@@ -1203,6 +1291,9 @@
             </button>
           </div>
         </header>
+
+        <!-- MOBILE QUICK REGIME & POSITION STRIP (Visible on <=1024px) -->
+        <div class="mobile-regime-strip" id="mobileRegimeStrip"></div>
 
         <!-- CLEAN DATE TIMELINE STRIP -->
         <div class="sub-strip">
@@ -1229,6 +1320,9 @@
               <div class="sec-h" id="sec01">
                 <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线 × 160 日全量真实 S 型情绪周期</span></div>
                 <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 悬停查看精确 OHLCV 与当日最高板龙头 · 点击任意历史日切换全页复盘</span>
+              </div>
+              <div class="regime-bar" id="regimeRouterBar">
+                <div class="rr-left"><span class="badge b-blue">正在直连全市场涨跌家数、白黄线与昨连板(BK0816)...</span></div>
               </div>
               <div class="hero-grid">
                 <section class="glass-card" style="min-width:0;">
@@ -1273,6 +1367,10 @@
                   </div>
                 </section>
               </div>
+              <div class="rj-grid">
+                <section class="glass-card" id="similarDaysCard" style="padding:14px;"></section>
+                <section class="glass-card" id="blindTrainerCard" style="padding:14px;"></section>
+              </div>
             </div>
 
             <!-- WORKSPACE 02: TOMORROW'S EXPECTATION & FULL 2B+ IF-THEN BATTLE MATRIX -->
@@ -1281,11 +1379,25 @@
                 <div class="sec-t"><span class="sec-n">02</span><span>明日预期推演 × 全梯队 2板+ &amp; 主线中军 IF-THEN 精细化作战矩阵</span></div>
                 <span class="sec-sub">严格按 24 课规则拆解每只 2B+ 标的的「合理预期 · IF可买条件 → THEN买点 · ELSE低于预期禁买红线」</span>
               </div>
+              <div class="sub-seg-nav" id="p02SubNav">
+                <button class="sub-seg-btn active" data-p02-sub="cards" type="button">2B+ IF-THEN 精细作战卡</button>
+                <button class="sub-seg-btn" data-p02-sub="auction" type="button">9:15–9:25 竞价封单与抢筹雷达</button>
+                <button class="sub-seg-btn" data-p02-sub="pk" type="button">同身位 2–3 龙并排 PK 台 <span class="badge b-blue" id="pkCntBadge" style="padding:0 5px;">3</span></button>
+              </div>
               <section class="plan-wrap" id="tomorrowPlanGrid"></section>
+              <section class="plan-wrap" id="p02AuctionBox" style="display:none;"></section>
+              <section class="plan-wrap" id="p02PkBox" style="display:none;"></section>
             </div>
 
-            <!-- WORKSPACE 03: DRAGON LADDER + 5-DAY RELAY + SECTOR ECHELONS -->
+            <!-- WORKSPACE 03: DRAGON LADDER + 5-DAY RELAY + SECTOR ECHELONS + INTRADAY & BROKEN POOLS -->
             <div class="tab-panel" id="panel-p03">
+              <div class="sub-seg-nav" id="p03SubNav">
+                <button class="sub-seg-btn active" data-p03-sub="ladder" type="button">连板天梯 · 5日脉络 · 主线梯队</button>
+                <button class="sub-seg-btn" data-p03-sub="heatmap" type="button">10日轮动热力矩阵 &amp; 可转债T+0套利</button>
+                <button class="sub-seg-btn" data-p03-sub="intraday" type="button">盘中发酵时间轴 · 7×24电报 · 回封雷达</button>
+                <button class="sub-seg-btn" data-p03-sub="broken" type="button">昨日断板龙回头 &amp; 跌停核按钮池</button>
+              </div>
+              <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec03">
                 <div class="sec-t"><span class="sec-n">03</span><span>连板天梯（内嵌分时×K线）× 5 日空间接力脉络</span></div>
                 <span class="sec-sub">情绪真龙不看压力位 · 点击任意卡片右侧滑出「10日/30日监管异动 + MA5 五日线 + 分时/日K」抽屉</span>
@@ -1321,6 +1433,10 @@
                 <span class="sec-sub">点击个股滑出龙头异动与五日线抽屉 · 点击板块名跳转至全池工作台筛选</span>
               </div>
               <section class="sector-grid" id="sectorEchelonGrid"></section>
+              </div>
+              <div id="p03SubHeatmap" style="display:none;flex-direction:column;gap:14px;"></div>
+              <div id="p03SubIntraday" style="display:none;flex-direction:column;gap:14px;"></div>
+              <div id="p03SubBroken" style="display:none;flex-direction:column;gap:14px;"></div>
             </div>
 
             <!-- WORKSPACE 04: DEDICATED REGULATORY ANOMALY RADAR (10D 100% & 30D 200%) -->
@@ -1337,8 +1453,13 @@
               <section class="anom-grid" id="anomGrid"></section>
             </div>
 
-            <!-- WORKSPACE 05: SIDE-BY-SIDE SCREENER + LIVE WORKBENCH (KEEPS S/R + CHIPS!) -->
+            <!-- WORKSPACE 05: SIDE-BY-SIDE SCREENER + LIVE WORKBENCH + TREND A-C RADAR -->
             <div class="tab-panel" id="panel-p05">
+              <div class="sub-seg-nav" id="p05SubNav">
+                <button class="sub-seg-btn active" data-p05-sub="screener" type="button">全池多维选股 &amp; K线工作台（含压力/支撑）</button>
+                <button class="sub-seg-btn" data-p05-sub="trendac" type="button">趋势 A–C 大容量主线中军雷达（成交≥20亿）</button>
+              </div>
+              <div id="p05ScreenerWrap" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec05">
                 <div class="sec-t"><span class="sec-n">05</span><span>多维融合选股池 × 常驻交互式 160 日 K 线工作台（含压力/支撑与筹码峰）</span></div>
                 <span class="sec-sub" id="screenStat">点击左侧表格行右侧常驻工作台实时联动解剖（保留压力/支撑位与筹码峰供全池与趋势研究参考）</span>
@@ -1442,6 +1563,8 @@
                   <div id="wbFlags" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
                 </div>
               </section>
+              </div>
+              <div id="p05TrendACWrap" style="display:none;flex-direction:column;gap:14px;"></div>
             </div>
 
             <!-- WORKSPACE 06: RISK POSITION CALCULATOR & 30-SAMPLE TRADING JOURNAL -->
@@ -1523,12 +1646,16 @@
                   </div>
                 </section>
               </div>
+              <div class="rj-grid">
+                <section class="glass-card" id="holdingsGuardCard" style="padding:14px;"></section>
+                <section class="glass-card" id="disciplineHeatmapCard" style="padding:14px;"></section>
+              </div>
             </div>
           </main>
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v8.0 · Shadcn Fintech 机构级量化终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
+          <span>龙脉 LongMai v9.0 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -1579,6 +1706,7 @@
 
     <div class="drawer-body">
       <div class="chip-strip" id="dChipStrip"></div>
+      <div id="dProIntel"></div>
 
       <div class="drawer-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.4px;font-weight:600;margin-bottom:5px;flex-wrap:wrap;gap:6px;">
@@ -2248,6 +2376,7 @@
     renderEmotionGaugeAndPoint1(cur, sseB, cybB, prevEntry, qNode, posT, relayM);
     renderSidebarWatchlist();
     refreshCalcQuickPicks(posT);
+    if (window.V9?.onDataRendered) window.V9.onDataRendered();
   }
 
   // =========================================================================
@@ -2749,7 +2878,7 @@
         : c.cat === "yizi" ? ((hash % 4 === 0) ? +(3.2 + (hash % 4)).toFixed(1) : 10.0)
         : c.cat === "trend" ? +(1.5 + (hash % 5) * 0.8).toFixed(1)
         : +((hash % 9) - 1.2).toFixed(1))
-      : s.pct;
+      : (window.V9?.openPctMap?.get(s.code)?.openPct ?? s.pct);
 
     if (c.cat === "avoid") {
       return simPct < 3
@@ -2923,6 +3052,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
+                  <button class="tsort" data-add-pk="${s.code}" type="button" title="加入同身位并排PK">+PK</button>
                   <button class="star-btn ${starred?"starred":""}" data-star-code="${s.code}" type="button" title="加入/移出自选盯盘">${starred?"★":"☆"}</button>
                 </div>
               </div>
@@ -3788,6 +3918,7 @@
       const filtK = (!ST.customStock && ST.selectedYmd) ? det.klines.filter(b => !b.ymd || b.ymd <= ST.selectedYmd) : det.klines;
       ST.currentChipData = computeChipsAndSR(filtK);
       const anom = computeAnomalyMetrics(s, filtK);
+    if (window.V9?.onDrawerLoaded) window.V9.onDrawerLoaded(s, filtK);
       renderDragonDrawerStrip("dChipStrip", anom, ST.currentChipData, filtK[filtK.length - 1]);
       drawInteractiveVwap(document.getElementById("dVwapSvg"), "vwapTip", "dVwapTag", det.trends, det.prev || s.price, !!ST.customStock);
       renderStockKlineChart("dKlineSvg", "stkHud", "stkTip", ST.stkView, 780, 310, getDrawerChartCtx());
@@ -4541,11 +4672,11 @@
   const _origOpenDrawer = typeof openStockDrawerByCode === "function" ? openStockDrawerByCode : null;
   if (document.getElementById("btnDrawerStar")) {
     document.getElementById("btnDrawerStar").addEventListener("click", () => {
-      if (ST.drawerCode) toggleWatchlist(ST.drawerCode);
+      if (ST.currentStockObj?.code) toggleWatchlist(ST.currentStockObj.code);
     });
   }
   const _drawerObs = new MutationObserver(() => {
-    const code = ST.drawerCode;
+    const code = ST.currentStockObj?.code;
     const btn = document.getElementById("btnDrawerStar");
     if (btn && code) {
       const on = isWatchlisted(code);
@@ -4561,7 +4692,7 @@
   function getJournal() {
     try { return JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]"); } catch { return []; }
   }
-  function saveJournal(arr) { localStorage.setItem(JOURNAL_KEY, JSON.stringify(arr)); }
+  function saveJournal(arr) { localStorage.setItem(JOURNAL_KEY, JSON.stringify(arr)); if (window.V9?.onJournalChanged) window.V9.onJournalChanged(); }
 
   function updateRiskCalc() {
     const cap = Math.max(0.1, parseFloat(document.getElementById("cCap")?.value) || 50) * 10000;
@@ -4720,6 +4851,14 @@
   renderJournal();
   renderSidebarWatchlist();
 
+
+  window.LM = {
+    ST, switchTab, openStockDrawerByCode, toggleWatchlist, isWatchlisted,
+    getJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
+    getDaySummary, renderTomorrowPlan, bootOrRefresh
+  };
+
 </script>
+  <script src="./js/v9-engine.js?v=90"></script>
 </body>
 </html>
