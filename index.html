@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v10.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v10.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1748,7 +1748,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v10.0 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
+          <span>龙脉 LongMai v10.1 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2033,17 +2033,114 @@
     } catch {}
   }
 
+  function secidToQqSym(secid) {
+    const [m, code] = String(secid || "").split(".");
+    if (!code) return "";
+    if (m === "1" || code.startsWith("6") || code.startsWith("5")) return "sh" + code;
+    if (code.startsWith("8") || code.startsWith("4") || code.startsWith("9")) return "bj" + code;
+    return "sz" + code;
+  }
+
+  async function fetchTencentMinute(secid) {
+    const sym = secidToQqSym(secid);
+    if (!sym || sym.startsWith("bj")) return null;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${sym}`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const node = j?.data?.[sym];
+      const raw = node?.data?.data || [];
+      if (!raw.length) return null;
+      const qt = node?.qt?.[sym] || [];
+      const prev = parseFloat(qt[4]) || 0;
+      const name = qt[1] || "";
+      const trends = raw.map((line, idx) => {
+        const p = line.split(" ");
+        const hhmm = p[0] || "";
+        const tStr = hhmm.length >= 4 ? `${hhmm.slice(0,2)}:${hhmm.slice(2,4)}` : hhmm;
+        const px = parseFloat(p[1]) || 0;
+        const cumVol = parseFloat(p[2]) || 0;
+        const cumAmt = parseFloat(p[3]) || 0;
+        let vw = cumVol > 0 ? (cumAmt / cumVol) : px;
+        if (vw > px * 25) vw = vw / 100; // Main/ChiNext cumVol is hands(100); STAR is shares(1)
+        if (!isFinite(vw) || vw <= 0 || Math.abs(vw - px) / Math.max(0.01, px) > 0.35) vw = px;
+        return { t: tStr, m: idx, px, vw: +vw.toFixed(3) };
+      });
+      return { name, prev, trends };
+    } catch { return null; }
+  }
+
+  async function fetchTencentKline(secid, lmt = 160) {
+    const sym = secidToQqSym(secid);
+    if (!sym) return [];
+    const code = String(secid || "").split(".")[1] || "";
+    const isIdx = code === "000001" && sym.startsWith("sh") || code.startsWith("399");
+    const isStar = code.startsWith("688");
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},day,,,${lmt},qfq`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) return [];
+      const j = await r.json();
+      const node = j?.data?.[sym];
+      const arr = node?.qfqday || node?.day || [];
+      let prevC = 0;
+      const rows = arr.map(p => {
+        const full = p[0], o = +p[1], c = +p[2], h = +p[3], l = +p[4], vol = +p[5] || 0;
+        const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
+        prevC = c;
+        const amt = isIdx
+          ? Math.round(vol / 4.2e5) // Index volume-based 亿 estimate (only used if Eastmoney index amt unavailable)
+          : isStar
+            ? +((vol * c) / 1e8).toFixed(2)       // STAR vol is shares
+            : +((vol * c * 100) / 1e8).toFixed(2); // Main/ChiNext vol is hands (100 shares)
+        return {
+          full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
+          o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
+        };
+      });
+      return attachMAs(rows);
+    } catch { return []; }
+  }
+
   async function apiIndexKline(secid, lmt = 160) {
-    const r = await jsonp(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59&klt=101&fqt=1&end=20500101&lmt=${lmt}`);
-    const rows = (r?.data?.klines || []).map(x => {
+    const [rEm, rQq] = await Promise.allSettled([
+      jsonpOnce(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59&klt=101&fqt=1&end=20500101&lmt=${lmt}`, 1800),
+      fetchTencentKline(secid, lmt)
+    ]);
+    const emRows = rEm.status === "fulfilled" ? (rEm.value?.data?.klines || []).map(x => {
       const p = x.split(",");
       return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e6).toFixed(2), amt:+(+p[6]/1e8).toFixed(0), pct:+p[7] };
-    });
-    return attachMAs(rows);
+    }) : [];
+    if (emRows.length) return attachMAs(emRows);
+    const qqRows = rQq.status === "fulfilled" ? rQq.value : [];
+    if (qqRows.length) return qqRows;
+    throw new Error("Index kline unavailable");
   }
   async function apiZTPool(ymd, pagesize = 250) {
     const r = await jsonp(`https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=${pagesize}&sort=lbc:desc&date=${ymd}`);
     return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+  }
+  async function apiStrongPool(ymd) {
+    const u = `https://push2ex.eastmoney.com/getTopicQSPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=240&sort=zdp:desc&date=${ymd}`;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const resp = await fetch(u, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (resp.ok) {
+        const r = await resp.json();
+        return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+      }
+    } catch {}
+    try {
+      const r = await jsonpOnce(u, 4000);
+      return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+    } catch { return { total: 0, pool: [] }; }
   }
   async function apiZBPool(ymd) {
     const r = await jsonp(`https://push2ex.eastmoney.com/getTopicZBPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=120&sort=fbt:asc&date=${ymd}`);
@@ -2066,28 +2163,51 @@
     const r = await jsonpOnce(`https://searchapi.eastmoney.com/api/suggest/get?input=${encodeURIComponent(q)}&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=8`, 4500);
     return (r?.QuotationCodeTable?.Data || []).filter(d => d.Classify === "AStock" || d.SecurityTypeName?.includes("A"));
   }
-  // Includes f57 (成交额) & f61 (换手率) on EVERY K-line bar!
+  // Dual-Engine Parallel High-Availability: Tencent 1m Intraday + Parallel Tencent/Eastmoney K-Line (<1.6s!)
   async function apiStockDetail(secid, lmt = 160) {
     const uM = `https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=${secid}&fields1=f1,f2,f3,f4,f5,f8,f10&fields2=f51,f53,f56,f58&iscr=0&ndays=1`;
     const uK = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59,f61&klt=101&fqt=1&end=20500101&lmt=${lmt}`;
-    const [rM, rK] = await Promise.allSettled([jsonp(uM), jsonp(uK)]);
-    const mVal = rM.status === "fulfilled" ? rM.value : null;
+    const [rQQ, rK, rQqK] = await Promise.allSettled([
+      fetchTencentMinute(secid),
+      jsonpOnce(uK, 1500),
+      fetchTencentKline(secid, lmt)
+    ]);
+    const qqM = rQQ.status === "fulfilled" ? rQQ.value : null;
     const kVal = rK.status === "fulfilled" ? rK.value : null;
-    const krows = (kVal?.data?.klines || []).map(row => {
+    const qqK = rQqK.status === "fulfilled" ? rQqK.value : [];
+
+    let trends = qqM?.trends || [];
+    let prev = qqM?.prev || 0;
+    let mName = qqM?.name || "";
+
+    if (!trends.length) {
+      try {
+        const mVal = await jsonpOnce(uM, 2000);
+        trends = (mVal?.data?.trends || []).map((row, idx) => { const p = row.split(","); return { t: p[0].slice(11), m: idx, px: +p[1], vw: +p[3] || +p[1] }; });
+        if (!prev) prev = mVal?.data?.preClose || 0;
+        if (!mName) mName = mVal?.data?.name || "";
+      } catch {}
+    }
+
+    let klines = attachMAs((kVal?.data?.klines || []).map(row => {
       const p = row.split(",");
       return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e4).toFixed(1), amt:+(+p[6]/1e8).toFixed(2), pct:+p[7], turn:+(+p[8]||0).toFixed(2) };
-    });
+    }));
+    if (!klines.length) klines = qqK;
+    if (!prev && klines.length >= 2) prev = klines[klines.length - 2].c;
+
     return {
-      name: kVal?.data?.name || mVal?.data?.name || "",
-      prev: mVal?.data?.preClose || 0,
-      trends: (mVal?.data?.trends || []).map((row, idx) => { const p = row.split(","); return { t: p[0].slice(11), m: idx, px: +p[1], vw: +p[3] || +p[1] }; }),
-      klines: attachMAs(krows)
+      name: kVal?.data?.name || mName || "",
+      prev,
+      trends,
+      klines
     };
   }
   async function apiSpark(secid) {
-    if (ST.sparkCache.has(secid)) return ST.sparkCache.get(secid);
+    const cached = ST.sparkCache.get(secid);
+    if (cached && cached.trends?.length) return cached;
     const det = await apiStockDetail(secid, 12);
-    ST.sparkCache.set(secid, det);
+    if (det?.klines?.length || det?.trends?.length) ST.sparkCache.set(secid, det);
     return det;
   }
 
@@ -2255,7 +2375,7 @@
     selectedYmd: "", latestYmd: "", liveIndices: [], trend20: [], unifiedStocks: [],
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
-    activeTab: "p01", anomFilter: "all", anomList: [],
+    activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(),
     preset: "all", activeSector: "", sparkMode: "both",
     planFilter: "all", planExpand: false,
     tierLimit: { "2": 6, "20cm": 6, "1": 6 },
@@ -2379,19 +2499,21 @@
     const nowT = new Date().toTimeString().slice(0, 8);
     try {
       const [sse, cyb, sza, liveMeta] = await Promise.all([
-        ST.sseBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.sseBars) : apiIndexKline("1.000001", 160),
-        ST.cybBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.cybBars) : apiIndexKline("0.399006", 160),
-        ST.szaBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.szaBars) : apiIndexKline("0.399107", 160).catch(() => []),
-        ST.trend20.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve({ indices: ST.liveIndices, trend20: ST.trend20 }) : apiTop20cmAndSectors(),
+        ST.sseBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.sseBars) : apiIndexKline("1.000001", 160).catch(() => ST.sseBars),
+        ST.cybBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.cybBars) : apiIndexKline("0.399006", 160).catch(() => ST.cybBars),
+        ST.szaBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.szaBars) : apiIndexKline("0.399107", 160).catch(() => ST.szaBars),
+        ST.trend20.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve({ indices: ST.liveIndices, trend20: ST.trend20 }) : apiTop20cmAndSectors().catch(() => ({ indices: ST.liveIndices, trend20: ST.trend20 })),
         loadStaticHistoryArchive()
       ]);
-      ST.sseBars = sse; ST.cybBars = cyb; ST.szaBars = sza.length ? sza : sse;
+      if (!sse || !sse.length) throw new Error("SSE empty");
+      ST.sseBars = sse; ST.cybBars = cyb?.length ? cyb : sse; ST.szaBars = sza?.length ? sza : sse;
       ST.idxMaps = {
         sse: new Map(ST.sseBars.map(b => [b.ymd, b.c])),
         sza: new Map(ST.szaBars.map(b => [b.ymd, b.c])),
         cyb: new Map(ST.cybBars.map(b => [b.ymd, b.c])),
       };
-      ST.trend20 = liveMeta.trend20; ST.liveIndices = liveMeta.indices;
+      if (liveMeta?.trend20?.length) ST.trend20 = liveMeta.trend20;
+      if (liveMeta?.indices?.length) ST.liveIndices = liveMeta.indices;
       ST.latestYmd = sse[sse.length - 1].ymd;
       if (!targetYmd && !ST.selectedYmd) ST.selectedYmd = ST.latestYmd;
       else if (targetYmd) { ST.selectedYmd = targetYmd; ST.customStock = null; }
@@ -2421,7 +2543,7 @@
       const isLiveDay = ST.selectedYmd === ST.latestYmd;
       document.getElementById("pulseDot").className = isLiveDay ? "pulse" : "pulse hist";
       document.getElementById("statusTxt").textContent = isLiveDay
-        ? `LIVE 直连东方财富（${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} · ${nowT}）`
+        ? `LIVE 双源直连（${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} · ${nowT}）`
         : `历史回溯：锁定 ${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} 真实天梯与异动空间`;
 
       buildUnifiedPoolForDay(ST.selectedYmd);
@@ -2442,7 +2564,9 @@
         renderRelayFlow(selIdx);
       }
     } catch (e) {
-      document.getElementById("statusTxt").textContent = "行情波动，请点击右上角「刷新」重试";
+      if (!ST.sseBars.length) {
+        document.getElementById("statusTxt").textContent = "行情波动，请点击右上角「刷新」重试";
+      }
       console.error(e);
     }
   }
@@ -3796,41 +3920,175 @@
     return { s: stockObj, is20, limitPct, benchName, lastC: last.c, ma5, ma5Bias, w10, w30, level, badgeTxt, badgeCls, verdict, urgency };
   }
 
+  async function apiStockKlineOnly(secid, lmt = 65) {
+    const ck = `${secid}_160`;
+    if (ST.detailCache.has(ck) && ST.detailCache.get(ck)?.klines?.length >= 35) return ST.detailCache.get(ck).klines;
+    if (ST.detailCache.has(secid) && ST.detailCache.get(secid)?.klines?.length >= 35) return ST.detailCache.get(secid).klines;
+    let klines = await fetchTencentKline(secid, lmt);
+    if (!klines.length) {
+      try {
+        const uK = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59,f61&klt=101&fqt=1&end=20500101&lmt=${lmt}`;
+        const kVal = await jsonpOnce(uK, 2800);
+        klines = attachMAs((kVal?.data?.klines || []).map(row => {
+          const p = row.split(",");
+          return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e4).toFixed(1), amt:+(+p[6]/1e8).toFixed(2), pct:+p[7], turn:+(+p[8]||0).toFixed(2) };
+        }));
+      } catch {}
+    }
+    if (klines.length) ST.detailCache.set(secid, { name: "", prev: klines.length >= 2 ? klines[klines.length - 2].c : 0, trends: [], klines });
+    return klines;
+  }
+
+  function buildNonZtStrongObj(code, mFlag, name, sector, price, pct, amt, turn, days, ct, tagRole) {
+    const secid = `${mFlag === 1 || code.startsWith("6") ? 1 : 0}.${code}`;
+    const is20 = code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
+    const spanTxt = (days > 0 && ct >= 2) ? `${days}天${ct}板` : (is20 ? "20cm强势" : "阶段高标");
+    const obj = auditStock({
+      code, secid, name, sector: sector || "强势高标",
+      board: code.startsWith("688") ? "star" : (is20 ? "cyb" : "main"), is20,
+      lbc: 0, spanTxt, price: +price || 0, pct: +pct || 0, amt: +amt || 0, turn: +turn || 0,
+      fund: 0, fbt: 93000, fbtStr: "未封板", lbtStr: "--", zbc: 0,
+      isYizi: false, isZT: false, blewBoard: false, passiveAfternoon: false,
+      reg: false, regNote: "", aboveVwap: pct >= 0, mainNet: 0
+    });
+    obj.isNonZtStrong = true;
+    obj.zttjDays = days || 0;
+    obj.zttjCt = ct || 0;
+    obj.role = tagRole || (pct >= 4 ? "⚡ 强势控异动" : (pct >= -2 ? "⚡ 横盘控异动" : "⚡ 断板高标"));
+    return obj;
+  }
+
   let _anomTok = 0;
   async function hydrateAnomalyRadar() {
     const myTok = ++_anomTok;
-    const pool2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2);
-    const pool20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10).sort((a, b) => b.amt - a.amt).slice(0, 6);
+    ST.anomExtraMap = new Map();
+    const uMap = new Map(ST.unifiedStocks.map(s => [s.code, s]));
     const seen = new Set(), targets = [];
-    [...pool2Plus, ...pool20].forEach(s => { if (!seen.has(s.code)) { seen.add(s.code); targets.push(s); } });
-    targets.sort((a, b) => b.lbc - a.lbc || b.fund - a.fund || b.amt - a.amt);
+    const pushTarget = (s, priority = 0) => {
+      if (!s || !s.code || seen.has(s.code)) return;
+      if (/^[489]/.test(s.code)) return; // Focus on Main/ChiNext/STAR 10D100% & 30D200% rules
+      if ((s.name || "").toUpperCase().includes("ST") || (s.name || "").includes("退")) return;
+      seen.add(s.code);
+      s._anomPrio = priority;
+      targets.push(s);
+    };
+
+    const statEl = document.getElementById("anomStatus");
+    if (statEl) statEl.textContent = `正在同步全市场「强势股池 (近10-30日阶段高度板/断板控异动)」与今日连板池...`;
+
+    // Source 1: Official Eastmoney Strong Stock Pool (captures 中京电子 8天5板, 盛剑科技 10天7板, 真视通 10天5板, 克来机电 7天6板 etc.!)
+    const qsRes = await apiStrongPool(ST.selectedYmd || ST.latestYmd).catch(() => ({ pool: [] }));
+    if (myTok !== _anomTok) return;
+    (qsRes.pool || []).forEach(x => {
+      const code = String(x.c || "");
+      if (!code || /^[489]/.test(code)) return;
+      const days = +(x.zttj?.days || 0), ct = +(x.zttj?.ct || 0);
+      const pct = +(x.zdp || 0);
+      const is20 = code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
+      // Include ALL multi-board strong stocks (ct>=3, or ct>=2 within 8 days, or 20cm >=14% surge, or 60d new high with ct>=2)
+      if (ct >= 3 || (ct >= 2 && days <= 8) || (is20 && pct >= 14) || (x.nh === 1 && ct >= 2)) {
+        const ex = uMap.get(code);
+        if (ex) {
+          ex.zttjCt = Math.max(ex.zttjCt || 0, ct);
+          if (ct >= 3 && days > ct && ex.lbc < ct) ex.spanTxt = `${days}天${ct}板`;
+          pushTarget(ex, ct * 25 + (ex.lbc || 0) * 15 + (is20 ? 18 : 0));
+        } else {
+          const obj = buildNonZtStrongObj(
+            code, x.m, x.n || code, x.hybk || "强势高标",
+            (+x.p || 0) / 1000, pct, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct
+          );
+          ST.anomExtraMap.set(code, obj);
+          pushTarget(obj, ct * 28 + (pct >= 0 ? 12 : 6) + (is20 ? 18 : 0));
+        }
+      }
+    });
+
+    // Source 2: Today's 2B+ consecutive limit-ups & top 20cm gainers
+    ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2).forEach(s => pushTarget(s, s.lbc * 22 + 20));
+    ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10).sort((a, b) => b.amt - a.amt).slice(0, 12)
+      .forEach(s => pushTarget(s, 45 + s.pct));
+
+    // Source 3: Today's broken boards (ZB) & recent 5 days' >=3B high-board leaders (in case pulled back out of QSPool)
+    const curEntry = ST.dayCache.get(ST.selectedYmd);
+    (curEntry?.zb?.pool || []).forEach(x => {
+      const ct = +(x.zttj?.ct || 0), days = +(x.zttj?.days || 0);
+      if (ct >= 2 || (+x.lbc || 0) >= 2) {
+        const ex = uMap.get(x.c);
+        if (ex) pushTarget(ex, ct * 20 + 15);
+        else {
+          const obj = buildNonZtStrongObj(x.c, x.m, x.n || x.c, x.hybk || "炸板高标", (+x.p || 0) / 1000, +x.zdp || 0, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct, "⚡ 炸板控异动");
+          ST.anomExtraMap.set(x.c, obj);
+          pushTarget(obj, ct * 22 + 15);
+        }
+      }
+    });
+    const sseIdx = ST.sseBars.findIndex(b => b.ymd === ST.selectedYmd);
+    for (let d = Math.max(0, sseIdx - 5); d < sseIdx; d++) {
+      const ent = ST.dayCache.get(ST.sseBars[d]?.ymd);
+      (ent?.zt?.pool || []).forEach(x => {
+        if ((+x.lbc || 0) >= 3 || (+x.zttj?.ct || 0) >= 4) {
+          const code = String(x.c || "");
+          if (seen.has(code) || /^[489]/.test(code)) return;
+          const ex = uMap.get(code);
+          if (ex) pushTarget(ex, (+x.lbc || 3) * 20);
+          else {
+            const ct = Math.max(+x.lbc || 0, +(x.zttj?.ct || 0));
+            const days = Math.max(ct, +(x.zttj?.days || ct));
+            const obj = buildNonZtStrongObj(code, x.m, x.n || code, x.hybk || "前期高标", (+x.p || 0) / 1000, 0, (+x.amount || 0) / 1e8, +x.hs || 0, days, ct, "⚡ 近期断板高标");
+            ST.anomExtraMap.set(code, obj);
+            pushTarget(obj, ct * 20 + 10);
+          }
+        }
+      });
+    }
+
+    // Source 4: User Watchlist stocks
+    try {
+      const wl = JSON.parse(localStorage.getItem("lm_watchlist_v8") || "[]");
+      wl.forEach(code => {
+        if (seen.has(code) || /^[489]/.test(code)) return;
+        const ex = uMap.get(code);
+        if (ex) pushTarget(ex, 60);
+        else {
+          const obj = buildNonZtStrongObj(code, code.startsWith("6") ? 1 : 0, code, "自选盯盘", 0, 0, 0, 0, 0, 0, "★ 自选监测");
+          ST.anomExtraMap.set(code, obj);
+          pushTarget(obj, 60);
+        }
+      });
+    } catch {}
+
+    targets.sort((a, b) => (b._anomPrio || 0) - (a._anomPrio || 0) || b.lbc - a.lbc || b.amt - a.amt);
 
     ST.anomList = [];
-    const statEl = document.getElementById("anomStatus");
-    if (statEl) statEl.textContent = `正在实时测算 ${targets.length} 只核心高标 10日100% / 30日200% 异动空间...`;
-    renderAnomalyRadar();
+    if (statEl) statEl.textContent = `正在实时测算全市场 ${targets.length} 只连板与阶段高度板（含断板/控异动牛股）10日100% / 30日200% 异动空间...`;
+    renderAnomalyRadar(true, targets.length);
 
-    for (let i = 0; i < targets.length; i += 5) {
+    for (let i = 0; i < targets.length; i += 8) {
       if (myTok !== _anomTok) return;
-      const batch = targets.slice(i, i + 5);
+      const batch = targets.slice(i, i + 8);
       await Promise.allSettled(batch.map(async (s) => {
-        const det = await apiStockDetailCached(s.secid, 160);
-        if (!det?.klines?.length) return;
-        const filtK = ST.selectedYmd ? det.klines.filter(b => !b.ymd || b.ymd <= ST.selectedYmd) : det.klines;
+        const klines = await apiStockKlineOnly(s.secid, 65);
+        if (!klines?.length) return;
+        const filtK = ST.selectedYmd ? klines.filter(b => !b.ymd || b.ymd <= ST.selectedYmd) : klines;
+        if (!filtK.length) return;
+        const lb = filtK[filtK.length - 1];
+        if (!s.price || s.isNonZtStrong) { s.price = lb.c; s.pct = lb.pct; if (!s.amt) s.amt = lb.amt; }
         const m = computeAnomalyMetrics(s, filtK);
         if (m) ST.anomList.push(m);
       }));
       if (myTok !== _anomTok) return;
       ST.anomList.sort((a, b) => b.urgency - a.urgency);
-      renderAnomalyRadar(i + 5 < targets.length, targets.length);
+      renderAnomalyRadar(i + 8 < targets.length, targets.length);
     }
-    if (statEl) statEl.textContent = `已完成全部 ${ST.anomList.length} 只 2B+ 及主线核心异动精确测算（点击卡片右侧看分时/五日线）`;
+    const nonZtCnt = ST.anomList.filter(x => x.s.isNonZtStrong).length;
+    if (statEl) statEl.textContent = `已完成全市场 ${ST.anomList.length} 只高标精确测算（含 ${nonZtCnt} 只断板/横盘控异动阶段牛股 · 点击卡片看分时与五日线）`;
   }
 
   function renderAnomalyRadar(loading = false, totalTarget = 0) {
     const list = ST.anomList;
     const nDanger = list.filter(x => x.level === "danger").length;
     const nWarn = list.filter(x => x.level === "warn").length;
+    const nNonZt = list.filter(x => x.s.isNonZtStrong).length;
     const nSafe = list.filter(x => x.level === "safe").length;
 
     const sub04 = document.getElementById("tabSub04");
@@ -3842,7 +4100,7 @@
         <div class="anom-kpi" style="border-top-color:#C83A33;">
           <div class="ak-l"><span class='sdot sdot-red'></span>已触发 / 明日涨停必触异动</div>
           <div class="ak-v" style="color:#C83A33;">${nDanger} 只</div>
-          <div class="ak-s">警惕控异动炸板 / 监管函停牌风险</div>
+          <div class="ak-s">覆盖连板 + 近10~30日断板控异动牛股</div>
         </div>
         <div class="anom-kpi" style="border-top-color:#BC7E1D;">
           <div class="ak-l"><span class='sdot sdot-gold'></span>逼近异动警戒区（≤2板空间）</div>
@@ -3850,9 +4108,9 @@
           <div class="ak-s">10日偏离 ≥62% 或 30日偏离 ≥135%</div>
         </div>
         <div class="anom-kpi" style="border-top-color:#166D58;">
-          <div class="ak-l"><span class='sdot sdot-green'></span>安全大空间（无监管枷锁）</div>
-          <div class="ak-v" style="color:#166D58;">${nSafe} 只</div>
-          <div class="ak-s">距严重异动 >2 板，真龙空间充裕</div>
+          <div class="ak-l"><span class='sdot sdot-green'></span>断板/控异动阶段高标</div>
+          <div class="ak-v" style="color:#22517A;">${nNonZt} 只</div>
+          <div class="ak-s">非今日连板但近阶段多板/强势高标</div>
         </div>
         <div class="anom-kpi" style="border-top-color:#22517A;">
           <div class="ak-l">📐 大佬铁律 · 龙头唯一防线</div>
@@ -3865,6 +4123,7 @@
       ["all", `全部高标 (${list.length})`],
       ["danger", `<span class='sdot sdot-red'></span>触线/明日必触 (${nDanger})`],
       ["warn", `<span class='sdot sdot-gold'></span>逼近警戒 (${nWarn})`],
+      ["nonzt", `⚡ 断板/控异动高标 (${nNonZt})`],
       ["safe", `<span class='sdot sdot-green'></span>安全大空间 (${nSafe})`]
     ];
     const tabBox = document.getElementById("anomTabs");
@@ -3875,11 +4134,15 @@
       });
     }
 
-    const filtered = list.filter(x => ST.anomFilter === "all" || x.level === ST.anomFilter);
+    const filtered = list.filter(x => {
+      if (ST.anomFilter === "all") return true;
+      if (ST.anomFilter === "nonzt") return !!x.s.isNonZtStrong;
+      return x.level === ST.anomFilter;
+    });
     const grid = document.getElementById("anomGrid");
     if (!grid) return;
     if (!filtered.length) {
-      grid.innerHTML = `<div class="glass-card" style="grid-column:span 2;text-align:center;padding:28px;color:var(--ink-3);font-weight:800;">${loading ? `正在并发计算 ${totalTarget} 只核心高标异动数据...` : "当前分类暂无标的，点击「全部高标」查看完整监管雷达。"}</div>`;
+      grid.innerHTML = `<div class="glass-card" style="grid-column:span 2;text-align:center;padding:28px;color:var(--ink-3);font-weight:800;">${loading ? `正在并发测算全市场 ${totalTarget} 只连板与阶段高度板异动数据...` : "当前分类暂无标的，点击「全部高标」查看完整监管雷达。"}</div>`;
       return;
     }
 
@@ -3889,6 +4152,7 @@
       const p30 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w30.dev) / 2)));
       const c10 = m.w10.hitToday || m.w10.hitTomorrow ? "#C83A33" : (m.w10.dev >= 62 ? "#BC7E1D" : "#166D58");
       const c30 = m.w30.hitToday || m.w30.hitTomorrow ? "#C83A33" : (m.w30.dev >= 135 ? "#BC7E1D" : "#22517A");
+      const pxCol = s.pct >= 0 ? "#C83A33" : "#166D58";
       const rem10Txt = m.w10.hitToday ? "已触发 10日100% 严重异动！" : `剩余空间 ${m.w10.remPct>=0?"+":""}${m.w10.remPct}%（约 ${m.w10.remBoards} 板${m.w10.hitTomorrow?" · 明日涨停即触发!":""}）`;
       const rem30Txt = m.w30.hitToday ? "已触发 30日200% 严重异动！" : `剩余空间 ${m.w30.remPct>=0?"+":""}${m.w30.remPct}%（约 ${m.w30.remBoards} 板${m.w30.hitTomorrow?" · 明日涨停即触发!":""}）`;
       return `
@@ -3898,9 +4162,10 @@
               <span class="pk-name">${s.name}</span>
               <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);font-weight:700;">${s.code}</span>
               <span class="badge b-dark">${s.spanTxt}</span>
+              ${s.isNonZtStrong ? `<span class="badge b-warn">${s.role.replace("⚡ ","")}</span>` : ""}
               <span class="badge b-blue">${s.sector}</span>
             </div>
-            <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:900;color:#C83A33;">${m.lastC.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
+            <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:900;color:${pxCol};">${m.lastC.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <span class="badge ${m.badgeCls}" style="padding:3px 9px;font-size:10.5px;">${m.badgeTxt}</span>
@@ -3995,22 +4260,37 @@
 
   async function apiStockDetailCached(secid, lmt = 160) {
     const k = `${secid}_${lmt}`;
-    if (ST.detailCache.has(k)) return ST.detailCache.get(k);
+    const ensureTrends = async (det) => {
+      if (det && (!det.trends || !det.trends.length)) {
+        const qq = await fetchTencentMinute(secid);
+        if (qq?.trends?.length) {
+          det.trends = qq.trends;
+          if (qq.prev) det.prev = qq.prev;
+          if (!det.name && qq.name) det.name = qq.name;
+        }
+      }
+      return det;
+    };
+    if (ST.detailCache.has(k)) return ensureTrends(ST.detailCache.get(k));
     const canSessionCache = !isMarketTradingNow() || (ST.selectedYmd && ST.selectedYmd !== ST.latestYmd);
-    const sKey = `lm10_det_${k}_${ST.latestYmd || "d"}`;
+    const sKey = `lm101_det_${k}_${ST.latestYmd || "d"}`;
     if (canSessionCache) {
       try {
         const raw = sessionStorage.getItem(sKey);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed?.klines?.length) { ST.detailCache.set(k, parsed); return parsed; }
+          if (parsed?.klines?.length) {
+            await ensureTrends(parsed);
+            ST.detailCache.set(k, parsed);
+            return parsed;
+          }
         }
       } catch {}
     }
     const det = await apiStockDetail(secid, lmt);
     if (det?.klines?.length) {
       ST.detailCache.set(k, det);
-      if (canSessionCache) {
+      if (canSessionCache && det.trends?.length) {
         try { sessionStorage.setItem(sKey, JSON.stringify(det)); } catch {}
       }
     }
@@ -4083,9 +4363,10 @@
 
   let _inspTok = 0;
   async function openStockDrawerByCode(code) {
-    const hit = ST.unifiedStocks.find(s => s.code === code);
+    const hit = ST.unifiedStocks.find(s => s.code === code) || ST.anomExtraMap?.get(code);
     if (!hit) return;
-    ST.customStock = null; ST.selectedCode = hit.code;
+    ST.customStock = hit.isNonZtStrong ? hit : null;
+    ST.selectedCode = hit.code;
     document.querySelectorAll(".d-card").forEach(c => c.classList.toggle("selected", c.dataset.openCode === code));
     openDrawer();
     await loadIntoDrawer(hit);
