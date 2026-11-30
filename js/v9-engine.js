@@ -306,6 +306,16 @@
   }
 
   function injectReasonBadgesIntoCards() {
+    // Populate v11 high-density table reason slots (Tab 02 & Tab 03)
+    document.querySelectorAll(".v11-reason-slot[data-reason-code]").forEach(slot => {
+      if (slot.dataset.reasonFilled === "1") return;
+      const r = V9.reasonMap.get(slot.dataset.reasonCode);
+      if (!r || !r.reason) return;
+      const txt = `${r.plate ? `[${r.plate}] ` : ""}${r.reason}`;
+      slot.title = txt;
+      slot.innerHTML = `<span style="color:var(--blue);font-weight:700;">逻辑:</span> ${txt}`;
+      slot.dataset.reasonFilled = "1";
+    });
     // Attach crisp 1-line surge reason into IF-THEN cards & Dragon Ladder cards
     document.querySelectorAll("#tomorrowPlanGrid .if-card").forEach(card => {
       if (card.querySelector(".v10-reason")) return;
