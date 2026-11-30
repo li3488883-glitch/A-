@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v9.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v10.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1139,6 +1139,83 @@
       .hm-grid { grid-template-columns: repeat(18, minmax(0, 1fr)); }
     }
 
+    /* =========================================================================
+       v10.0 FULL-WIDTH HERO + FULLSCREEN CINEMA + 3-COL INTEL + SOP DRAWER
+       ========================================================================= */
+    #heroChartHome { width: 100%; }
+    .hero-intel-3col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .hero-intel-3col > section { min-width: 0; }
+    @media (max-width: 1180px) {
+      .hero-intel-3col { grid-template-columns: 1fr; }
+    }
+
+    /* Hero Fullscreen Cinema Modal (96vw x 90vh) */
+    #heroFsModal .modal-card {
+      width: min(96vw, 1840px);
+      height: min(90vh, 980px);
+      max-height: 92vh;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #heroFsSlot {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+    }
+    #heroFsSlot #heroChartCard {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+      border: none; box-shadow: none; padding: 2px; background: transparent;
+    }
+    #heroFsSlot .svg-scroll { flex: 1; min-height: 0; display: flex; align-items: center; }
+    #heroFsSlot #heroSCurveSvg { width: 100%; }
+    #heroFsSlot #heroSCurveSvg svg { max-height: 68vh; width: 100%; height: auto; }
+
+    /* Limit-Up Reason 1-line Strip */
+    .v10-reason {
+      display: flex; align-items: flex-start; gap: 5px;
+      padding: 6px 9px; border-radius: 7px;
+      background: var(--blue-soft); border: 1px solid rgba(37,99,235,0.20);
+      font-size: 11.2px; color: var(--ink-1); line-height: 1.45;
+    }
+    .v10-reason > .badge { flex-shrink: 0; margin-top: 1px; }
+
+    /* Built-in v3.0 Trading System Cheat-Sheet Drawer */
+    .sop-drawer {
+      width: min(640px, 95vw);
+    }
+    .sop-card {
+      background: var(--muted-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 13px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .sop-card h4 {
+      margin: 0; font-size: 12.6px; font-weight: 700; color: var(--ink-1);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sop-list {
+      margin: 0; padding-left: 16px; font-size: 11.4px; color: var(--ink-2);
+      line-height: 1.62; display: flex; flex-direction: column; gap: 3px;
+    }
+    .sop-list b { color: var(--ink-1); }
+    .sop-tbl { width: 100%; border-collapse: collapse; font-size: 11.2px; }
+    .sop-tbl th, .sop-tbl td {
+      padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: left;
+    }
+    .sop-tbl th { color: var(--ink-3); font-weight: 600; font-size: 10.5px; }
+
+    @media (max-width: 520px) {
+      .hdr-right { gap: 4px; }
+      .hdr-right .icon-btn { width: 29px; height: 29px; }
+      .gsearch-wrap { max-width: 122px; }
+      .gsearch-inp { padding-left: 26px; padding-right: 6px; font-size: 11px; }
+      .kbd-hint { display: none; }
+      #btnExportPng { display: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -1280,6 +1357,12 @@
             <button class="icon-btn" id="btnExportReview" type="button" title="一键导出今日完整复盘日报 (.md)" aria-label="导出今日复盘日报">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </button>
+            <button class="icon-btn" id="btnExportPng" type="button" title="一键生成 1080P 极简复盘长图 (.png)" aria-label="生成1080P复盘图">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            </button>
+            <button class="icon-btn" id="btnOpenSop" type="button" title="v3.0 交易体系随身速查抽屉 (快捷键 ?)" aria-label="交易体系速查">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </button>
             <button class="icon-btn" id="btnSentinel" type="button" title="盘中异动哨兵（声音+弹窗提醒）" aria-label="盘中异动哨兵">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             </button>
@@ -1315,25 +1398,30 @@
           <!-- 5-WORKSPACE STAGE (Zero Bloat, Instant Clean Switch) -->
           <main class="tab-stage" id="tabStage">
 
-            <!-- WORKSPACE 01: HERO K-LINE × 160-DAY REAL S-CURVE -->
+            <!-- WORKSPACE 01: FULL-WIDTH HERO K-LINE × 160-DAY REAL S-CURVE -->
             <div class="tab-panel active" id="panel-p01">
               <div class="sec-h" id="sec01">
                 <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线 × 160 日全量真实 S 型情绪周期</span></div>
-                <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 悬停查看精确 OHLCV 与当日最高板龙头 · 点击任意历史日切换全页复盘</span>
+                <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 点击任意历史日自动定位并支持「↩ 撤回」 · 右侧支持「◧ 收起侧栏」与「⛶ 最大屏观看」</span>
               </div>
               <div class="regime-bar" id="regimeRouterBar">
                 <div class="rr-left"><span class="badge b-blue">正在直连全市场涨跌家数、白黄线与昨连板(BK0816)...</span></div>
               </div>
-              <div class="hero-grid">
-                <section class="glass-card" style="min-width:0;">
+
+              <!-- 100% FULL-WIDTH HERO CHART (Never Squeezed on Laptops!) -->
+              <div id="heroChartHome">
+                <section class="glass-card" id="heroChartCard" style="min-width:0;">
                   <div class="chart-toolbar">
                     <div class="ma-group" id="heroMaToggles"></div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <span id="heroCurBadge" class="badge b-dark">--</span>
                       <div class="zoom-group">
+                        <button class="zbtn" id="btnUndoDate" type="button" style="display:none;color:var(--blue);border-color:rgba(37,99,235,0.35);background:var(--blue-soft);" title="撤回至上一个复盘日期">↩ 撤回</button>
                         <button class="zbtn" id="heroZoomIn" type="button">＋ 放大</button>
                         <button class="zbtn" id="heroZoomOut" type="button">－ 缩小</button>
                         <button class="zbtn" id="heroReset" type="button">⟲ 默认26日</button>
+                        <button class="zbtn" id="btnHeroSidebar" type="button" title="收起或展开左侧边栏获得最大宽屏视野">◧ 收起侧栏</button>
+                        <button class="zbtn on" id="btnHeroFullscreen" type="button" title="弹出 96% 最大屏沉浸看盘模式 (Esc退出)">⛶ 最大屏观看</button>
                       </div>
                     </div>
                   </div>
@@ -1349,8 +1437,11 @@
                     <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
                   </div>
                 </section>
+              </div>
 
-                <!-- SHADCN FINTECH SEMI-CIRCLE EMOTION GAUGE + RELAY PREMIUM + POINT-1 9-FACTOR MATRIX -->
+              <!-- 3-COLUMN INTELLIGENCE DECK DIRECTLY BELOW FULL-WIDTH HERO -->
+              <div class="hero-intel-3col">
+                <!-- 1. SHADCN FINTECH SEMI-CIRCLE EMOTION GAUGE + RELAY PREMIUM + POINT-1 9-FACTOR MATRIX -->
                 <section class="glass-card gauge-card" id="emotionGaugeCard">
                   <div class="card-h" style="margin-bottom:0;padding-bottom:8px;">
                     <span>情绪周期温度 &amp; 点1九要素</span>
@@ -1366,9 +1457,11 @@
                     <div class="p1-list" id="p1FactorList" style="margin-top:7px;"></div>
                   </div>
                 </section>
-              </div>
-              <div class="rj-grid">
+
+                <!-- 2. YELLOW/WHITE INTRADAY OVERLAY + 160-DAY SIMILAR HISTORY BACKTEST -->
                 <section class="glass-card" id="similarDaysCard" style="padding:14px;"></section>
+
+                <!-- 3. 160-DAY BLIND EMOTION & POSITION TRAINER -->
                 <section class="glass-card" id="blindTrainerCard" style="padding:14px;"></section>
               </div>
             </div>
@@ -1655,7 +1748,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v9.0 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
+          <span>龙脉 LongMai v10.0 · 职业超短线全链路作战终端 · 160日每日自动归档 · 10日100%/30日200%异动监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -1761,6 +1854,86 @@
       <div class="svg-box pannable" id="fsSvg"><div class="glass-tip" id="fsTip"></div></div>
     </div>
   </div>
+
+  <!-- HERO FULLSCREEN CINEMA MODAL (96vw x 90vh Immersive Viewing!) -->
+  <div class="modal-bg" id="heroFsModal">
+    <div class="modal-card">
+      <div class="card-h" style="margin-bottom:0;">
+        <span style="font-size:15.5px;font-weight:700;">大盘 K 线 × 160 日全量真实 S 曲线 · 最大屏沉浸模式</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge b-blue">滚轮缩放 / 拖拽平移 / 点击任意日切换复盘</span>
+          <button class="zbtn on" id="btnCloseHeroFs" type="button">✕ 退出最大屏 (Esc)</button>
+        </div>
+      </div>
+      <div id="heroFsSlot"></div>
+    </div>
+  </div>
+
+  <!-- BUILT-IN v3.0 TRADING SYSTEM CHEAT-SHEET DRAWER (Triggered by Header Book Icon or '?' Key) -->
+  <div class="drawer-backdrop" id="sopBackdrop"></div>
+  <aside class="stock-drawer sop-drawer" id="sopDrawer" aria-label="v3.0交易体系随身速查抽屉">
+    <div class="drawer-head">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge b-dark">v3.0 铁律</span>
+        <span style="font-size:15.5px;font-weight:700;color:var(--ink-1);">A股短线情绪周期与龙头战法 · 随身速查</span>
+      </div>
+      <button class="zbtn on" id="btnCloseSop" type="button">✕ 关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="sop-card">
+        <h4><span>1. 情绪 1–9 周期仓位与主攻模式</span><span class="badge b-red">先定周期再选股</span></h4>
+        <table class="sop-tbl">
+          <thead><tr><th>阶段</th><th>盘面特征</th><th>仓位上限</th><th>主攻模式</th></tr></thead>
+          <tbody>
+            <tr><td><b>1 冰点/试错</b></td><td>空间压至 2–3B、跌停收敛、首现主动破冰</td><td>10–30%</td><td>主线首板/2B试错</td></tr>
+            <tr><td><b>2–3 启动/发酵</b></td><td>高度突破前压、板块批量涨停、放量换手</td><td>50–70%</td><td>换手龙头 2→3 / 3→4</td></tr>
+            <tr><td><b>4–5 分歧转一致</b></td><td>弱转强爆量回封、卡位分歧中军稳盘</td><td><b>70–90%</b></td><td><b>最强暴利主升段（重仓）</b></td></tr>
+            <tr><td><b>6 高潮加速</b></td><td>一字缩量、后排批量补涨、封单虚高</td><td>≤30% 兑现</td><td>只卖不追、去弱留强</td></tr>
+            <tr><td><b>7–8 分歧/退潮</b></td><td>高标炸板核按钮、A杀蔓延、中位补跌</td><td><b>0–10%</b></td><td><b>空仓防守（防重仓回撤）</b></td></tr>
+            <tr><td><b>9 混沌轮动</b></td><td>一日游电风扇、无主线持续性、缩量</td><td>≤20%</td><td>套利快进快出 / 观望</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sop-card">
+        <h4><span>2. 点 1 共振九要素（冰点切启动黄金拐点）</span><span class="badge b-ok">前4预判 + 后5确认</span></h4>
+        <ul class="sop-list">
+          <li><b>前4预判</b>：① 大盘缩量见底止跌 ② 跌停家数明显收敛 ③ 昨日连板/高标负反馈减弱 ④ 空间板止跌企稳。</li>
+          <li><b>后5确认</b>：⑤ 出现新题材主动带队领涨 ⑥ 板块内梯队完整（首板/2B/中军）⑦ 龙头早盘分歧转一致主动封板 ⑧ 炸板率回落 &lt;25% ⑨ 两市成交额温和放大。</li>
+        </ul>
+      </div>
+
+      <div class="sop-card">
+        <h4><span>3. 十大伪龙头一票否决红线（触碰直接降级）</span><span class="badge b-err">核心排雷</span></h4>
+        <ul class="sop-list">
+          <li><b>独苗无梯队</b>（孤龙无小弟助攻）、<b>缩量无脑一字</b>（缺乏换手承接）、<b>尾盘偷袭被动回封</b>（14:30 后弱封）、<b>反复烂板炸板 ≥3 次</b>、<b>换手率畸高 &gt;45% 放巨量滞涨</b>、<b>全天水下均线(VWAP)下方弱拉</b>、<b>蹭概念无核心逻辑</b>、<b>逆主线独立妖</b>、<b>触碰 10日100% / 30日200% 停牌红线无避险空间</b>、<b>退潮期逆势硬顶中位跟风</b>。</li>
+        </ul>
+      </div>
+
+      <div class="sop-card">
+        <h4><span>4. 大佬图 6 条铁律 · 龙回头四禁 · 买卖反向优先级</span><span class="badge b-blue">风控核心</span></h4>
+        <ul class="sop-list">
+          <li><b>真龙不看压力位</b>：高位龙头只看 <b>MA5 五日线生命线</b> 与 <b>10日100% / 30日200% 严重异动偏离空间</b>（主板偏离 100%/200%，双创 20cm 同理叠加基准指数扣减）。</li>
+          <li><b>龙回头四禁</b>：① 破五日线反抽无量禁买 ② 跌停A杀核按钮次日禁抄底 ③ 退潮初期首阴禁接飞刀 ④ 板块彻底退潮孤龙禁博反弹。</li>
+          <li><b>买点优先级</b>：核心龙头分歧转一致 &gt; 主线中军回踩均线 &gt; 后排套利（绝不买杂毛）。</li>
+          <li><b>卖点反向优先级</b>：<b>先清后排杂毛 → 再减中位跟风 → 最后留最高标核心看五日线/断板走留</b>。</li>
+        </ul>
+      </div>
+
+      <div class="sop-card">
+        <h4><span>5. 快捷键速查</span><span class="badge b-dark">效率工具</span></h4>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11.2px;color:var(--ink-2);">
+          <span class="badge b-dark">1–6 切换工作区</span>
+          <span class="badge b-dark">⌘K / Ctrl+K 全局搜股</span>
+          <span class="badge b-dark">D 浅色/暗黑切换</span>
+          <span class="badge b-dark">[ / ] 抽屉切换上下只</span>
+          <span class="badge b-dark">S 收藏当前标的</span>
+          <span class="badge b-dark">? 打开本速查</span>
+          <span class="badge b-dark">Esc 退出全屏/抽屉</span>
+        </div>
+      </div>
+    </div>
+  </aside>
 
   <script>
   // =========================================================================
@@ -2224,6 +2397,20 @@
       else if (targetYmd) { ST.selectedYmd = targetYmd; ST.customStock = null; }
 
       const selIdx = sse.findIndex(b => b.ymd === ST.selectedYmd);
+      if (selIdx >= 0) {
+        const total = sse.length;
+        const maxOff = Math.max(0, total - ST.heroView.count);
+        if (ST.selectedYmd === ST.latestYmd && targetYmd === ST.latestYmd) {
+          ST.heroView.endOffset = 0;
+        } else {
+          const vEnd = total - 1 - ST.heroView.endOffset;
+          const vStart = Math.max(0, vEnd - ST.heroView.count + 1);
+          if (selIdx < vStart || selIdx > vEnd) {
+            const desiredEnd = Math.min(total - 1, selIdx + Math.floor(ST.heroView.count * 0.35));
+            ST.heroView.endOffset = Math.max(0, Math.min(maxOff, total - 1 - desiredEnd));
+          }
+        }
+      }
       const prevYmd = selIdx > 0 ? sse[selIdx - 1].ymd : null;
       await Promise.all([
         ensureDayPools(ST.selectedYmd, ST.selectedYmd === ST.latestYmd),
@@ -2336,13 +2523,16 @@
     const pt = document.getElementById("posTxt"); pt.textContent = posT; pt.style.color = pCol;
     document.getElementById("heroCurBadge").textContent = `聚焦 ${sseB.full} · S型温度 ${cur.emoScore}° · 最高 ${cur.maxB}板(${cur.topName})`;
 
-    const amt2 = ymd === ST.latestYmd && ST.liveIndices.length >= 2
-      ? +(((+ST.liveIndices[0].f6 || 0) + (+ST.liveIndices[1].f6 || 0)) / 1e12).toFixed(2)
-      : +((sseB.amt * 2.25) / 10000).toFixed(2);
+    const liveAmt = ST.liveIndices.length >= 2
+      ? ((+ST.liveIndices[0].f6 || 0) + (+ST.liveIndices[1].f6 || 0)) / 1e12 : 0;
+    const szaB = ST.szaBars.find(b => b.ymd === ymd) || ST.szaBars[ST.szaBars.length - 1];
+    const klineAmt = (szaB && szaB.amt > 0) ? (sseB.amt + szaB.amt) / 10000 : (sseB.amt * 2.25) / 10000;
+    const useLiveAmt = ymd === ST.latestYmd && liveAmt > 0.05;
+    const amt2 = +(useLiveAmt ? liveAmt : klineAmt).toFixed(2);
     document.getElementById("kpiRow").innerHTML = [
       ["上证指数", sseB.c.toFixed(2), `${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}% · MA5 ${sseB.ma5||"-"} / MA20 ${sseB.ma20||"-"}`, sseB.pct>=0?"#C83A33":"#166D58"],
       ["创业板指", cybB.c.toFixed(2), `${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}% · 20cm主线弹性`, cybB.pct>=0?"#C83A33":"#166D58"],
-      ["两市成交额", `${amt2.toFixed(2)} 万亿`, ymd===ST.latestYmd?"实时直连统计":"按沪市量能估算", "#22517A"],
+      ["两市成交额", `${amt2.toFixed(2)} 万亿`, useLiveAmt?"实时直连统计":"沪深日K真实量能", "#22517A"],
       ["真实涨停 / 跌停", `${cur.zt.total} 涨 / ${cur.dt.total} 跌`, cur.dt.total<=3?"核按钮清零":"注意跌停压制", cur.dt.total>=20?"#166D58":"#C83A33"],
       ["真实炸板率", `${cur.blowRate}%`, `炸板 ${cur.zb.total} 家 · 封板率 ${(100-cur.blowRate).toFixed(1)}%`, cur.blowRate>=45?"#C83A33":"#22517A"],
       ["连板空间高度", `${cur.maxB} 连板`, `最高标：${cur.topName}`, cur.maxB>=6?"#C83A33":"#BC7E1D"]
@@ -2633,7 +2823,12 @@
         tipEl.style.display = "none";
         updateHud(defaultI >= 0 ? defaultI : n - 1);
       },
-      onClickBar: (idx) => { if (idx >= 0 && idx < n) bootOrRefresh(bars[idx].ymd); }
+      onClickBar: (idx) => {
+        if (idx >= 0 && idx < n) {
+          window.V9?.pushDateHistory?.(ST.selectedYmd, bars[idx].ymd);
+          bootOrRefresh(bars[idx].ymd);
+        }
+      }
     };
     bindZoomPanOnce(el);
     if (window.innerWidth <= 768) { const sc = el.closest(".svg-scroll"); if (sc) requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; }); }
@@ -3790,11 +3985,35 @@
   function getWbChartCtx() {
     return { det: ST.wbDetail, s: ST.wbStockObj, cd: ST.wbChipData, isCustom: false, scrubId: "wbScrub", rangeLblId: "wbRangeLbl" };
   }
+  function isMarketTradingNow() {
+    const now = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000);
+    const day = now.getDay();
+    if (day === 0 || day === 6) return false;
+    const hm = now.getHours() * 100 + now.getMinutes();
+    return (hm >= 915 && hm <= 1135) || (hm >= 1255 && hm <= 1510);
+  }
+
   async function apiStockDetailCached(secid, lmt = 160) {
     const k = `${secid}_${lmt}`;
     if (ST.detailCache.has(k)) return ST.detailCache.get(k);
+    const canSessionCache = !isMarketTradingNow() || (ST.selectedYmd && ST.selectedYmd !== ST.latestYmd);
+    const sKey = `lm10_det_${k}_${ST.latestYmd || "d"}`;
+    if (canSessionCache) {
+      try {
+        const raw = sessionStorage.getItem(sKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.klines?.length) { ST.detailCache.set(k, parsed); return parsed; }
+        }
+      } catch {}
+    }
     const det = await apiStockDetail(secid, lmt);
-    if (det?.klines?.length) ST.detailCache.set(k, det);
+    if (det?.klines?.length) {
+      ST.detailCache.set(k, det);
+      if (canSessionCache) {
+        try { sessionStorage.setItem(sKey, JSON.stringify(det)); } catch {}
+      }
+    }
     return det;
   }
 
@@ -4396,8 +4615,14 @@
   }
   document.getElementById("intSel").addEventListener("change", e => { ST.intervalSec = +e.target.value; startTimer(); });
   document.getElementById("btnRefresh").addEventListener("click", () => { ST.cd = ST.intervalSec; ST.detailCache.clear(); ST.wbStockObj = null; bootOrRefresh(ST.selectedYmd); });
-  document.getElementById("btnBackLive").addEventListener("click", () => { ST.detailCache.clear(); bootOrRefresh(ST.latestYmd); });
-  document.getElementById("dateChips").addEventListener("click", e => { const b = e.target.closest(".d-chip"); if (b) bootOrRefresh(b.dataset.ymd); });
+  document.getElementById("btnBackLive").addEventListener("click", () => {
+    window.V9?.pushDateHistory?.(ST.selectedYmd, ST.latestYmd);
+    ST.detailCache.clear(); bootOrRefresh(ST.latestYmd);
+  });
+  document.getElementById("dateChips").addEventListener("click", e => {
+    const b = e.target.closest(".d-chip");
+    if (b) { window.V9?.pushDateHistory?.(ST.selectedYmd, b.dataset.ymd); bootOrRefresh(b.dataset.ymd); }
+  });
   document.getElementById("presetRow").addEventListener("click", e => {
     const b = e.target.closest(".pbtn"); if (!b) return;
     document.querySelectorAll("#presetRow .pbtn").forEach(x => x.classList.remove("active"));
@@ -4452,7 +4677,9 @@
           const open = sb.classList.toggle("mobile-open");
           sbb.classList.toggle("open", open);
         } else {
-          shell.classList.toggle("sidebar-collapsed");
+          const collapsed = shell.classList.toggle("sidebar-collapsed");
+          const hBtn = document.getElementById("btnHeroSidebar");
+          if (hBtn) hBtn.textContent = collapsed ? "◨ 展开侧栏" : "◧ 收起侧栏";
         }
       });
     }
@@ -4853,12 +5080,13 @@
 
 
   window.LM = {
-    ST, switchTab, openStockDrawerByCode, toggleWatchlist, isWatchlisted,
-    getJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
+    ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock,
+    toggleWatchlist, isWatchlisted, renderSidebarWatchlist,
+    getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
     getDaySummary, renderTomorrowPlan, bootOrRefresh
   };
 
 </script>
-  <script src="./js/v9-engine.js?v=90"></script>
+  <script src="./js/v9-engine.js?v=100"></script>
 </body>
 </html>

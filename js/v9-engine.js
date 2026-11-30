@@ -1,30 +1,35 @@
 /* ============================================================================
-   龙脉 LongMai v9.0 — Modular Institutional A-Share Ultra-Short-Term Engine
-   Pure Static · Zero Build · 100% Free Public Data + Local Persistence
+   龙脉 LongMai v10.0 — Final Institutional A-Share Ultra-Short-Term Engine
+   Pure Static · Zero Build · 100% Free Public Data + Local Sync Backup
    ============================================================================ */
 (function () {
   "use strict";
 
   const V9 = {
-    breadth: null,          // { up, down, flat, hs300Pct, zz1000Pct, bk815Pct, bk816Pct, route, routeCls, routeNote }
-    openPctMap: new Map(),  // code -> exact 9:25 auction open pct (f17 / f18 - 1)
-    lhbCache: new Map(),    // code -> { date, buys, sells, tags, netAmt }
-    annCache: new Map(),    // code -> { list, redHits }
-    newsList: [],           // 7x24 live telegraph news
-    convBonds: [],          // 316 active convertible bonds
-    trendCaps: [],          // Large-cap Trend A-C leaders
-    pkCodes: [],            // 2-3 selected codes for side-by-side PK
-    p02Sub: "cards",        // cards | auction | pk
-    p03Sub: "ladder",       // ladder | heatmap | intraday | broken
-    p05Sub: "screener",     // screener | trendac
+    breadth: null,
+    openPctMap: new Map(),
+    reasonMap: new Map(),   // code -> { reason, plate, plateReason }
+    lhbCache: new Map(),    // code -> { date, buys, sells, buySum, sellSum, netSum }
+    annCache: new Map(),
+    newsList: [],
+    convBonds: [],
+    trendCaps: [],
+    sectorFlows: [],        // Real f62 main-force flow or computed pool flow
+    wyIntraday: null,       // { times, white, yellow, dateLbl }
+    pkCodes: [],
+    dateHistory: [],        // Undo stack for date switching
+    p02Sub: "cards",
+    p03Sub: "ladder",
+    p05Sub: "screener",
     sentinelOn: false,
     sentinelFired: new Set(),
-    blindState: { active: false, idx: -1, score: 0, total: 0, lastMsg: "" }
+    blindState: { active: false, idx: -1, score: 0, total: 0, lastMsg: "" },
+    heatmapBackfilling: false
   };
   window.V9 = V9;
 
   // =========================================================================
-  // 1. JSONP + CONCURRENCY QUEUE + SESSION CACHE HELPERS
+  // 1. JSONP + SAFE FETCH + AUDIO CHIME + TOAST
   // =========================================================================
   let _jpSeq = 0;
   function fetchJsonp(url, timeoutMs = 8000) {
@@ -104,9 +109,10 @@
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove("show"), 3600);
   }
+  V9.showToast = showToast;
 
   // =========================================================================
-  // 2. REAL BREADTH + WHITE/YELLOW LINE + OFFICIAL BK0815/BK0816 REGIME ROUTER
+  // 2. REAL BREADTH + WHITE/YELLOW LINE + OFFICIAL BK0815/BK0816 + 5m OVERLAY
   // =========================================================================
   async function fetchBreadthAndRegime() {
     try {
@@ -125,14 +131,13 @@
       const zz1000Pct = +zz1000.f3 || 0;
       const bk815Pct = +bk815.f3 || 0;
       const bk816Pct = +bk816.f3 || 0;
-      const wyGap = +(zz1000Pct - hs300Pct).toFixed(2); // >0 = 黄线在上(小票强), <0 = 白线在上(权重强)
+      const wyGap = +(zz1000Pct - hs300Pct).toFixed(2);
 
       const cur = LM.ST.dayCache.get(LM.ST.selectedYmd);
       const dtCnt = cur?.dt?.total || 0;
       const ztCnt = cur?.zt?.total || 0;
       const blow = cur?.blowRate || 0;
 
-      // Exact Module-1 Profit-Zone System Router
       let route = "经典情绪利润区 · 1–9周期系统", routeCls = "b-ok", routeNote = "昨日连板/涨停强溢价，聚焦主线连板与题材扩散";
       if (dtCnt >= 25 || (up > 0 && up < 1000 && bk816Pct < -1.5)) {
         route = "退潮冰点区 · 刚性 0% 空仓"; routeCls = "b-err";
@@ -155,6 +160,73 @@
       renderRegimeRouterBar();
       renderMobileRegimeStrip();
     } catch {}
+  }
+
+  async function fetchYellowWhiteIntraday() {
+    try {
+      const [rW, rY] = await Promise.all([
+        fetchJsonSafe("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000300&klt=5&fqt=1&end=20500101&lmt=48&fields1=f1,f2,f3&fields2=f51,f52,f53,f56"),
+        fetchJsonSafe("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000852&klt=5&fqt=1&end=20500101&lmt=48&fields1=f1,f2,f3&fields2=f51,f52,f53,f56")
+      ]);
+      const kw = rW?.data?.klines || [], ky = rY?.data?.klines || [];
+      if (kw.length < 4 || ky.length < 4) return;
+      const lastDay = kw[kw.length - 1].split(" ")[0];
+      const fw = kw.filter(x => x.startsWith(lastDay));
+      const fy = ky.filter(x => x.startsWith(lastDay));
+      const len = Math.min(fw.length, fy.length);
+      if (len < 2) return;
+      const baseW = parseFloat(fw[0].split(",")[1]) || 1;
+      const baseY = parseFloat(fy[0].split(",")[1]) || 1;
+      const white = [], yellow = [], times = [];
+      for (let i = 0; i < len; i++) {
+        const pw = fw[i].split(","), py = fy[i].split(",");
+        times.push((pw[0].split(" ")[1] || "").slice(0, 5));
+        white.push(+(((parseFloat(pw[2]) - baseW) / baseW) * 100).toFixed(2));
+        yellow.push(+(((parseFloat(py[2]) - baseY) / baseY) * 100).toFixed(2));
+      }
+      V9.wyIntraday = { times, white, yellow, dateLbl: lastDay };
+      renderYellowWhiteCard();
+    } catch {}
+  }
+
+  function renderYellowWhiteCard() {
+    const el = document.getElementById("wyOverlayBox");
+    if (!el || !V9.wyIntraday) return;
+    const { times, white, yellow, dateLbl } = V9.wyIntraday;
+    const n = times.length;
+    const all = [...white, ...yellow, 0];
+    const lo = Math.min(...all) - 0.3, hi = Math.max(...all) + 0.3;
+    const W = 380, H = 112, PL = 34, PR = 10, PT = 10, PB = 94;
+    const gx = i => PL + (i / Math.max(1, n - 1)) * (W - PL - PR);
+    const gy = v => PB - ((v - lo) / Math.max(0.5, hi - lo)) * (PB - PT);
+    const pW = white.map((v, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gy(v).toFixed(1)}`).join(" ");
+    const pY = yellow.map((v, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gy(v).toFixed(1)}`).join(" ");
+    const lw = white[n - 1], ly = yellow[n - 1], gap = +(ly - lw).toFixed(2);
+    const y0 = gy(0);
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:4px;flex-wrap:wrap;gap:4px;">
+        <span style="font-weight:700;color:var(--ink-1);">大盘分时黄白线同图 (${dateLbl.slice(5)})</span>
+        <span style="font-family:var(--font-mono);font-size:10.5px;">
+          <span style="color:var(--gold);font-weight:700;">● 黄线(中证1000) ${ly>=0?"+":""}${ly}%</span> ·
+          <span style="color:var(--blue);font-weight:700;">● 白线(沪深300) ${lw>=0?"+":""}${lw}%</span>
+        </span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:var(--muted-2);border:1px solid var(--border);border-radius:8px;">
+        <line x1="${PL}" y1="${y0.toFixed(1)}" x2="${W-PR}" y2="${y0.toFixed(1)}" stroke="var(--border-strong)" stroke-dasharray="3,3"/>
+        <text x="${PL-4}" y="${(PT+7).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">${hi.toFixed(1)}%</text>
+        <text x="${PL-4}" y="${(y0+3).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">0%</text>
+        <text x="${PL-4}" y="${PB}" text-anchor="end" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">${lo.toFixed(1)}%</text>
+        <path d="${pW}" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="${pY}" fill="none" stroke="var(--gold)" stroke-width="2.1" stroke-linejoin="round"/>
+        <text x="${PL}" y="${H-3}" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">09:30</text>
+        <text x="${(PL+W-PR)/2}" y="${H-3}" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">11:30 / 13:00</text>
+        <text x="${W-PR}" y="${H-3}" text-anchor="end" font-size="8.5" font-family="var(--font-mono)" fill="var(--ink-3)">15:00</text>
+      </svg>
+      <div style="font-size:10.5px;color:var(--ink-2);margin-top:4px;">
+        日内剪刀差(黄−白)：<b style="color:${gap>=0?"var(--red)":"var(--blue)"};font-family:var(--font-mono);">${gap>=0?"+":""}${gap}%</b> · ${gap>=0.5?"黄线明显在上，小盘情绪占优":gap<=-0.5?"白线压制黄线，防权重拉指数坑小票":"黄白线同步共振"}
+      </div>
+    `;
   }
 
   function renderRegimeRouterBar() {
@@ -203,8 +275,88 @@
   }
 
   // =========================================================================
-  // 3. REAL 9:25 OPENING PRICE (f17 / f18) SNAPSHOT & AUCTION RADAR
+  // 3. LIMIT-UP REASON FETCHER (Xuangubao surge_reason, CORS=*) + f17 OPEN
   // =========================================================================
+  async function fetchLimitUpReasons() {
+    try {
+      const ymd = LM.ST.selectedYmd || LM.ST.latestYmd;
+      if (!ymd || ymd.length !== 8) return;
+      const dateStr = `${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6,8)}`;
+      let j = await fetchJsonSafe(`https://flash-api.xuangubao.cn/api/pool/detail?pool_name=limit_up&date=${dateStr}`, 6500);
+      let list = Array.isArray(j?.data) ? j.data : [];
+      if (!list.length && ymd === LM.ST.latestYmd) {
+        j = await fetchJsonSafe(`https://flash-api.xuangubao.cn/api/pool/detail?pool_name=limit_up`, 5000);
+        list = Array.isArray(j?.data) ? j.data : [];
+      }
+      list.forEach(item => {
+        const code = (item.symbol || "").slice(0, 6);
+        const sr = item.surge_reason || {};
+        if (code && (sr.stock_reason || sr.related_plates?.length)) {
+          const plate = sr.related_plates?.[0]?.plate_name || "";
+          const plateReason = sr.related_plates?.[0]?.plate_reason || "";
+          V9.reasonMap.set(code, {
+            reason: (sr.stock_reason || plateReason || "").slice(0, 68),
+            plate,
+            plateReason
+          });
+        }
+      });
+      injectReasonBadgesIntoCards();
+    } catch {}
+  }
+
+  function injectReasonBadgesIntoCards() {
+    // Attach crisp 1-line surge reason into IF-THEN cards & Dragon Ladder cards
+    document.querySelectorAll("#tomorrowPlanGrid .if-card").forEach(card => {
+      if (card.querySelector(".v10-reason")) return;
+      const r = V9.reasonMap.get(card.dataset.openCode);
+      if (!r || !r.reason) return;
+      const div = document.createElement("div");
+      div.className = "v10-reason";
+      div.innerHTML = `<span class="badge b-blue" style="font-size:9.6px;margin-right:5px;">涨停逻辑</span><span>${r.plate ? `<b>[${r.plate}]</b> ` : ""}${r.reason}</span>`;
+      const meta = card.querySelector(".if-meta");
+      if (meta) meta.after(div);
+    });
+    document.querySelectorAll("#ladderTower .d-card").forEach(card => {
+      if (card.querySelector(".v10-ld-star")) return;
+      const code = card.dataset.openCode;
+      const top = card.querySelector(".dc-top");
+      if (top && code) {
+        const sb = document.createElement("button");
+        sb.type = "button";
+        sb.className = `star-btn v10-ld-star ${LM.isWatchlisted(code)?"starred":""}`;
+        sb.dataset.starCode = code;
+        sb.style.cssText = "width:20px;height:20px;font-size:11px;margin-left:3px;";
+        sb.textContent = LM.isWatchlisted(code) ? "★" : "☆";
+        top.appendChild(sb);
+      }
+      const r = V9.reasonMap.get(code);
+      if (r?.reason && !card.querySelector(".v10-mini-r")) {
+        const rd = document.createElement("div");
+        rd.className = "v10-mini-r";
+        rd.style.cssText = "font-size:9.8px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+        rd.title = r.reason;
+        rd.textContent = `${r.plate ? `[${r.plate}] ` : ""}${r.reason}`;
+        card.appendChild(rd);
+      }
+    });
+    // Also inject Star button into Screener Table rows
+    document.querySelectorAll("#sTbody tr").forEach(tr => {
+      if (tr.querySelector(".v10-tbl-star")) return;
+      const code = tr.dataset.wbCode;
+      const td0 = tr.querySelector("td");
+      if (td0 && code) {
+        const sb = document.createElement("button");
+        sb.type = "button";
+        sb.className = `star-btn v10-tbl-star ${LM.isWatchlisted(code)?"starred":""}`;
+        sb.dataset.starCode = code;
+        sb.style.cssText = "width:19px;height:19px;font-size:10.5px;margin-right:5px;vertical-align:middle;";
+        sb.textContent = LM.isWatchlisted(code) ? "★" : "☆";
+        td0.prepend(sb);
+      }
+    });
+  }
+
   async function fetchRealOpenSnapshots() {
     const targets = LM.ST.unifiedStocks.filter(s => (s.isZT && s.lbc >= 2) || (s.is20 && s.pct >= 9)).slice(0, 45);
     if (!targets.length) return;
@@ -220,15 +372,60 @@
           V9.openPctMap.set(d.f12, { open, prev, openPct, curPx, fmvYi, curPct: +d.f3 || 0 });
         }
       });
-      // Re-render P02 sub-panels if active
       renderP02SubContent();
       runHoldingsAndWatchlistSentinel();
     } catch {}
   }
 
   // =========================================================================
-  // 4. TAB 01: 160-DAY HISTORICAL SIMILAR-DAY BACKTEST + BLIND REPLAY TRAINER
+  // 4. HERO FULLSCREEN CINEMA MODAL + DATE UNDO STACK + SIMILAR DAYS + TRAINER
   // =========================================================================
+  function openHeroFullscreen() {
+    const modal = document.getElementById("heroFsModal");
+    const slot = document.getElementById("heroFsSlot");
+    const heroCard = document.getElementById("heroChartCard");
+    if (!modal || !slot || !heroCard) return;
+    modal.classList.add("open");
+    slot.appendChild(heroCard);
+    document.body.style.overflow = "hidden";
+    const btn = document.getElementById("btnHeroFullscreen");
+    if (btn) btn.textContent = "✕ 退出最大屏";
+  }
+
+  function closeHeroFullscreen() {
+    const modal = document.getElementById("heroFsModal");
+    const home = document.getElementById("heroChartHome");
+    const heroCard = document.getElementById("heroChartCard");
+    if (!modal || !home || !heroCard) return;
+    if (heroCard.parentNode !== home) home.appendChild(heroCard);
+    modal.classList.remove("open");
+    document.body.style.overflow = "";
+    const btn = document.getElementById("btnHeroFullscreen");
+    if (btn) btn.textContent = "⛶ 最大屏观看";
+  }
+
+  function pushDateHistory(prevYmd, nextYmd) {
+    if (prevYmd && nextYmd && prevYmd !== nextYmd) {
+      if (V9.dateHistory[V9.dateHistory.length - 1] !== prevYmd) {
+        V9.dateHistory.push(prevYmd);
+        if (V9.dateHistory.length > 20) V9.dateHistory.shift();
+      }
+    }
+    updateUndoBtn();
+  }
+
+  function updateUndoBtn() {
+    const b = document.getElementById("btnUndoDate");
+    if (!b) return;
+    const hasPrev = V9.dateHistory.length > 0;
+    b.style.display = hasPrev ? "inline-flex" : "none";
+    if (hasPrev) {
+      const last = V9.dateHistory[V9.dateHistory.length - 1];
+      b.textContent = `↩ 撤回 (${last.slice(4,6)}.${last.slice(6,8)})`;
+    }
+  }
+  V9.pushDateHistory = pushDateHistory;
+
   function renderSimilarDaysAndTrainer() {
     const simEl = document.getElementById("similarDaysCard");
     const trEl = document.getElementById("blindTrainerCard");
@@ -239,7 +436,6 @@
     const curIdx = bars.findIndex(b => b.ymd === LM.ST.selectedYmd);
     if (!cur || curIdx < 0) return;
 
-    // Gather all historical days with real summary from 160-day archive
     const hist = [];
     for (let i = 0; i < bars.length - 1; i++) {
       if (i === curIdx) continue;
@@ -249,11 +445,7 @@
       const dist = Math.abs(sum.emoScore - cur.emoScore) * 1.4
         + Math.abs((sum.blowRate || 25) - cur.blowRate) * 0.5
         + Math.abs((sum.maxB || 4) - cur.maxB) * 3.5;
-      hist.push({
-        ymd: bars[i].ymd, full: bars[i].full, sum, nextSum,
-        nextSsePct: bars[i + 1].pct,
-        dist
-      });
+      hist.push({ ymd: bars[i].ymd, full: bars[i].full, sum, nextSum, nextSsePct: bars[i + 1].pct, dist });
     }
     hist.sort((a, b) => a.dist - b.dist);
     const top5 = hist.slice(0, 5);
@@ -266,25 +458,25 @@
 
       simEl.innerHTML = `
         <div class="card-h" style="margin-bottom:8px;">
-          <span>160 日历史相似情绪日胜率回测（对标今日 ${cur.emoScore}°）</span>
-          <span class="badge b-blue">Top ${top5.length} 最相似日</span>
+          <span>分时黄白线 &amp; 160 日相似情绪日回测</span>
+          <span class="badge b-blue">对标 ${cur.emoScore}°</span>
         </div>
+        <div id="wyOverlayBox" style="margin-bottom:10px;"></div>
         <div class="relay-mini-grid" style="margin-bottom:8px;">
-          <div class="relay-mini"><div class="rm-l">次日大盘胜率</div><div class="rm-v" style="color:${upCnt>=3?"var(--red)":"var(--green)"};">${Math.round(upCnt/top5.length*100)}% (${avgNextPct>=0?"+":""}${avgNextPct}%)</div></div>
+          <div class="relay-mini"><div class="rm-l">相似次日胜率</div><div class="rm-v" style="color:${upCnt>=3?"var(--red)":"var(--green)"};">${Math.round(upCnt/top5.length*100)}% (${avgNextPct>=0?"+":""}${avgNextPct}%)</div></div>
           <div class="relay-mini"><div class="rm-l">次日炸板均值</div><div class="rm-v" style="color:${avgNextBlow>=35?"var(--red)":"var(--blue)"};">${avgNextBlow}%</div></div>
           <div class="relay-mini"><div class="rm-l">最高板延续率</div><div class="rm-v" style="color:var(--gold);">${Math.round(promoCnt/top5.length*100)}%</div></div>
         </div>
-        <div class="tbl-wrap" style="max-height:165px;">
+        <div class="tbl-wrap" style="max-height:145px;">
           <table>
-            <thead><tr><th>历史日期</th><th>当日温度/高度</th><th>次日大盘</th><th>次日最高板</th><th>次日炸板</th></tr></thead>
+            <thead><tr><th>历史日期</th><th>温度/高度</th><th>次日大盘</th><th>次日最高</th></tr></thead>
             <tbody>
               ${top5.map(x => `
-                <tr data-jump-ymd="${x.ymd}" title="点击切至该历史日复盘">
+                <tr data-jump-ymd="${x.ymd}" title="点击切至该日并自动居中K线">
                   <td style="font-family:var(--font-mono);font-weight:600;">${x.full}</td>
-                  <td>${x.sum.emoScore}° · ${x.sum.maxB}B(${x.sum.topName})</td>
+                  <td>${x.sum.emoScore}° · ${x.sum.maxB}B</td>
                   <td style="font-family:var(--font-mono);font-weight:700;color:${x.nextSsePct>=0?"var(--red)":"var(--green)"};">${x.nextSsePct>=0?"+":""}${x.nextSsePct.toFixed(2)}%</td>
-                  <td><b>${x.nextSum.maxB}B</b> · ${x.nextSum.topName}</td>
-                  <td style="font-family:var(--font-mono);">${x.nextSum.blowRate}%</td>
+                  <td><b>${x.nextSum.maxB}B</b> ${x.nextSum.topName}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -292,13 +484,13 @@
         </div>
       `;
       simEl.querySelectorAll("[data-jump-ymd]").forEach(tr => {
-        tr.addEventListener("click", () => LM.bootOrRefresh(tr.dataset.jumpYmd));
+        tr.addEventListener("click", () => {
+          pushDateHistory(LM.ST.selectedYmd, tr.dataset.jumpYmd);
+          LM.bootOrRefresh(tr.dataset.jumpYmd);
+        });
       });
-    } else {
-      simEl.innerHTML = `<div class="card-h"><span>160 日历史相似情绪日胜率回测</span></div><div style="color:var(--ink-3);font-size:12px;">正在加载 160 日历史归档...</div>`;
+      renderYellowWhiteCard();
     }
-
-    // Blind Replay Trainer
     renderBlindTrainerBox();
   }
 
@@ -311,13 +503,13 @@
     if (!V9.blindState.active) {
       trEl.innerHTML = `
         <div class="card-h" style="margin-bottom:8px;">
-          <span>160 日历史盲测复盘训练场（盘感肌肉记忆）</span>
-          <span class="badge b-dark">已答 ${V9.blindState.total} 题 · 胜率 ${V9.blindState.total ? Math.round(V9.blindState.score/V9.blindState.total*100) : 0}%</span>
+          <span>160 日历史盲测复盘训练场</span>
+          <span class="badge b-dark">战绩 ${V9.blindState.score}/${V9.blindState.total}</span>
         </div>
-        <div style="font-size:12px;color:var(--ink-2);line-height:1.6;margin-bottom:10px;">
-          随机抽取 160 日真实历史节点，隐藏未来走势；根据当日情绪温度、涨跌停、炸板率与最高板高度，按 <b>24 课情绪 1–9 铁律</b>做出次日策略决策（进攻 / 控仓试错 / 0%空仓），系统立即揭晓真实次日结果并评分！
+        <div style="font-size:11.8px;color:var(--ink-2);line-height:1.6;margin-bottom:10px;">
+          随机抽取 160 日真实历史节点，隐藏日期与未来走势；根据当日温度、涨跌停、炸板率与最高板高度做出次日仓位决策，立即揭晓真实次日走势并核验 24 课纪律！
         </div>
-        <button class="zbtn on" id="btnStartBlind" type="button">随机抽取历史节点开始盲测 →</button>
+        <button class="zbtn on" id="btnStartBlind" type="button" style="width:100%;padding:8px;">随机抽取历史节点开始盲测 →</button>
       `;
       document.getElementById("btnStartBlind")?.addEventListener("click", () => {
         const candidates = [];
@@ -337,21 +529,21 @@
     const prevSum = i > 0 ? LM.getDaySummary(bars[i - 1].ymd) : null;
     trEl.innerHTML = `
       <div class="card-h" style="margin-bottom:8px;">
-        <span>盲测节点 #${i}（已隐藏日期与未来走势）</span>
+        <span>盲测节点 #${i}（已隐藏未来）</span>
         <span class="badge b-blue">战绩 ${V9.blindState.score}/${V9.blindState.total}</span>
       </div>
       <div class="relay-mini-grid" style="margin-bottom:8px;">
-        <div class="relay-mini"><div class="rm-l">当日大盘 / 温度</div><div class="rm-v">${b.pct>=0?"+":""}${b.pct.toFixed(2)}% · ${sum.emoScore}°</div></div>
-        <div class="relay-mini"><div class="rm-l">涨停 / 跌停 / 炸板</div><div class="rm-v">${sum.ztTotal} / ${sum.dtTotal} / ${sum.blowRate}%</div></div>
-        <div class="relay-mini"><div class="rm-l">最高板 / 前日温度</div><div class="rm-v">${sum.maxB}B · ${prevSum ? prevSum.emoScore + "°" : "--"}</div></div>
+        <div class="relay-mini"><div class="rm-l">当日大盘/温度</div><div class="rm-v">${b.pct>=0?"+":""}${b.pct.toFixed(1)}% · ${sum.emoScore}°</div></div>
+        <div class="relay-mini"><div class="rm-l">涨/跌/炸板</div><div class="rm-v">${sum.ztTotal}/${sum.dtTotal}/${sum.blowRate}%</div></div>
+        <div class="relay-mini"><div class="rm-l">最高板/前日</div><div class="rm-v">${sum.maxB}B · ${prevSum ? prevSum.emoScore + "°" : "--"}</div></div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-        <button class="zbtn on" data-blind-act="attack" type="button">左侧/右侧重仓进攻 (5–8成)</button>
-        <button class="zbtn" data-blind-act="probe" type="button">轻仓控险试错 (1–3成)</button>
-        <button class="zbtn" data-blind-act="cash" type="button">右半区刚性空仓 (0%)</button>
+        <button class="zbtn on" data-blind-act="attack" type="button">重仓进攻</button>
+        <button class="zbtn" data-blind-act="probe" type="button">轻仓试错</button>
+        <button class="zbtn" data-blind-act="cash" type="button">0% 空仓</button>
         <button class="zbtn" id="btnNextBlind" type="button" style="margin-left:auto;">下一题 →</button>
       </div>
-      ${V9.blindState.lastMsg ? `<div style="padding:7px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.5px;line-height:1.5;">${V9.blindState.lastMsg}</div>` : `<div style="font-size:11px;color:var(--ink-3);">请先根据当日数据做出次日仓位决策，点击后立即揭晓次日真实行情。</div>`}
+      ${V9.blindState.lastMsg ? `<div style="padding:7px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.2px;line-height:1.5;">${V9.blindState.lastMsg}</div>` : `<div style="font-size:11px;color:var(--ink-3);">做出决策后立即揭晓真实日期与次日行情。</div>`}
     `;
     trEl.querySelectorAll("[data-blind-act]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -362,7 +554,7 @@
         const ok = (act === "attack" && goodNext) || (act === "cash" && badNext) || (act === "probe" && !badNext);
         V9.blindState.total++;
         if (ok) V9.blindState.score++;
-        V9.blindState.lastMsg = `<b style="color:${ok?"var(--green)":"var(--red)"};">${ok ? "决策命中纪律！" : "触发偏差警示！"}</b> 真实日期 <b>${b.full}</b> → 次日(${nextB.full}) 大盘 <b>${nextB.pct>=0?"+":""}${nextB.pct.toFixed(2)}%</b> · 涨停 ${nextSum.ztTotal} / 跌停 ${nextSum.dtTotal} / 炸板 ${nextSum.blowRate}% · 最高 ${nextSum.maxB}板(${nextSum.topName})。`;
+        V9.blindState.lastMsg = `<b style="color:${ok?"var(--green)":"var(--red)"};">${ok ? "决策命中纪律！" : "触发偏差警示！"}</b> 真实日期 <b>${b.full}</b> → 次日(${nextB.full}) 大盘 <b>${nextB.pct>=0?"+":""}${nextB.pct.toFixed(2)}%</b> · ${nextSum.ztTotal}涨/${nextSum.dtTotal}跌/炸${nextSum.blowRate}% · 最高${nextSum.maxB}B(${nextSum.topName})。`;
         renderBlindTrainerBox();
       });
     });
@@ -374,7 +566,7 @@
   }
 
   // =========================================================================
-  // 5. TAB 02 UPGRADE: AUCTION RADAR + SIDE-BY-SIDE 2–3 DRAGON PK STAGE
+  // 5. TAB 02: AUCTION RADAR + SIDE-BY-SIDE 2-3 DRAGON PK
   // =========================================================================
   function renderP02SubContent() {
     const navEl = document.getElementById("p02SubNav");
@@ -394,19 +586,15 @@
 
   function renderAuctionRadar(el) {
     const stocks = LM.ST.unifiedStocks.filter(s => s.isZT || (s.is20 && s.pct >= 8));
-    // 1) Top Seal Strength (封单额 & 封流比)
     const bySeal = [...stocks].filter(s => s.fund > 0).sort((a, b) => b.fund - a.fund).slice(0, 12);
-    // 2) Auction Open-Gap & Burst Leaders (using real f17 openPct!)
     const withOpen = stocks.map(s => {
       const snap = V9.openPctMap.get(s.code);
       const openPct = snap ? snap.openPct : (s.isYizi ? 10.0 : +(s.pct * 0.45).toFixed(1));
       const fmv = snap?.fmvYi || Math.max(15, +(s.amt / Math.max(0.01, s.turn / 100)).toFixed(1));
-      const sealRatio = s.fund > 0 ? +((s.fund / Math.max(5, fmv)) * 100).toFixed(2) : 0;
-      const trap = s.lbc >= 2 && s.isYizi === false && openPct < 2 && s.amt < 4 && s.fbt > 103000;
-      return { s, openPct, fmv, sealRatio, trap, hasRealOpen: !!snap };
+      const trap = s.lbc >= 2 && !s.isYizi && openPct < 2 && s.amt < 4 && s.fbt > 103000;
+      return { s, openPct, fmv, trap };
     });
     const byOpen = [...withOpen].sort((a, b) => b.openPct - a.openPct).slice(0, 12);
-    // 3) Sector Auction Consensus
     const secMap = {};
     withOpen.filter(x => x.openPct >= 3 || x.s.isYizi).forEach(x => {
       const k = x.s.sector || "其他";
@@ -418,12 +606,12 @@
     el.innerHTML = `
       <div class="glass-card">
         <div class="card-h">
-          <span>9:15–9:25 竞价板块共识排序（按封单共识 × 一字家数）</span>
-          <span class="badge b-blue">已接入真实今开价 f17 验真 (${V9.openPctMap.size} 只)</span>
+          <span>9:15–9:25 竞价板块共识排序（封单共识 × 一字家数）</span>
+          <span class="badge b-blue">真实今开价 f17 验真 (${V9.openPctMap.size} 只)</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${topSecAuc.map(([name, d], idx) => `
-            <div class="chip-tile" style="min-width:155px;flex:1;">
+            <div class="chip-tile" style="min-width:150px;flex:1;">
               <div class="cl">#${idx+1} ${name}</div>
               <div class="cv" style="color:var(--red);">${d.seal.toFixed(1)} 亿封单</div>
               <div class="cs">强开 ${d.cnt} 只 · 一字 ${d.yizi} 只</div>
@@ -458,7 +646,7 @@
         </div>
 
         <div class="glass-card" style="padding:13px;">
-          <div class="card-h"><span>9:25 真实开盘抢筹 &amp; 撤单/骗炮检验榜</span><span class="badge b-ok">按今开价 f17 实测</span></div>
+          <div class="card-h"><span>9:25 真实开盘抢筹 &amp; 撤单/骗炮检验榜</span><span class="badge b-ok">今开价 f17 实测</span></div>
           <div class="tbl-wrap" style="max-height:420px;">
             <table>
               <thead><tr><th>标的</th><th>9:25今开</th><th>最新涨幅</th><th>换手</th><th>竞价定性</th></tr></thead>
@@ -499,13 +687,8 @@
   }
 
   function renderSideBySidePK(el) {
-    // Auto-seed Top 3 highest dragons if PK pool empty
     if (!V9.pkCodes.length) {
-      V9.pkCodes = LM.ST.unifiedStocks
-        .filter(s => s.isZT && s.lbc >= 2)
-        .sort((a, b) => b.lbc - a.lbc || b.fund - a.fund)
-        .slice(0, 3)
-        .map(s => s.code);
+      V9.pkCodes = LM.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2).sort((a, b) => b.lbc - a.lbc || b.fund - a.fund).slice(0, 3).map(s => s.code);
     }
     const uMap = new Map(LM.ST.unifiedStocks.map(x => [x.code, x]));
     const picks = V9.pkCodes.map(c => uMap.get(c)).filter(Boolean);
@@ -514,22 +697,20 @@
     el.innerHTML = `
       <div class="glass-card" style="display:flex;flex-direction:column;gap:10px;">
         <div class="card-h" style="margin-bottom:0;">
-          <span>同身位 2–3 龙同屏并排 PK 台（点击下方 2B+ 核心自由换人对比）</span>
+          <span>同身位 2–3 龙同屏并排 PK 台</span>
           <button class="zbtn" id="btnAutoPkTop3" type="button">一键载入最高梯队前 3 只</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${quickPool.map(s => `
-            <button class="tsort ${V9.pkCodes.includes(s.code)?"active":""}" data-pk-toggle="${s.code}" type="button">${s.name} · ${s.spanTxt}</button>
-          `).join("")}
+          ${quickPool.map(s => `<button class="tsort ${V9.pkCodes.includes(s.code)?"active":""}" data-pk-toggle="${s.code}" type="button">${s.name} · ${s.spanTxt}</button>`).join("")}
         </div>
       </div>
-
       <div class="pk-compare-grid">
         ${picks.map(s => {
           const det = LM.ST.sparkCache.get(s.secid) || LM.ST.detailCache.get(s.secid);
           const anom = LM.ST.anomList?.find(x => x.s.code === s.code);
           const snap = V9.openPctMap.get(s.code);
           const gene = computeStockGene(s, det?.klines);
+          const r = V9.reasonMap.get(s.code);
           const rem10 = anom?.w10 ? `${anom.w10.remBoards}板` : "测算中";
           const ma5Txt = anom?.ma5 ? `${anom.ma5.toFixed(2)} (${anom.ma5Bias>=0?"+":""}${anom.ma5Bias.toFixed(1)}%)` : "--";
           return `
@@ -544,12 +725,11 @@
                   <div style="font-family:var(--font-mono);font-size:11px;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.pct>=0?"+":""}${s.pct.toFixed(2)}%</div>
                 </div>
               </div>
-
+              ${r?.reason ? `<div class="v10-reason" style="margin:4px 0;"><span class="badge b-blue" style="font-size:9.5px;margin-right:4px;">逻辑</span><span>${r.reason}</span></div>` : ""}
               <div class="spark-row" style="margin:6px 0;">
                 <div class="spark-cell" style="min-height:54px;"><span class="spark-lbl">分时VWAP</span>${LM.renderMiniIntradaySvg(det)}</div>
                 <div class="spark-cell" style="min-height:54px;"><span class="spark-lbl">近期日K</span>${LM.renderMiniKlineSvg(det)}</div>
               </div>
-
               <div class="pk-kv-list">
                 <div class="pk-kv"><span>9:25 真实今开</span><b style="color:var(--red);">${snap ? (snap.openPct>=0?"+":"")+snap.openPct+"%" : (s.isYizi?"+10.0%":"--")}</b></div>
                 <div class="pk-kv"><span>首封时间 / 炸板</span><b>${s.fbtStr} / ${s.zbc}次</b></div>
@@ -559,7 +739,6 @@
                 <div class="pk-kv"><span>MA5 五日生命线</span><b>${ma5Txt}</b></div>
                 <div class="pk-kv"><span>历史股性基因</span><span>${gene.badgeHtml}</span></div>
               </div>
-
               <div style="display:flex;gap:6px;margin-top:8px;">
                 <button class="zbtn on" style="flex:1;" data-open-code="${s.code}" type="button">打开龙头异动抽屉</button>
                 <button class="star-btn ${LM.isWatchlisted(s.code)?"starred":""}" data-star-code="${s.code}" type="button">${LM.isWatchlisted(s.code)?"★":"☆"}</button>
@@ -569,7 +748,6 @@
         }).join("")}
       </div>
     `;
-
     el.querySelectorAll("[data-pk-toggle]").forEach(b => b.addEventListener("click", () => togglePkCode(b.dataset.pkToggle)));
     document.getElementById("btnAutoPkTop3")?.addEventListener("click", () => {
       V9.pkCodes = LM.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2).sort((a, b) => b.lbc - a.lbc || b.fund - a.fund).slice(0, 3).map(s => s.code);
@@ -578,7 +756,7 @@
   }
 
   // =========================================================================
-  // 6. STOCK GENE ENGINE + DRAGON DRAWER LHB & BLACK-SWAN ANNOUNCEMENT SCANNER
+  // 6. STOCK GENE + DRAGON DRAWER LHB (BUY TOP 5 × SELL TOP 5!) + BLACK SWAN
   // =========================================================================
   function computeStockGene(s, klines) {
     if (!klines || klines.length < 15) {
@@ -601,50 +779,47 @@
     }
     if (aKillCount >= 1) {
       return {
-        label: `曾有一字闷杀前科 (${aKillCount}次)`,
+        label: `一字闷杀前科×${aKillCount}`,
         badgeHtml: `<span class="badge b-err">一字闷杀前科×${aKillCount}</span>`,
         detail: `近 160 日最高连板 ${maxHistRun}B，曾出现 ${aKillCount} 次连板后一字跌停闷杀，高位防 A 杀`
       };
     }
     if (ztRuns >= 2 || maxHistRun >= 4) {
       return {
-        label: `妖股记忆基因 (最高${maxHistRun}B)`,
+        label: `妖股基因·${maxHistRun}B`,
         badgeHtml: `<span class="badge b-warn">妖股基因·历史${maxHistRun}B</span>`,
         detail: `近 160 日走出 ${ztRuns} 轮 3B+ 连板行情（最高 ${maxHistRun}B），市场辨识度极高`
       };
     }
     return {
-      label: `温和换手股性 (最高${maxHistRun}B)`,
+      label: `股性健康·${maxHistRun}B`,
       badgeHtml: `<span class="badge b-ok">股性健康·最高${maxHistRun}B</span>`,
       detail: `近 160 日无一字闷杀前科，筹码流动性良好`
     };
   }
 
-  // Known Top A-Share Hot Money & Quant Seat Profiler
   const SEAT_PROFILES = [
     { kw: "大连黄河路", tag: "陈小群(格局游资)", cls: "b-err" },
     { kw: "北京呼家楼", tag: "呼家楼(顶级游资)", cls: "b-err" },
-    { kw: "北京京城大厦", tag: "京城主力席位", cls: "b-warn" },
-    { kw: "深圳益田路", tag: "六一/益田路游资", cls: "b-err" },
-    { kw: "西安朱雀大街", tag: "方新侠(顶级游资)", cls: "b-err" },
-    { kw: "南京太平南路", tag: "作手新一(顶级游资)", cls: "b-err" },
-    { kw: "上海江苏路", tag: "章盟主(大游资)", cls: "b-err" },
-    { kw: "上海宛平南路", tag: "养家系席位", cls: "b-err" },
-    { kw: "宁波桑田路", tag: "桑田路(高频游资)", cls: "b-warn" },
-    { kw: "上塘路", tag: "上塘路(防次日砸盘)", cls: "b-warn" },
+    { kw: "北京京城大厦", tag: "京城主力", cls: "b-warn" },
+    { kw: "深圳益田路", tag: "益田路游资", cls: "b-err" },
+    { kw: "西安朱雀大街", tag: "方新侠", cls: "b-err" },
+    { kw: "南京太平南路", tag: "作手新一", cls: "b-err" },
+    { kw: "上海江苏路", tag: "章盟主", cls: "b-err" },
+    { kw: "上海宛平南路", tag: "养家系", cls: "b-err" },
+    { kw: "宁波桑田路", tag: "桑田路", cls: "b-warn" },
+    { kw: "上塘路", tag: "上塘路(防砸)", cls: "b-warn" },
     { kw: "机构专用", tag: "机构专用", cls: "b-ok" },
-    { kw: "深股通专用", tag: "北向深股通", cls: "b-blue" },
-    { kw: "沪股通专用", tag: "北向沪股通", cls: "b-blue" },
-    { kw: "拉萨", tag: "拉萨散户天团(防接盘)", cls: "b-warn" },
-    { kw: "中国国际金融上海", tag: "中金量化席位", cls: "b-warn" },
-    { kw: "华鑫证券上海", tag: "华鑫量化打板", cls: "b-warn" }
+    { kw: "深股通专用", tag: "深股通", cls: "b-blue" },
+    { kw: "沪股通专用", tag: "沪股通", cls: "b-blue" },
+    { kw: "拉萨", tag: "拉萨天团(防接盘)", cls: "b-warn" },
+    { kw: "中国国际金融上海", tag: "中金量化", cls: "b-warn" },
+    { kw: "华鑫证券上海", tag: "华鑫量化", cls: "b-warn" }
   ];
 
   function classifySeat(name) {
-    for (const p of SEAT_PROFILES) {
-      if (name && name.includes(p.kw)) return p;
-    }
-    return { tag: "普通营业部", cls: "b-blue" };
+    for (const p of SEAT_PROFILES) if (name && name.includes(p.kw)) return p;
+    return { tag: "普通席位", cls: "b-blue" };
   }
 
   const BLACK_SWAN_KWS = ["减持", "监管", "问询", "立案", "异常波动", "严重异常", "停牌", "风险提示", "澄清", "警示函"];
@@ -653,18 +828,20 @@
     const box = document.getElementById("dProIntel");
     if (!box || !s) return;
     const gene = computeStockGene(s, klines);
+    const r = V9.reasonMap.get(s.code);
 
     box.innerHTML = `
+      ${r?.reason ? `<div class="v10-reason" style="margin-bottom:8px;padding:7px 10px;"><span class="badge b-blue" style="margin-right:6px;">今日涨停核心逻辑</span><span>${r.plate ? `<b>[${r.plate}]</b> ` : ""}${r.reason}</span></div>` : ""}
       <div class="pro-intel-grid">
         <div class="drawer-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <span style="font-size:11.5px;font-weight:700;color:var(--ink-1);">龙虎榜对手盘画像（游资 / 机构 / 量化）</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:700;color:var(--ink-1);">龙虎榜对手盘（买五 × 卖五双栏）</span>
             <span class="badge b-blue" id="dLhbDate">拉取中...</span>
           </div>
-          <div id="dLhbBody" style="font-size:11px;color:var(--ink-3);">正在查询东方财富最新龙虎榜席位...</div>
+          <div id="dLhbBody" style="font-size:11px;color:var(--ink-3);">正在查询东方财富最新龙虎榜买卖前五席位...</div>
         </div>
         <div class="drawer-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
             <span style="font-size:11.5px;font-weight:700;color:var(--ink-1);">公告黑天鹅排雷 &amp; 160日股性基因</span>
             ${gene.badgeHtml}
           </div>
@@ -674,49 +851,61 @@
       </div>
     `;
 
-    // 1. Fetch Dragon-Tiger List (JSONP)
     const code = s.code;
+    // 1. Dual LHB Buy Top 5 + Sell Top 5 (JSONP)
     (async () => {
       try {
         let data = V9.lhbCache.get(code);
         if (!data) {
-          const url = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&filter=(SECURITY_CODE%3D%22${code}%22)&pageSize=8&sortColumns=TRADE_DATE&sortTypes=-1`;
-          const j = await fetchJsonp(url, 6500);
-          const rows = j?.result?.data || [];
-          const latestDate = rows[0]?.TRADE_DATE?.slice(0, 10) || "";
-          const sameDay = rows.filter(r => (r.TRADE_DATE || "").startsWith(latestDate)).slice(0, 5);
-          data = { date: latestDate, rows: sameDay };
+          const buyUrl = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&filter=(SECURITY_CODE%3D%22${code}%22)&pageSize=8&sortColumns=TRADE_DATE&sortTypes=-1`;
+          const sellUrl = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSSELL&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&filter=(SECURITY_CODE%3D%22${code}%22)&pageSize=8&sortColumns=TRADE_DATE&sortTypes=-1`;
+          const [jB, jS] = await Promise.allSettled([fetchJsonp(buyUrl, 6500), fetchJsonp(sellUrl, 6500)]);
+          const rowsB = jB.status === "fulfilled" ? (jB.value?.result?.data || []) : [];
+          const rowsS = jS.status === "fulfilled" ? (jS.value?.result?.data || []) : [];
+          const latestDate = rowsB[0]?.TRADE_DATE?.slice(0, 10) || rowsS[0]?.TRADE_DATE?.slice(0, 10) || "";
+          const buys = rowsB.filter(r => (r.TRADE_DATE || "").startsWith(latestDate)).slice(0, 5);
+          const sells = rowsS.filter(r => (r.TRADE_DATE || "").startsWith(latestDate)).slice(0, 5);
+          const buySum = Math.round(buys.reduce((a, r) => a + (+r.BUY || 0), 0) / 1e4);
+          const sellSum = Math.round(sells.reduce((a, r) => a + (+r.SELL || 0), 0) / 1e4);
+          data = { date: latestDate, buys, sells, buySum, sellSum, netSum: buySum - sellSum };
           V9.lhbCache.set(code, data);
         }
         if (LM.ST.currentStockObj?.code !== code) return;
         const dEl = document.getElementById("dLhbDate"), bEl = document.getElementById("dLhbBody");
-        if (!data.rows.length) {
+        if (!data.buys.length && !data.sells.length) {
           if (dEl) dEl.textContent = "近期未上榜";
           if (bEl) bEl.innerHTML = `<span style="color:var(--ink-3);">近阶段未触发龙虎榜（或非 3日20% 异动标的）</span>`;
           return;
         }
-        if (dEl) dEl.textContent = `上榜 ${data.date}`;
-        const seatTags = data.rows.map(r => classifySeat(r.OPERATEDEPT_NAME));
-        const hasLasa = seatTags.filter(t => t.tag.includes("拉萨") || t.tag.includes("量化")).length;
-        const hasTop = seatTags.filter(t => t.tag.includes("游资") || t.tag.includes("机构")).length;
-        const verdict = hasLasa >= 2
-          ? `<div class="badge b-err" style="margin-bottom:5px;">警惕：拉萨/量化席位扎堆 (${hasLasa}席)，次日高开防砸盘</div>`
-          : hasTop >= 1
-            ? `<div class="badge b-ok" style="margin-bottom:5px;">格局加分：顶级游资/机构席位主封 (${hasTop}席)</div>`
-            : "";
+        if (dEl) dEl.textContent = `${data.date} · 净${data.netSum>=0?"+":""}${data.netSum}万`;
+        const buyLasa = data.buys.filter(r => (r.OPERATEDEPT_NAME||"").includes("拉萨") || (r.OPERATEDEPT_NAME||"").includes("量化")).length;
+        const sellBig = data.sells.filter(r => classifySeat(r.OPERATEDEPT_NAME).tag.includes("游资") || classifySeat(r.OPERATEDEPT_NAME).tag.includes("机构")).length;
+        const verdict = data.netSum < -3000 || sellBig >= 2
+          ? `<div class="badge b-err" style="margin-bottom:5px;">砸盘警报：卖五净出货 ${Math.abs(data.netSum)}万（主力/游资兑现）</div>`
+          : buyLasa >= 2
+            ? `<div class="badge b-warn" style="margin-bottom:5px;">警惕：买五拉萨/量化扎堆 (${buyLasa}席)，高开防砸</div>`
+            : `<div class="badge b-ok" style="margin-bottom:5px;">买五净流入 +${data.netSum}万（买${data.buySum}万 vs 卖${data.sellSum}万）</div>`;
+
+        const fmtRow = (r, isBuy) => {
+          const p = classifySeat(r.OPERATEDEPT_NAME);
+          const amtW = Math.round(((isBuy ? +r.BUY : +r.SELL) || 0) / 1e4);
+          const sn = (r.OPERATEDEPT_NAME || "").replace("股份有限公司", "").replace("证券营业部", "").slice(0, 12);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 0;border-bottom:1px solid var(--border);font-size:10px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.OPERATEDEPT_NAME}">${sn}</span>
+            <span style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+              ${p.tag !== "普通席位" ? `<span class="badge ${p.cls}" style="font-size:8.6px;padding:0 4px;">${p.tag.slice(0,5)}</span>` : ""}
+              <b style="font-family:var(--font-mono);color:${isBuy?"var(--red)":"var(--green)"};">${isBuy?"+":"-"}${amtW}万</b>
+            </span>
+          </div>`;
+        };
+
         if (bEl) {
-          bEl.innerHTML = verdict + data.rows.map(r => {
-            const p = classifySeat(r.OPERATEDEPT_NAME);
-            const buyW = Math.round((+r.BUY || 0) / 1e4);
-            const shortName = (r.OPERATEDEPT_NAME || "").replace("股份有限公司", "").replace("证券营业部", "").slice(0, 16);
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2.5px 0;border-bottom:1px solid var(--border);font-size:10.6px;">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${shortName}</span>
-              <span style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                <span class="badge ${p.cls}" style="font-size:9.2px;padding:1px 5px;">${p.tag}</span>
-                <b style="font-family:var(--font-mono);color:var(--red);">+${buyW}万</b>
-              </span>
-            </div>`;
-          }).join("");
+          bEl.innerHTML = verdict + `
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;">
+              <div><div style="font-size:10px;font-weight:700;color:var(--red);margin-bottom:2px;">买前5 (${data.buySum}万)</div>${data.buys.map(r => fmtRow(r, true)).join("") || "--"}</div>
+              <div><div style="font-size:10px;font-weight:700;color:var(--green);margin-bottom:2px;">卖前5 (${data.sellSum}万)</div>${data.sells.map(r => fmtRow(r, false)).join("") || "--"}</div>
+            </div>
+          `;
         }
       } catch {
         const bEl = document.getElementById("dLhbBody");
@@ -724,7 +913,7 @@
       }
     })();
 
-    // 2. Fetch Latest Announcements (Black-Swan Scanner, CORS=*)
+    // 2. Company Announcements Black-Swan Scanner
     (async () => {
       try {
         let ann = V9.annCache.get(code);
@@ -741,12 +930,9 @@
         if (LM.ST.currentStockObj?.code !== code) return;
         const aEl = document.getElementById("dAnnBody");
         if (!aEl) return;
-        if (!ann.list.length) {
-          aEl.innerHTML = `<span class="badge b-ok">近阶段无异常公告</span>`;
-          return;
-        }
+        if (!ann.list.length) { aEl.innerHTML = `<span class="badge b-ok">近阶段无异常公告</span>`; return; }
         aEl.innerHTML = (ann.redCnt > 0
-          ? `<div class="badge b-err" style="margin-bottom:5px;">发现 ${ann.redCnt} 条高危/异动公告关键词，请注意排雷</div>`
+          ? `<div class="badge b-err" style="margin-bottom:5px;">发现 ${ann.redCnt} 条高危/异动公告，请注意排雷</div>`
           : `<div class="badge b-ok" style="margin-bottom:5px;">近 6 条公告未命中减持/监管/立案黑天鹅</div>`)
           + ann.list.slice(0, 4).map(a => `
             <div style="display:flex;justify-content:space-between;gap:6px;padding:2.5px 0;border-bottom:1px solid var(--border);font-size:10.5px;">
@@ -763,9 +949,9 @@
 
   // =========================================================================
   // 7. TAB 03 PRO SUB-WORKSPACES:
-  //    - 10-Day Sector Heatmap + 20cm & Convertible Bond Arbitrage
-  //    - Intraday Fermentation Timeline + 7x24 Live Telegraph + Re-seal/DiTianBan
-  //    - Yesterday Broken Dragon / LongHuiTou + Limit-Down Nuke & Big-Loss Pool
+  //    - TRUE 10-Day Sector Heatmap + Sector Main-Force Flow + ConvBonds T+0
+  //    - Intraday Fermentation Timeline + Clickable 7x24 News + Reseal Radar
+  //    - Yesterday Broken Dragon / LongHuiTou + Limit-Down Nuke Pool
   // =========================================================================
   function renderP03SubContent() {
     const nav = document.getElementById("p03SubNav");
@@ -786,8 +972,82 @@
     if (V9.p03Sub === "broken") renderBrokenAndNukePool(boxBroken);
   }
 
+  async function backfill10DaysForHeatmap() {
+    if (V9.heatmapBackfilling) return;
+    const recent10 = (LM.ST.sseBars || []).slice(-10).map(b => b.ymd);
+    const missing = recent10.filter(ymd => !LM.ST.dayCache.get(ymd)?.zt?.pool?.length);
+    if (!missing.length) return;
+    V9.heatmapBackfilling = true;
+    try {
+      await Promise.allSettled(missing.map(async (ymd) => {
+        const ck = `lm_zt10_${ymd}`;
+        const cached = sessionStorage.getItem(ck);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed?.length) {
+            if (!LM.ST.dayCache.has(ymd)) LM.ST.dayCache.set(ymd, { ymd, zt: { total: parsed.length, pool: parsed }, dt: { total: 0, pool: [] }, zb: { total: 0, pool: [] }, blowRate: 0, maxB: 1, topName: "", emoScore: 50 });
+            return;
+          }
+        }
+        const j = await fetchJsonSafe(`https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=160&sort=fbt%3Aasc&date=${ymd}`, 6000);
+        const pool = j?.data?.pool || [];
+        if (pool.length) {
+          try { sessionStorage.setItem(ck, JSON.stringify(pool.map(x => ({ c: x.c, n: x.n, hybk: x.hybk, lbc: x.lbc })))); } catch {}
+          if (!LM.ST.dayCache.has(ymd)) {
+            LM.ST.dayCache.set(ymd, { ymd, zt: { total: pool.length, pool }, dt: { total: 0, pool: [] }, zb: { total: 0, pool: [] }, blowRate: 0, maxB: Math.max(...pool.map(x=>x.lbc||1)), topName: pool[0]?.n||"", emoScore: 50 });
+          }
+        }
+      }));
+    } finally {
+      V9.heatmapBackfilling = false;
+    }
+  }
+
+  async function fetchSectorMainForceFlow() {
+    // Try live Eastmoney f62 first; fallback cleanly to live ZT/LargeCap capital concentration if pre-market reset
+    try {
+      const [rIn, rOut] = await Promise.all([
+        fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=12&po=1&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2+f:!50&fields=f2,f3,f12,f14,f62,f184"),
+        fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=12&po=0&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2+f:!50&fields=f2,f3,f12,f14,f62,f184")
+      ]);
+      const ins = (rIn?.data?.diff || []).filter(x => typeof x.f62 === "number" && x.f62 > 0).slice(0, 8);
+      const outs = (rOut?.data?.diff || []).filter(x => typeof x.f62 === "number" && x.f62 < 0).slice(0, 8);
+      if (ins.length >= 3) {
+        V9.sectorFlows = { mode: "live", ins, outs };
+        return;
+      }
+    } catch {}
+    // 24x7 Real Fallback: compute real Sector Seal + Net Strength from live unifiedStocks
+    const map = {};
+    LM.ST.unifiedStocks.forEach(s => {
+      const k = s.sector || "其他";
+      if (!map[k]) map[k] = { f14: k, amt: 0, seal: 0, zt: 0, zb: 0 };
+      map[k].amt += s.amt;
+      if (s.isZT) { map[k].zt++; map[k].seal += s.fund; }
+      if (s.blewBoard) map[k].zb++;
+    });
+    const arr = Object.values(map);
+    const ins = [...arr].sort((a, b) => (b.seal * 3 + b.amt * 0.2) - (a.seal * 3 + a.amt * 0.2)).slice(0, 8);
+    const outs = [...arr].filter(x => x.zb > 0).sort((a, b) => b.zb - a.zb || b.amt - a.amt).slice(0, 8);
+    V9.sectorFlows = { mode: "pool", ins, outs };
+  }
+
   async function renderSectorHeatmapAndBonds(el) {
-    // Build real multi-day sector heatmap from dayCache (all cached recent trading days!)
+    // Trigger 10-day backfill + sector flow + convertible bonds
+    const needBackfill = (LM.ST.sseBars || []).slice(-10).some(b => !LM.ST.dayCache.get(b.ymd)?.zt?.pool?.length);
+    if (needBackfill && !V9.heatmapBackfilling) {
+      backfill10DaysForHeatmap().then(() => {
+        if (V9.p03Sub === "heatmap") renderSectorHeatmapAndBonds(el);
+      });
+    }
+    if (!V9.sectorFlows?.ins?.length) await fetchSectorMainForceFlow();
+    if (!V9.convBonds.length) {
+      try {
+        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=20&po=1&np=1&fltt=2&invt=2&fid=f3&fs=b:MK0354&fields=f2,f3,f6,f8,f12,f14,f232,f234");
+        V9.convBonds = j?.data?.diff || [];
+      } catch {}
+    }
+
     const days = Array.from(LM.ST.dayCache.entries())
       .filter(([, v]) => v?.zt?.pool?.length)
       .sort((a, b) => a[0].localeCompare(b[0]))
@@ -805,26 +1065,19 @@
     });
     const topSecs = Object.entries(secTotals).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
 
-    // Fetch live Convertible Bonds (b:MK0354) for T+0 Stock-Bond Arbitrage!
-    if (!V9.convBonds.length) {
-      try {
-        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=20&po=1&np=1&fltt=2&invt=2&fid=f3&fs=b:MK0354&fields=f2,f3,f6,f8,f12,f14,f232,f234");
-        V9.convBonds = j?.data?.diff || [];
-      } catch {}
-    }
-
     const ztMap = new Map(LM.ST.unifiedStocks.filter(s => s.isZT).map(s => [s.code, s]));
     const linkedBonds = V9.convBonds.map(b => {
       const stockCode = (b.f232 || "").slice(-6);
       const hit = ztMap.get(stockCode);
       return { ...b, stockCode, hit };
     });
+    const sf = V9.sectorFlows || { mode: "pool", ins: [], outs: [] };
 
     el.innerHTML = `
       <div class="glass-card" style="padding:14px;">
         <div class="card-h">
-          <span>近 ${dayMaps.length} 个交易日主线板块轮动热力矩阵（一眼辨别持续主升 vs 一日游电风扇）</span>
-          <span class="badge b-blue">颜色越深 = 当日涨停家数越多</span>
+          <span>近 ${dayMaps.length} 个交易日主线板块轮动热力矩阵（持续深红=真主线 · 闪现即灭=电风扇）</span>
+          <span class="badge b-blue">${dayMaps.length >= 10 ? "完整 10 日矩阵" : "正在补齐 10 日..."}</span>
         </div>
         <div class="tbl-wrap">
           <table>
@@ -854,23 +1107,51 @@
         </div>
       </div>
 
+      <!-- SECTOR MAIN-FORCE NET INFLOW / OUTFLOW -->
+      <div class="rj-grid">
+        <div class="glass-card" style="padding:13px;">
+          <div class="card-h"><span>主力资金净流入 Top 8（${sf.mode==="live"?"实时大单 f62":"资金封单+成交主攻"}）</span><span class="badge b-err">资金进攻前兆</span></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
+            ${sf.ins.map((x, idx) => `
+              <div class="chip-tile">
+                <div class="cl">#${idx+1} ${x.f14}</div>
+                <div class="cv" style="color:var(--red);">${sf.mode==="live" ? `+${(x.f62/1e8).toFixed(1)}亿` : `封 ${x.seal.toFixed(1)}亿`}</div>
+                <div class="cs">${sf.mode==="live" ? `涨幅 +${(+x.f3||0).toFixed(2)}%` : `${x.zt}涨停 · 成交 ${x.amt.toFixed(0)}亿`}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="glass-card" style="padding:13px;">
+          <div class="card-h"><span>主力净流出 / 炸板分歧 Top 8</span><span class="badge b-ok">避坑兑现区</span></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
+            ${sf.outs.length ? sf.outs.map((x, idx) => `
+              <div class="chip-tile">
+                <div class="cl">#${idx+1} ${x.f14}</div>
+                <div class="cv" style="color:var(--green);">${sf.mode==="live" ? `${(x.f62/1e8).toFixed(1)}亿` : `炸板 ${x.zb}只`}</div>
+                <div class="cs">${sf.mode==="live" ? `涨幅 ${(+x.f3||0).toFixed(2)}%` : `涨停 ${x.zt} · 成交 ${x.amt.toFixed(0)}亿`}</div>
+              </div>
+            `).join("") : `<div style="grid-column:span 2;color:var(--ink-3);font-size:11.5px;padding:12px;">当前全市场分歧极小，无明显砸盘流出板块</div>`}
+          </div>
+        </div>
+      </div>
+
       <div class="glass-card" style="padding:14px;">
         <div class="card-h">
-          <span>可转债 T+0 弹性套利榜 × 正股涨停联动（主板一字买不到时的核心套利载体）</span>
+          <span>可转债 T+0 弹性套利榜 × 正股涨停联动</span>
           <span class="badge b-warn">T+0 · 无涨跌停限制</span>
         </div>
-        <div class="tbl-wrap" style="max-height:360px;">
+        <div class="tbl-wrap" style="max-height:340px;">
           <table>
             <thead><tr><th>可转债</th><th>现价</th><th>涨跌幅</th><th>成交额</th><th>换手率</th><th>对应正股联动</th></tr></thead>
             <tbody>
               ${linkedBonds.slice(0, 15).map(b => `
-                <tr ${b.hit ? `data-open-code="${b.hit.code}"` : ""}>
+                <tr ${b.hit ? `data-open-code="${b.hit.code}"` : (b.stockCode ? `data-custom-stock="${b.stockCode}|${b.f234||b.stockCode}"` : "")}>
                   <td><b>${b.f14}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${b.f12}</span></td>
                   <td style="font-family:var(--font-mono);font-weight:700;">${(+b.f2||0).toFixed(2)}</td>
                   <td style="font-family:var(--font-mono);font-weight:700;color:${(+b.f3||0)>=0?"var(--red)":"var(--green)"};">${(+b.f3||0)>=0?"+":""}${(+b.f3||0).toFixed(2)}%</td>
                   <td style="font-family:var(--font-mono);">${((+b.f6||0)/1e8).toFixed(2)}亿</td>
                   <td style="font-family:var(--font-mono);">${(+b.f8||0).toFixed(1)}%</td>
-                  <td>${b.hit ? `<span class="badge b-err">正股涨停：${b.hit.name} (${b.hit.spanTxt})</span>` : `<span style="color:var(--ink-3);">${b.f234 || b.stockCode || "--"}</span>`}</td>
+                  <td>${b.hit ? `<span class="badge b-err">正股涨停：${b.hit.name} (${b.hit.spanTxt})</span>` : `<span style="color:var(--blue);cursor:pointer;">${b.f234 || b.stockCode || "--"} ↗</span>`}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -881,7 +1162,6 @@
   }
 
   async function renderIntradayTimelineAndNews(el) {
-    // 1. Minute-by-minute limit-up fermentation timeline (09:25 -> 14:55)
     const zts = LM.ST.unifiedStocks.filter(s => s.isZT).sort((a, b) => a.fbt - b.fbt);
     const buckets = [
       { lbl: "09:25 竞价一字定锚", list: zts.filter(s => s.fbt <= 92600) },
@@ -891,11 +1171,9 @@
       { lbl: "13:00–15:00 午后情绪与尾盘偷袭（防被动带板）", list: zts.filter(s => s.fbt > 113000) }
     ];
 
-    // 2. Live Reseal / Weak-Seal / Deep-Water Rebound Radar
     const resealRadar = LM.ST.unifiedStocks.filter(s => s.blewBoard && s.pct >= 4.5).sort((a, b) => b.pct - a.pct).slice(0, 8);
     const weakSeal = LM.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2 && s.fund > 0 && s.fund < 0.35).sort((a, b) => a.fund - b.fund).slice(0, 6);
 
-    // 3. Fetch real 7x24 live Eastmoney telegraph news via JSONP
     if (!V9.newsList.length) {
       try {
         const j = await fetchJsonp("https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=14&req_trace=1", 6500);
@@ -947,25 +1225,28 @@
 
         <div class="glass-card" style="display:flex;flex-direction:column;gap:8px;">
           <div class="card-h" style="margin-bottom:0;">
-            <span>7×24 实时财经快讯电报流</span>
+            <span>7×24 实时财经快讯电报流（点击关联代码直接看盘）</span>
             <button class="zbtn" id="btnReloadNews" type="button">↻ 刷新快讯</button>
           </div>
           <div style="max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
-            ${V9.newsList.length ? V9.newsList.map(n => `
-              <div style="padding:8px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.5px;line-height:1.55;">
-                <div style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);margin-bottom:2px;">${(n.showTime || "").slice(5, 16)}</div>
+            ${V9.newsList.length ? V9.newsList.map(n => {
+              const stkTags = (n.stockList || []).filter(x => /^[01]\.(00|30|60|68)/.test(x)).slice(0, 4).map(sec => {
+                const c6 = sec.split(".")[1];
+                return `<button type="button" class="tsort" data-custom-stock="${c6}|${c6}" style="font-size:9.8px;padding:1.5px 6px;">${c6} ↗</button>`;
+              }).join("");
+              return `<div style="padding:8px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.5px;line-height:1.55;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
+                  <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${(n.showTime || "").slice(5, 16)}</span>
+                  ${stkTags ? `<span style="display:flex;gap:4px;">${stkTags}</span>` : ""}
+                </div>
                 <div style="color:var(--ink-1);">${n.summary || n.title || ""}</div>
-              </div>
-            `).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">正在直连东方财富 7×24 电报流...</div>`}
+              </div>`;
+            }).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">正在直连东方财富 7×24 电报流...</div>`}
           </div>
         </div>
       </div>
     `;
-
-    document.getElementById("btnReloadNews")?.addEventListener("click", () => {
-      V9.newsList = [];
-      renderIntradayTimelineAndNews(el);
-    });
+    document.getElementById("btnReloadNews")?.addEventListener("click", () => { V9.newsList = []; renderIntradayTimelineAndNews(el); });
   }
 
   function renderBrokenAndNukePool(el) {
@@ -973,31 +1254,21 @@
     const sseIdx = LM.ST.sseBars.findIndex(b => b.ymd === LM.ST.selectedYmd);
     const prevEntry = sseIdx > 0 ? LM.ST.dayCache.get(LM.ST.sseBars[sseIdx - 1].ymd) : null;
     const todayZtCodes = new Set((cur?.zt?.pool || []).map(x => x.c));
-    const uMap = new Map(LM.ST.unifiedStocks.map(x => [x.code, x]));
-
-    // 1. Yesterday's 2B+ Dragons that broke board today (昨日断板高标 / 龙回头候选)
     const prevDragons = (prevEntry?.zt?.pool || []).filter(x => (x.lbc || 1) >= 2 && !todayZtCodes.has(x.c));
     const isRetreat = (cur?.dt?.total || 0) >= 20 || (cur?.blowRate || 0) >= 45;
-
-    // 2. Real Limit-Down Pool (跌停核按钮解剖)
     const dtPool = cur?.dt?.pool || [];
-    // 3. Big-Loss / Blown-Board Pool (今日大面池)
     const bigLoss = LM.ST.unifiedStocks.filter(s => s.blewBoard || s.pct <= -5).sort((a, b) => a.pct - b.pct).slice(0, 14);
 
     el.innerHTML = `
       <div class="anom-kpis">
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-red"></span>今日跌停核按钮</div><div class="ak-v" style="color:var(--green);">${dtPool.length} 只</div><div class="ak-s">${dtPool.length<=3?"核按钮清零，环境安全":"警惕老高标核按钮传染"}</div></div>
-        <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-gold"></span>昨日高标今日断板</div><div class="ak-v" style="color:var(--gold);">${prevDragons.length} 只</div><div class="ak-s">重点追踪首阴/龙回头信号</div></div>
+        <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-gold"></span>昨日高标今日断板</div><div class="ak-v" style="color:var(--gold);">${prevDragons.length} 只</div><div class="ak-s">追踪首阴 / 龙回头信号</div></div>
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-red"></span>当日炸板/大面样本</div><div class="ak-v" style="color:var(--red);">${cur?.zb?.total || 0} 只</div><div class="ak-s">炸板率 ${cur?.blowRate || 0}%</div></div>
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-blue"></span>龙回头四禁状态</div><div class="ak-v" style="color:${isRetreat?"var(--red)":"var(--green)"};font-size:15px;">${isRetreat?"退潮期禁用龙回头":"可筛主线合规候选"}</div><div class="ak-s">纯情绪/二次分歧/A杀一律禁用</div></div>
       </div>
-
       <div class="rj-grid">
         <div class="glass-card" style="padding:14px;">
-          <div class="card-h">
-            <span>昨日断板高标 × 合规龙回头四禁审计（第 22 课）</span>
-            <span class="badge b-blue">${prevDragons.length} 只断板</span>
-          </div>
+          <div class="card-h"><span>昨日断板高标 × 合规龙回头四禁审计（第 22 课）</span><span class="badge b-blue">${prevDragons.length} 只断板</span></div>
           <div class="tbl-wrap" style="max-height:380px;">
             <table>
               <thead><tr><th>前高标</th><th>昨日高度</th><th>板块</th><th>龙回头四禁审计</th></tr></thead>
@@ -1005,29 +1276,25 @@
                 ${prevDragons.length ? prevDragons.map(x => {
                   const ban = isRetreat ? "禁用（退潮右半区）" : (x.lbc >= 5 ? "谨慎（纯情绪高标防A杀）" : "观察回踩 MA5/MA10 承接");
                   const cls = isRetreat || x.lbc >= 5 ? "b-err" : "b-ok";
-                  return `<tr data-open-code="${x.c}">
+                  return `<tr data-custom-stock="${x.c}|${x.n}">
                     <td><b>${x.n}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${x.c}</span></td>
                     <td><span class="badge b-dark">昨 ${x.lbc}B</span></td>
                     <td>${x.hybk || "--"}</td>
                     <td><span class="badge ${cls}">${ban}</span></td>
                   </tr>`;
-                }).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:18px;">昨日高标今日晋级顺畅或暂无前日缓存数据</td></tr>`}
+                }).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:18px;">昨日高标晋级顺畅或暂无前日缓存数据</td></tr>`}
               </tbody>
             </table>
           </div>
         </div>
-
         <div class="glass-card" style="padding:14px;">
-          <div class="card-h">
-            <span>跌停池核按钮明细 &amp; 当日大面亏钱效应榜</span>
-            <span class="badge ${dtPool.length>=10?"b-err":"b-ok"}">跌停 ${dtPool.length} 只</span>
-          </div>
+          <div class="card-h"><span>跌停池核按钮明细 &amp; 当日大面亏钱效应榜</span><span class="badge ${dtPool.length>=10?"b-err":"b-ok"}">跌停 ${dtPool.length} 只</span></div>
           <div class="tbl-wrap" style="max-height:380px;">
             <table>
               <thead><tr><th>标的</th><th>板块</th><th>状态 / 连跌</th><th>成交额</th><th>风险提示</th></tr></thead>
               <tbody>
                 ${dtPool.length ? dtPool.slice(0, 15).map(d => `
-                  <tr data-open-code="${d.c}">
+                  <tr data-custom-stock="${d.c}|${d.n}">
                     <td><b>${d.n}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${d.c}</span></td>
                     <td>${d.hybk || "--"}</td>
                     <td><span class="badge b-err">跌停 ${d.days || 1}天</span></td>
@@ -1052,7 +1319,7 @@
   }
 
   // =========================================================================
-  // 8. TAB 05 UPGRADE: TREND A–C LARGE-CAP MAIN-LINE LEADERS RADAR
+  // 8. TAB 05: TREND A–C LARGE-CAP RADAR (NOW CLICKABLE TO OPEN DRAWER!)
   // =========================================================================
   function renderP05SubContent() {
     const nav = document.getElementById("p05SubNav");
@@ -1067,14 +1334,25 @@
 
   async function renderTrendACRadar(el) {
     if (!V9.trendCaps.length) {
-      el.innerHTML = `<div class="glass-card" style="text-align:center;padding:24px;color:var(--ink-3);">正在直连东方财富拉取全市场大容量趋势中军（成交额排名前列）...</div>`;
+      el.innerHTML = `<div class="glass-card" style="text-align:center;padding:24px;color:var(--ink-3);">正在直连东方财富拉取全市场大容量趋势中军...</div>`;
       try {
-        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=40&po=1&np=1&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f2,f3,f5,f6,f8,f12,f14,f15,f16,f17,f18,f20,f21,f100");
+        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=40&po=1&np=1&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f2,f3,f5,f6,f8,f12,f14,f15,f16,f17,f18,f20,f21,f100", 5000);
         V9.trendCaps = (j?.data?.diff || []).filter(x => (+x.f6 || 0) >= 20e8);
       } catch {}
+      // 24x7 Real Fallback: when pre-market/weekend resets live clist f6, derive top capacity cores from active day's real pool
+      if (V9.trendCaps.length < 5 && LM.ST.unifiedStocks?.length) {
+        V9.trendCaps = [...LM.ST.unifiedStocks]
+          .filter(s => s.amt >= 5)
+          .sort((a, b) => b.amt - a.amt)
+          .slice(0, 32)
+          .map(s => ({
+            f12: s.code, f14: s.name, f100: s.sector,
+            f2: s.price, f3: s.pct, f6: s.amt * 1e8,
+            f21: s.turn > 0 ? (s.amt / (s.turn / 100)) * 1e8 : s.amt * 8e8
+          }));
+      }
     }
 
-    // Group by sector to spot industrial cluster dominance (趋势 A 点集群霸屏!)
     const secCluster = {};
     V9.trendCaps.forEach(x => {
       const k = x.f100 || "其他";
@@ -1083,18 +1361,14 @@
     });
     const topClusters = Object.entries(secCluster)
       .map(([k, v]) => ({ name: k, cnt: v.cnt, amt: v.amt.toFixed(0), avgPct: (v.avgPct / v.cnt).toFixed(2) }))
-      .sort((a, b) => b.cnt - a.cnt || b.amt - a.amt)
-      .slice(0, 6);
+      .sort((a, b) => b.cnt - a.cnt || b.amt - a.amt).slice(0, 6);
 
     el.innerHTML = `
       <div class="glass-card">
-        <div class="card-h">
-          <span>趋势 A–C 系统 · 产业容量集群霸屏检测（成交额 Top40 资金主战场）</span>
-          <span class="badge b-blue">补齐双系统：情绪退潮切趋势中军</span>
-        </div>
+        <div class="card-h"><span>趋势 A–C 系统 · 产业容量集群霸屏检测</span><span class="badge b-blue">点击任意个股直接打开 K 线与龙虎榜抽屉</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${topClusters.map(c => `
-            <div class="chip-tile" style="min-width:155px;flex:1;">
+            <div class="chip-tile" style="min-width:150px;flex:1;">
               <div class="cl">${c.name} · ${c.cnt}只容量核心</div>
               <div class="cv" style="color:${+c.avgPct>=0?"var(--red)":"var(--green)"};">${+c.avgPct>=0?"+":""}${c.avgPct}%</div>
               <div class="cs">集群成交 ${c.amt} 亿</div>
@@ -1104,10 +1378,7 @@
       </div>
 
       <div class="glass-card" style="padding:14px;">
-        <div class="card-h">
-          <span>大容量趋势中军监控池（成交额 ≥ 20 亿 · 按趋势 A–C 节点定性）</span>
-          <span class="badge b-dark">共 ${V9.trendCaps.length} 只核心容量标</span>
-        </div>
+        <div class="card-h"><span>大容量趋势中军监控池（成交额 ≥ 20 亿 · 点击行看盘）</span><span class="badge b-dark">共 ${V9.trendCaps.length} 只</span></div>
         <div class="tbl-wrap" style="max-height:560px;">
           <table>
             <thead><tr><th>趋势中军</th><th>所属产业</th><th>现价 / 涨幅</th><th>成交额</th><th>流通市值</th><th>趋势 A–C 节点定性</th><th>盯盘</th></tr></thead>
@@ -1118,7 +1389,7 @@
                   : pct >= 3.5 ? ["A点突破 / 回流0 右侧加仓", "b-ok"]
                   : pct >= -1.5 ? ["强分歧0(盯回踩MA5低吸)", "b-blue"]
                   : ["弱调-1 / 防C点破10日20日线", "b-err"];
-                return `<tr>
+                return `<tr data-custom-stock="${x.f12}|${x.f14}|${x.f100||""}">
                   <td><b>${x.f14}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${x.f12}</span></td>
                   <td>${x.f100 || "--"}</td>
                   <td style="font-family:var(--font-mono);font-weight:700;color:${pct>=0?"var(--red)":"var(--green)"};">${(+x.f2||0).toFixed(2)} (${pct>=0?"+":""}${pct.toFixed(2)}%)</td>
@@ -1136,12 +1407,10 @@
   }
 
   // =========================================================================
-  // 9. TAB 06 UPGRADE: LIVE HOLDINGS GUARD + 365-DAY DISCIPLINE HEATMAP
+  // 9. TAB 06: HOLDINGS GUARD + 26W HEATMAP + PC<->PHONE SYNC BACKUP CODE
   // =========================================================================
   const HOLD_KEY = "longmai_holdings_v9";
-  function getHoldings() {
-    try { return JSON.parse(localStorage.getItem(HOLD_KEY) || "[]"); } catch { return []; }
-  }
+  function getHoldings() { try { return JSON.parse(localStorage.getItem(HOLD_KEY) || "[]"); } catch { return []; } }
   function saveHoldings(arr) { localStorage.setItem(HOLD_KEY, JSON.stringify(arr)); }
 
   function renderHoldingsGuard() {
@@ -1152,8 +1421,8 @@
 
     el.innerHTML = `
       <div class="card-h" style="margin-bottom:8px;">
-        <span>个人持仓卖点守护（破均价线 / 破 MA5 / 赚20%兑现一半 / 异动预警）</span>
-        <span class="badge b-dark">当前持仓 ${list.length} 只（纯本地隐私存储）</span>
+        <span>个人持仓卖点守护（+20%兑现一半 / 破VWAP / 破MA5 / 异动）</span>
+        <span class="badge b-dark">持仓 ${list.length} 只</span>
       </div>
       <div class="j-form" style="margin-bottom:10px;">
         <div class="fg"><label>股票代码（6位）</label><input class="fi" id="hCode" type="text" placeholder="如 603030" /></div>
@@ -1165,7 +1434,7 @@
           </div>
         </div>
       </div>
-      <div class="tbl-wrap" style="max-height:220px;">
+      <div class="tbl-wrap" style="max-height:210px;">
         <table>
           <thead><tr><th>持仓标的</th><th>成本 / 现价</th><th>浮盈亏</th><th>卖点纪律守护状态</th><th></th></tr></thead>
           <tbody>
@@ -1177,20 +1446,28 @@
               const pnlYuan = Math.round((curPx - h.cost) * h.shares);
               const anom = LM.ST.anomList?.find(x => x.s.code === h.code);
               let guard = `<span class="badge b-ok">趋势安全持有</span>`;
-              if (pnlPct >= 20) guard = `<span class="badge b-warn">浮盈≥20%：按体系至少兑现一半锁利！</span>`;
-              else if (pnlPct <= -5) guard = `<span class="badge b-err">触发 -5% 止损警报：破均价线无条件砍！</span>`;
+              if (pnlPct >= 20) guard = `<span class="badge b-warn">浮盈≥20%：按体系至少兑现一半！</span>`;
+              else if (pnlPct <= -5) guard = `<span class="badge b-err">触发 -5% 止损警报：破均价线砍！</span>`;
               else if (anom?.level === "danger") guard = `<span class="badge b-err">触及10日异动红线：滞涨即兑现！</span>`;
               else if (s && !s.aboveVwap) guard = `<span class="badge b-err">跌破分时均价线 VWAP：反抽不过止损！</span>`;
-              return `<tr>
+              return `<tr data-custom-stock="${h.code}|${s?s.name:h.code}">
                 <td><b>${s ? s.name : h.code}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${h.code}</span></td>
                 <td style="font-family:var(--font-mono);">${h.cost.toFixed(2)} / <b>${curPx.toFixed(2)}</b></td>
                 <td style="font-family:var(--font-mono);font-weight:700;color:${pnlPct>=0?"var(--red)":"var(--green)"};">${pnlPct>=0?"+":""}${pnlPct.toFixed(1)}% (${pnlYuan>=0?"+":""}${pnlYuan}元)</td>
                 <td>${guard}</td>
                 <td><button type="button" data-del-h="${i}" style="border:none;background:none;color:var(--ink-3);cursor:pointer;">✕</button></td>
               </tr>`;
-            }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:16px;">添加持仓后，盘中自动盯守 +20% 兑现线、分时均价线 VWAP 与 MA5 五日生命线</td></tr>`}
+            }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:16px;">添加持仓后，盘中自动盯守 +20% 兑现线、VWAP 与 MA5 五日生命线</td></tr>`}
           </tbody>
         </table>
+      </div>
+      <!-- PC <-> Phone Cross-Device Sync Bar -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:11px;color:var(--ink-2);font-weight:600;">电脑 ↔ 手机数据同步（自选 + 持仓 + 30样本台账）</span>
+        <div style="display:flex;gap:6px;">
+          <button class="zbtn" id="btnCopySyncCode" type="button">复制同步备份码</button>
+          <button class="zbtn" id="btnImportSyncCode" type="button">导入同步码</button>
+        </div>
       </div>
     `;
 
@@ -1204,9 +1481,36 @@
       saveHoldings(arr);
       renderHoldingsGuard();
     });
-    el.querySelectorAll("[data-del-h]").forEach(b => b.addEventListener("click", () => {
+    el.querySelectorAll("[data-del-h]").forEach(b => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
       const arr = getHoldings(); arr.splice(+b.dataset.delH, 1); saveHoldings(arr); renderHoldingsGuard();
     }));
+    document.getElementById("btnCopySyncCode")?.addEventListener("click", async () => {
+      const payload = {
+        v: 10,
+        w: JSON.parse(localStorage.getItem("longmai_watchlist_v8") || "[]"),
+        h: getHoldings(),
+        j: LM.getJournal()
+      };
+      const code = "LM10:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      try { await navigator.clipboard.writeText(code); showToast("已复制跨端同步码！发微信到手机点「导入同步码」即可 100% 同步"); }
+      catch { prompt("请全选复制下方跨端同步码：", code); }
+    });
+    document.getElementById("btnImportSyncCode")?.addEventListener("click", () => {
+      const raw = prompt("请粘贴从电脑/手机复制的 LM10:... 同步备份码：");
+      if (!raw || !raw.trim().startsWith("LM10:")) return;
+      try {
+        const obj = JSON.parse(decodeURIComponent(escape(atob(raw.trim().slice(5)))));
+        if (Array.isArray(obj.w)) localStorage.setItem("longmai_watchlist_v8", JSON.stringify(obj.w));
+        if (Array.isArray(obj.h)) saveHoldings(obj.h);
+        if (Array.isArray(obj.j)) localStorage.setItem("longmai_journal_v8", JSON.stringify(obj.j));
+        renderHoldingsGuard();
+        renderDisciplineHeatmap();
+        if (LM.renderSidebarWatchlist) LM.renderSidebarWatchlist();
+        if (LM.renderJournal) LM.renderJournal();
+        showToast("跨端同步恢复成功！自选、持仓与台账已更新");
+      } catch { showToast("同步码格式无效，请确认复制完整"); }
+    });
   }
 
   function renderDisciplineHeatmap() {
@@ -1214,13 +1518,8 @@
     if (!el) return;
     const list = LM.getJournal();
     const byDate = {};
-    list.forEach(x => {
-      if (!byDate[x.date]) byDate[x.date] = { pnl: 0, badDisc: 0 };
-      byDate[x.date].pnl += x.pnl;
-      if (x.disc !== "严守纪律") byDate[x.date].badDisc++;
-    });
+    list.forEach(x => { if (!byDate[x.date]) byDate[x.date] = { pnl: 0 }; byDate[x.date].pnl += x.pnl; });
 
-    // Build 26-week (182-day) sleek GitHub-style calendar + cumulative PnL SVG
     const cells = [];
     const today = new Date();
     for (let d = 181; d >= 0; d--) {
@@ -1231,7 +1530,6 @@
       cells.push(`<span class="hm-cell" style="background:${bg};" title="${key}${rec ? `：${rec.pnl>=0?"+":""}${rec.pnl.toFixed(1)}%` : "：无交易"}"></span>`);
     }
 
-    // Equity curve SVG
     const rev = [...list].reverse();
     let eq = 100;
     const pts = [100, ...rev.map(x => { eq = +(eq * (1 + x.pnl / 100)).toFixed(2); return eq; })];
@@ -1277,7 +1575,7 @@
   }
 
   // =========================================================================
-  // 10. ONE-CLICK DAILY REVIEW MARKDOWN REPORT EXPORTER (FOR 木子/AI保存/)
+  // 10. ONE-CLICK DAILY REVIEW MD EXPORTER + 1080P PNG REVIEW POSTER GENERATOR
   // =========================================================================
   function exportDailyReviewMarkdown() {
     const cur = LM.ST.dayCache.get(LM.ST.selectedYmd);
@@ -1291,7 +1589,7 @@
 
     const md = [
       `# A股短线复盘日报 · ${sseB?.full || LM.ST.selectedYmd}`,
-      `> **自动归档位置**：Google Drive \`木子 / AI保存/\` ｜ **生成终端**：龙脉 LongMai v9.0`,
+      `> **自动归档位置**：Google Drive \`木子 / AI保存/\` ｜ **生成终端**：龙脉 LongMai v10.0`,
       ``,
       `## 一、定“道”仪表盘`,
       `- **周期象限**：${qVal} ｜ **建议总仓上限**：${posT}`,
@@ -1299,17 +1597,17 @@
       `- **涨跌停与炸板**：真实涨停 **${cur.zt.total}** 家 / 跌停 **${cur.dt.total}** 家 / 炸板率 **${cur.blowRate}%** / 最高高度 **${cur.maxB}连板 (${cur.topName})**`,
       b ? `- **唯一主系统路由**：${b.route}（全市场 ${b.up}涨/${b.down}跌，白黄差 ${b.wyGap>=0?"+":""}${b.wyGap}%，昨涨停 ${b.bk815Pct}%，昨连板 ${b.bk816Pct}%）` : "",
       ``,
-      `## 二、全梯队 2B+ 核心股与明日预期`,
-      `| 标的 | 代码 | 高度 | 板块 | 首封 | 封单(亿) | 成交(亿) | 换手% | 红线分 |`,
-      `| :--- | :--- | :---: | :--- | :---: | ---: | ---: | ---: | :---: |`,
-      ...top2p.map(s => `| **${s.name}** | ${s.code} | ${s.spanTxt} | ${s.sector} | ${s.fbtStr} | ${s.fund} | ${s.amt} | ${s.turn}% | ${s.redScore} |`),
+      `## 二、全梯队 2B+ 核心股与涨停逻辑`,
+      `| 标的 | 代码 | 高度 | 板块 | 首封 | 封单(亿) | 换手% | 涨停核心逻辑 |`,
+      `| :--- | :--- | :---: | :--- | :---: | ---: | ---: | :--- |`,
+      ...top2p.map(s => `| **${s.name}** | ${s.code} | ${s.spanTxt} | ${s.sector} | ${s.fbtStr} | ${s.fund} | ${s.turn}% | ${V9.reasonMap.get(s.code)?.reason || "-"} |`),
       ``,
       `## 三、监管异动警戒清单（10日100% / 30日200% & MA5 五日线）`,
       ...(anomHigh.length
         ? anomHigh.map(x => `- **${x.s.name} (${x.s.code})**：10日偏离 ${x.w10.dev}%（剩余约 **${x.w10.remBoards} 板**，明日触发价 ${x.w10.trigPrice}元）｜ MA5 生命线 ${x.ma5 ? x.ma5.toFixed(2) + "元" : "--"}`)
         : [`- 当前 2B+ 梯队均处于监管安全绿灯区。`]),
       ``,
-      `*(免责声明：本复盘日报由龙脉 LongMai v9.0 自动导出，仅用于短线方法论复盘与纪律训练，不构成投资建议。)*`
+      `*(免责声明：本复盘日报由龙脉 LongMai v10.0 自动导出，仅用于短线方法论复盘与纪律训练，不构成投资建议。)*`
     ].filter(Boolean).join("\n");
 
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
@@ -1317,26 +1615,97 @@
     a.href = URL.createObjectURL(blob);
     a.download = `复盘_${sseB?.full || LM.ST.selectedYmd}_情绪周期与明日IF-THEN预案.md`;
     a.click();
-    showToast(`已导出 ${sseB?.full || ""} 完整复盘日报 (.md)，可直接存入木子/AI保存/`);
+    showToast(`已导出 ${sseB?.full || ""} 完整复盘日报 (.md)`);
+  }
+
+  function exportReviewPosterPng() {
+    const cur = LM.ST.dayCache.get(LM.ST.selectedYmd);
+    if (!cur) return;
+    const sseB = LM.ST.sseBars.find(b => b.ymd === LM.ST.selectedYmd) || LM.ST.sseBars[LM.ST.sseBars.length - 1];
+    const isDark = document.documentElement.classList.contains("dark");
+    const cv = document.createElement("canvas");
+    cv.width = 1080; cv.height = 1350;
+    const ctx = cv.getContext("2d");
+
+    // Background & Card Framing (Shadcn Fintech Editorial Poster)
+    ctx.fillStyle = isDark ? "#09090B" : "#FAFAFA";
+    ctx.fillRect(0, 0, 1080, 1350);
+    ctx.fillStyle = isDark ? "#16161A" : "#FFFFFF";
+    ctx.strokeStyle = isDark ? "rgba(255,255,255,0.12)" : "#E4E4E7";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(48, 48, 984, 1254, 24); ctx.fill(); ctx.stroke();
+
+    const fg = isDark ? "#FAFAFA" : "#09090B";
+    const sub = isDark ? "#A1A1AA" : "#52525B";
+    const red = isDark ? "#F87171" : "#DC2626";
+    const grn = isDark ? "#34D399" : "#059669";
+
+    ctx.fillStyle = red; ctx.font = "700 22px Inter, sans-serif";
+    ctx.fillText("LONGMAI · 龙脉 v10.0 · 每日情绪周期复盘摘要", 96, 118);
+    ctx.fillStyle = fg; ctx.font = "800 44px Inter, 'PingFang SC', sans-serif";
+    ctx.fillText(`${sseB?.full || LM.ST.selectedYmd} 情绪复盘卡`, 96, 178);
+    ctx.fillStyle = sub; ctx.font = "500 22px Inter, 'PingFang SC', sans-serif";
+    ctx.fillText(`周期定位：${document.getElementById("quadVal")?.textContent || "--"}  ｜  建议仓位：${document.getElementById("posTxt")?.textContent || "--"}`, 96, 224);
+
+    // 4 Big Stat Tiles
+    const stats = [
+      ["上证指数", `${sseB?.c?.toFixed(2)}`, `${sseB?.pct>=0?"+":""}${sseB?.pct?.toFixed(2)}%`, sseB?.pct>=0?red:grn],
+      ["S型情绪温度", `${cur.emoScore}°`, document.getElementById("p1ScoreBadge")?.textContent || "", red],
+      ["涨停 / 跌停", `${cur.zt.total} / ${cur.dt.total}`, `炸板率 ${cur.blowRate}%`, red],
+      ["空间最高板", `${cur.maxB} 连板`, cur.topName, red]
+    ];
+    stats.forEach(([l, v, s, c], idx) => {
+      const x = 96 + (idx % 2) * 456, y = 266 + Math.floor(idx / 2) * 150;
+      ctx.fillStyle = isDark ? "#1E1E24" : "#F8F8FA";
+      ctx.beginPath(); ctx.roundRect(x, y, 432, 130, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = sub; ctx.font = "600 20px Inter, sans-serif"; ctx.fillText(l, x + 26, y + 38);
+      ctx.fillStyle = c; ctx.font = "800 38px 'JetBrains Mono', monospace"; ctx.fillText(v, x + 26, y + 86);
+      ctx.fillStyle = sub; ctx.font = "500 18px Inter, sans-serif"; ctx.fillText(s, x + 26, y + 114);
+    });
+
+    // Top 8 2B+ Dragons Table
+    ctx.fillStyle = fg; ctx.font = "700 28px Inter, 'PingFang SC', sans-serif";
+    ctx.fillText("核心连板天梯前排（2B+）", 96, 622);
+    const tops = LM.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2).sort((a, b) => b.lbc - a.lbc || b.fund - a.fund).slice(0, 8);
+    tops.forEach((s, i) => {
+      const y = 668 + i * 62;
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.04)" : "#F4F4F5";
+      ctx.beginPath(); ctx.roundRect(96, y - 34, 888, 50, 10); ctx.fill();
+      ctx.fillStyle = fg; ctx.font = "700 22px Inter, 'PingFang SC', sans-serif";
+      ctx.fillText(`${s.name} (${s.code})`, 118, y);
+      ctx.fillStyle = red; ctx.font = "700 21px 'JetBrains Mono', monospace";
+      ctx.fillText(s.spanTxt, 405, y);
+      ctx.fillStyle = sub; ctx.font = "500 20px Inter, 'PingFang SC', sans-serif";
+      ctx.fillText(`${s.sector} · 首封${s.fbtStr} · 封${s.fund}亿 · 换${s.turn}%`, 515, y);
+    });
+
+    // Footer
+    ctx.fillStyle = sub; ctx.font = "500 18px Inter, 'PingFang SC', sans-serif";
+    ctx.fillText("「真龙无惧压力位，只畏惧监管异动 · 龙头唯一支撑看 MA5 五日线」 · https://longmai-pro.github.io/", 96, 1246);
+    ctx.font = "400 16px Inter, 'PingFang SC', sans-serif";
+    ctx.fillText("仅供短线情绪周期体系学习与历史复盘记录，不构成投资建议", 96, 1278);
+
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = `龙脉复盘卡_${sseB?.full || LM.ST.selectedYmd}.png`;
+    a.click();
+    showToast(`已生成 1080P 高清复盘卡片图 (.png)`);
   }
 
   // =========================================================================
-  // 11. 3-DAY REGULAR ANOMALY ENHANCEMENT (20% MAIN / 30% CYB/STAR)
+  // 11. 3-DAY REGULAR ANOMALY + SHORTCUTS + CUSTOM STOCK CLICK + SOP DRAWER
   // =========================================================================
   function inject3DayAnomalyBadges() {
-    const cards = document.querySelectorAll("#anomGrid .anom-card");
-    cards.forEach(card => {
+    document.querySelectorAll("#anomGrid .anom-card").forEach(card => {
       if (card.querySelector(".anom-3d-tag")) return;
       const code = card.dataset.openCode;
       const item = (LM.ST.anomList || []).find(x => x.s.code === code);
       const ks = item ? LM.ST.detailCache.get(item.s.secid)?.klines : null;
       if (!ks || ks.length < 4) return;
-      const n = ks.length;
-      const cNow = ks[n - 1].c, c3 = ks[Math.max(0, n - 4)].c;
+      const n = ks.length, cNow = ks[n - 1].c, c3 = ks[Math.max(0, n - 4)].c;
       const pct3 = ((cNow - c3) / c3) * 100;
       const lim3 = item.s.is20 ? 30 : 20;
-      const rem3 = Math.max(0, lim3 - pct3);
-      const hit3 = pct3 >= lim3;
+      const rem3 = Math.max(0, lim3 - pct3), hit3 = pct3 >= lim3;
       const strip = card.querySelector(".ma5-strip");
       if (strip) {
         const tag = document.createElement("div");
@@ -1348,11 +1717,7 @@
     });
   }
 
-  // =========================================================================
-  // 12. KEYBOARD SHORTCUTS (1–6, [/], D, S) + MOBILE PINCH-ZOOM + BOOT HOOKS
-  // =========================================================================
   function bindProShortcutsAndEvents() {
-    // Sub-tab clicks for P02, P03, P05
     document.addEventListener("click", (e) => {
       const p2 = e.target.closest("[data-p02-sub]");
       if (p2) { V9.p02Sub = p2.dataset.p02Sub; renderP02SubContent(); return; }
@@ -1362,12 +1727,47 @@
       if (p5) { V9.p05Sub = p5.dataset.p05Sub; renderP05SubContent(); return; }
       const pk = e.target.closest("[data-add-pk]");
       if (pk) { e.stopPropagation(); e.preventDefault(); togglePkCode(pk.dataset.addPk); return; }
+      const custom = e.target.closest("[data-custom-stock]");
+      if (custom && !e.target.closest("[data-star-code]") && !e.target.closest("[data-del-h]")) {
+        const [code, name, sec] = custom.dataset.customStock.split("|");
+        if (code && LM.inspectCustomSearchStock) {
+          LM.inspectCustomSearchStock({ Code: code, Name: name || code, SecurityTypeName: sec || "A股全市场" });
+        }
+        return;
+      }
     });
 
-    // Export Daily Review MD button
-    document.getElementById("btnExportReview")?.addEventListener("click", exportDailyReviewMarkdown);
+    // Hero Toolbar: Fullscreen Toggle, Sidebar Collapse Shortcut, Date Undo
+    document.getElementById("btnHeroFullscreen")?.addEventListener("click", () => {
+      if (document.getElementById("heroFsModal")?.classList.contains("open")) closeHeroFullscreen();
+      else openHeroFullscreen();
+    });
+    document.getElementById("btnCloseHeroFs")?.addEventListener("click", closeHeroFullscreen);
+    document.getElementById("btnHeroSidebar")?.addEventListener("click", () => {
+      document.getElementById("btnSidebarToggle")?.click();
+    });
+    document.getElementById("btnUndoDate")?.addEventListener("click", () => {
+      const prev = V9.dateHistory.pop();
+      updateUndoBtn();
+      if (prev) LM.bootOrRefresh(prev);
+    });
 
-    // Sentinel Toggle Button
+    // SOP v3.0 Quick Cheat-Sheet Drawer
+    const sopDrawer = document.getElementById("sopDrawer"), sopBg = document.getElementById("sopBackdrop");
+    const toggleSop = (force) => {
+      const open = typeof force === "boolean" ? force : !sopDrawer?.classList.contains("open");
+      sopDrawer?.classList.toggle("open", open);
+      sopBg?.classList.toggle("open", open);
+    };
+    document.getElementById("btnOpenSop")?.addEventListener("click", () => toggleSop(true));
+    document.getElementById("btnCloseSop")?.addEventListener("click", () => toggleSop(false));
+    sopBg?.addEventListener("click", () => toggleSop(false));
+
+    // Export Daily Review MD & 1080P PNG Poster
+    document.getElementById("btnExportReview")?.addEventListener("click", exportDailyReviewMarkdown);
+    document.getElementById("btnExportPng")?.addEventListener("click", exportReviewPosterPng);
+
+    // Sentinel Toggle
     const btnSent = document.getElementById("btnSentinel");
     if (btnSent) {
       btnSent.addEventListener("click", async () => {
@@ -1386,8 +1786,12 @@
       });
     }
 
-    // Pro Trader Keyboard Shortcuts
+    // Pro Trader Keyboard Shortcuts (1-6, [/], D, S, ?, F, ESC)
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (document.getElementById("heroFsModal")?.classList.contains("open")) { closeHeroFullscreen(); return; }
+        if (sopDrawer?.classList.contains("open")) { toggleSop(false); return; }
+      }
       const tag = (document.activeElement?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1395,21 +1799,20 @@
       if (e.key.toLowerCase() === "d") { document.getElementById("btnTheme")?.click(); return; }
       if (e.key === "[") { document.getElementById("btnPrevStock")?.click(); return; }
       if (e.key === "]") { document.getElementById("btnNextStock")?.click(); return; }
+      if (e.key === "?") { toggleSop(); return; }
       if (e.key.toLowerCase() === "s" && LM.ST.currentStockObj?.code) {
         LM.toggleWatchlist(LM.ST.currentStockObj.code);
         showToast(`已切换自选收藏：${LM.ST.currentStockObj.name}`);
       }
     });
 
-    // Mobile Two-Finger Pinch-to-Zoom on Hero & Stock K-line charts
+    // Mobile Two-Finger Pinch-to-Zoom on K-line charts
     ["heroSCurveSvg", "dKlineSvg", "wbKlineSvg"].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       let startDist = 0;
       el.addEventListener("touchstart", (e) => {
-        if (e.touches.length === 2) {
-          startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        }
+        if (e.touches.length === 2) startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       }, { passive: true });
       el.addEventListener("touchmove", (e) => {
         if (e.touches.length === 2 && startDist > 0 && el._meta) {
@@ -1425,16 +1828,23 @@
       }, { passive: true });
     });
 
-    // Observe Anomaly Grid to auto-inject 3-day regular anomaly strip & Star button
     const ag = document.getElementById("anomGrid");
-    if (ag) {
-      new MutationObserver(() => inject3DayAnomalyBadges()).observe(ag, { childList: true });
-    }
+    if (ag) new MutationObserver(() => inject3DayAnomalyBadges()).observe(ag, { childList: true });
+    let _injTimer = null;
+    const schedInject = () => {
+      if (_injTimer) clearTimeout(_injTimer);
+      _injTimer = setTimeout(injectReasonBadgesIntoCards, 60);
+    };
+    ["tomorrowPlanGrid", "ladderTower", "sTbody"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) new MutationObserver(schedInject).observe(el, { childList: true, subtree: true });
+    });
   }
 
-  // Public lifecycle hook called from index.html whenever data refreshes or drawer opens
   V9.onDataRendered = function () {
     fetchBreadthAndRegime();
+    fetchYellowWhiteIntraday();
+    fetchLimitUpReasons();
     fetchRealOpenSnapshots();
     renderSimilarDaysAndTrainer();
     renderP02SubContent();
@@ -1443,17 +1853,13 @@
     renderHoldingsGuard();
     renderDisciplineHeatmap();
     renderMobileRegimeStrip();
+    updateUndoBtn();
+    setTimeout(injectReasonBadgesIntoCards, 150);
   };
 
-  V9.onDrawerLoaded = function (s, klines) {
-    hydrateDrawerProIntel(s, klines);
-  };
+  V9.onDrawerLoaded = function (s, klines) { hydrateDrawerProIntel(s, klines); };
+  V9.onJournalChanged = function () { renderDisciplineHeatmap(); };
 
-  V9.onJournalChanged = function () {
-    renderDisciplineHeatmap();
-  };
-
-  // Boot after DOM ready
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindProShortcutsAndEvents);
   else bindProShortcutsAndEvents();
 })();
