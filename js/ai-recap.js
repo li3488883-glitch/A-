@@ -37,6 +37,11 @@
     askLocal.hidden = false;
   }
 
+  function questionModelLabel(config) {
+    const model = config.model === "deepseek-v4-pro" ? "DeepSeek V4 Pro" : "DeepSeek";
+    return config.reasoning_effort === "max" ? `${model} · 最高思考强度` : model;
+  }
+
   askCheck?.addEventListener("click", async () => {
     if (activeQuestion) return;
     askCheck.disabled = true;
@@ -46,7 +51,7 @@
       });
       if (!response.ok) throw new Error("Local connection failed");
       const health = await response.json();
-      showQuestionStatus(health.ready ? "本机 DeepSeek 已连接，可以提问。" : "本机服务已启动，正在等待密钥配置。");
+      showQuestionStatus(health.ready ? `${questionModelLabel(health)} · 已连接，可以提问。` : "本机服务已启动，正在等待密钥配置。");
       askLocal.hidden = !!health.ready;
       answer.hidden = true;
     } catch {
@@ -76,12 +81,12 @@
     const date = selectedDate;
     const controller = new AbortController();
     activeQuestion = controller;
-    const timeout = setTimeout(() => controller.abort("timeout"), 95000);
+    const timeout = setTimeout(() => controller.abort("timeout"), 240000);
     askButton.disabled = true;
     askCheck.disabled = true;
     askLocal.hidden = true;
     answer.hidden = true;
-    showQuestionStatus("DeepSeek 正在根据归档回答…");
+    showQuestionStatus("DeepSeek 正在读取归档并思考…");
 
     try {
       const response = await fetch(new URL("ask", localEndpoint), {
@@ -104,7 +109,7 @@
         return;
       }
       const through = reply.through_date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
-      showQuestionStatus(`归档数据截至 ${through} · DeepSeek`);
+      showQuestionStatus(`归档数据截至 ${through} · ${questionModelLabel(reply)}`);
       answer.textContent = reply.answer;
       answer.hidden = false;
     } catch {

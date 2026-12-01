@@ -27,7 +27,8 @@ WEB_ORIGIN = "https://longmai-pro.github.io"
 WEB_ORIGINS = {LOCAL_ORIGIN, WEB_ORIGIN}
 ARCHIVE_URL = f"{WEB_ORIGIN}/data/daily_history.json"
 API_URL = "https://api.deepseek.com/chat/completions"
-MODEL = "deepseek-flash"
+MODEL = "deepseek-v4-pro"
+REASONING_EFFORT = "max"
 BEIJING = timezone(timedelta(hours=8))
 MAX_QUESTION = 800
 MAX_BODY = 8192
@@ -166,8 +167,9 @@ def get_archive(date):
 def ask_deepseek(key, review_date, rows, question):
     data = {
         "model": MODEL,
-        "thinking": {"type": "disabled"},
-        "max_tokens": 1200,
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": REASONING_EFFORT,
+        "max_tokens": 8192,
         "stream": False,
         "messages": [
             {"role": "system", "content": SYSTEM},
@@ -183,8 +185,11 @@ def ask_deepseek(key, review_date, rows, question):
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, method="POST",
     )
     try:
-        result = read_external_json(request, timeout=65, limit=500_000)
-        answer = result["choices"][0]["message"]["content"]
+        result = read_external_json(request, timeout=180, limit=500_000)
+        choice = result["choices"][0]
+        if choice.get("finish_reason") == "length":
+            raise ServiceError(502, "这次思考用完了回复额度，请缩小问题范围后再试。")
+        answer = choice["message"]["content"]
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("Empty response")
         return answer.strip()
@@ -243,7 +248,10 @@ class QuestionServer(ThreadingHTTPServer):
             rows = get_archive(date)
             self.usage_count += 1
             answer = ask_deepseek(self.key, date, rows, question)
-            return {"date": date, "through_date": rows[-1]["date"].replace("-", ""), "model": MODEL, "answer": answer}
+            return {
+                "date": date, "through_date": rows[-1]["date"].replace("-", ""),
+                "model": MODEL, "reasoning_effort": REASONING_EFFORT, "answer": answer,
+            }
         finally:
             self.request_lock.release()
 
@@ -311,7 +319,7 @@ class Questions(BaseHTTPRequestHandler):
             return
         path = urlsplit(self.path)
         if path.path == "/health":
-            self.respond(200, {"ready": bool(self.server.key), "model": MODEL})
+            self.respond(200, {"ready": bool(self.server.key), "model": MODEL, "reasoning_effort": REASONING_EFFORT})
         elif path.path == "/":
             date = normalized_date(parse_qs(path.query).get("date", [""])[0]) or beijing_today()
             self.serve_page("AI 复盘问答", QUESTION_FORM.replace("__DATE__", escape(display_date(date))), QUESTION_JS)
@@ -403,7 +411,7 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   button.disabled = true;
   answer.hidden = true;
-  statusText.textContent = '正在读取归档并生成回答…';
+  statusText.textContent = 'DeepSeek V4 Pro 正在读取归档并思考…';
   try {
     const response = await fetch('/ask', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -415,7 +423,7 @@ form.addEventListener('submit', async event => {
     const data = await response.json();
     if (!response.ok) throw Error(data.error);
     const day = data.through_date.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
-    statusText.textContent = '收盘归档截至 ' + day + ' · ' + data.model;
+    statusText.textContent = '收盘归档截至 ' + day + ' · DeepSeek V4 Pro · 最高思考强度';
     answer.textContent = data.answer;
     answer.hidden = false;
   } catch (error) {
