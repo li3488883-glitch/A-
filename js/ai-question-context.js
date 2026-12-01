@@ -14,7 +14,7 @@
   }
 
   function marketAt(state, date) {
-    const bar = state.sseBars?.find(item => item.ymd === date);
+    const bar = state.liveSse?.ymd === date ? state.liveSse : state.sseBars?.find(item => item.ymd === date);
     const day = state.dayCache?.get(date);
     const archive = state.localArchive?.[date];
     const verifiedPools = [day?.zt, day?.dt, day?.zb].every(pool => pool?.date === date);
@@ -110,6 +110,7 @@
       return true;
     }).sort((a, b) => a.ymd.localeCompare(b.ymd)).slice(-18).map(bar => withNumbers({ date: bar.ymd }, {
       open: bar.o, close: bar.c, high: bar.h, low: bar.l, change_pct: bar.pct,
+      volume_shares: bar.volumeShares, amount_yuan: bar.amountYuan,
     }));
   }
 
@@ -125,18 +126,24 @@
     const session = app.beijingMarketClock();
     const current = session.ymd === date;
     const [rows, quote] = await Promise.all([
-      bounded(() => app.apiStockKlineOnly(stock.market_id, 180), 10000, []),
+      bounded(() => app.apiQuestionStockHistory(stock.market_id, date), 5500, []),
       current && session.weekday && session.minutes >= 570
         ? bounded(() => app.apiQuestionStockQuote(stock.market_id, session), 4500, null) : null,
     ]);
-    stock.bars = validBars(rows, date, current);
-    if (quote?.ymd === date && Number.isFinite(quote.quoteAt) && QUOTE_TIME.test(quote.quoteTime) && quote.quoteSource) {
+    const hasQuote = quote?.ymd === date && Number.isFinite(quote.quoteAt) && QUOTE_TIME.test(quote.quoteTime) && quote.quoteSource;
+    stock.bars = validBars(rows, date, current && (hasQuote || session.minutes < 900));
+    if (stock.bars.length) {
+      stock.history_source = rows.find(row => row.ymd === stock.bars.at(-1).date)?.historySource;
+    }
+    if (hasQuote) {
       stock.quote_date = date;
       stock.quote_time = quote.quoteTime;
-      stock.source = quote.quoteSource + (stock.bars.length ? "；历史日K：龙脉行情接口" : "");
-      withNumbers(stock, { price: quote.c, change_pct: quote.pct, open: quote.o, high: quote.h, low: quote.l, prev_close: quote.prev });
-    } else if (stock.bars.length) {
-      stock.source = "历史日K：龙脉行情接口";
+      stock.source = quote.quoteSource;
+      withNumbers(stock, {
+        price: quote.c, change_pct: quote.pct, open: quote.o, high: quote.h, low: quote.l, prev_close: quote.prev,
+        volume_shares: Number.isFinite(quote.volumeLots) ? quote.volumeLots * 100 : undefined,
+        amount_yuan: quote.amountYuan,
+      });
     }
     context.stock = stock;
     return context;

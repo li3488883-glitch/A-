@@ -1235,7 +1235,7 @@
 
         <div class="glass-card" style="display:flex;flex-direction:column;gap:8px;">
           <div class="card-h" style="margin-bottom:0;">
-            <span>7×24 实时财经快讯电报流（点击关联代码直接看盘）</span>
+            <span>东方财富 7×24 财经快讯</span>
             <button class="zbtn" id="btnReloadNews" type="button">↻ 刷新快讯</button>
           </div>
           <div style="max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
@@ -1249,9 +1249,9 @@
                   <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${(n.showTime || "").slice(5, 16)}</span>
                   ${stkTags ? `<span style="display:flex;gap:4px;">${stkTags}</span>` : ""}
                 </div>
-                <div style="color:var(--ink-1);">${n.summary || n.title || ""}</div>
+                ${window.LongMaiDisclosures.renderNews(n)}
               </div>`;
-            }).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">正在直连东方财富 7×24 电报流...</div>`}
+            }).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">暂未读取到快讯。可刷新，或在东方财富查看。 <a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">打开快讯</a></div>`}
           </div>
         </div>
       </div>

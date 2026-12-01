@@ -836,7 +836,7 @@
       .mobile-bottom-nav {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
         height: 58px; background: var(--surface); border-top: 1px solid var(--border);
-        display: grid; grid-template-columns: repeat(5, 1fr);
+        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
         padding: 4px 4px env(safe-area-inset-bottom, 4px) 4px;
       }
       .mb-btn {
@@ -1364,7 +1364,13 @@
     .ai-recap-answer { color: var(--ink-1); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; margin: 8px 0 0; }
     .ai-recap [hidden] { display: none !important; }
     @media (max-width: 768px) { .ai-recap-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; } }
+    .market-monitor-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .market-monitor-nav button { min-height: 38px; }
+    .market-monitor-content { min-width: 0; }
   </style>
+  <link rel="stylesheet" href="./css/limit-monitor.css?v=1">
+  <link rel="stylesheet" href="./css/disclosures-monitor.css?v=1">
+  <link rel="stylesheet" href="./css/overseas-monitor.css?v=1">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1434,6 +1440,16 @@
           <span class="sb-nav-meta">
             <span class="sb-nav-title">风控与台账</span>
             <span class="sb-nav-sub" id="tabSub06">分仓公式 · 30样本回测</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="sb-group">
+        <button class="sb-nav-btn" data-tab-go="p07" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M6 13h3l2-5 3 8 2-3h2"/></svg>
+          <span class="sb-nav-meta">
+            <span class="sb-nav-title">监控工作台</span>
+            <span class="sb-nav-sub">竞价 · 龙虎榜 · 美股</span>
           </span>
         </button>
       </div>
@@ -1596,11 +1612,12 @@
                 </div>
                 <form class="ai-recap-question" id="aiRecapQuestionForm">
                   <label for="aiRecapQuestion">问 DeepSeek</label>
-                  <textarea id="aiRecapQuestion" rows="2" maxlength="800" placeholder="例如：今天的情绪和前一交易日相比，哪里有变化？" required></textarea>
+                  <textarea id="aiRecapQuestion" rows="2" maxlength="800" placeholder="例如：华胜天成今天是放量上攻，还是冲高回落？" aria-describedby="aiRecapKeyboard" required></textarea>
                   <div class="ai-recap-question-actions">
                     <button class="zbtn on" id="aiRecapAsk" type="submit" disabled>提问</button>
                     <button class="zbtn" id="aiRecapAskCheck" type="button">检查本机连接</button>
-                    <span class="ai-recap-meta" id="aiRecapAskScope">按所选日期查收盘归档 · 需本机 DeepSeek 服务</span>
+                    <span class="ai-recap-meta" id="aiRecapAskScope">按所选日期查询个股和盘面</span>
+                    <span class="ai-recap-meta" id="aiRecapKeyboard">Enter 提问 · Shift + Enter 换行</span>
                     <a class="ai-recap-meta" id="aiRecapAskLocal" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:8781/" hidden>打开本机问答</a>
                   </div>
                   <p class="ai-recap-status" id="aiRecapAskStatus" role="status" hidden></p>
@@ -1717,6 +1734,9 @@
 
             <!-- WORKSPACE 03: DRAGON LADDER + 5-DAY RELAY + SECTOR ECHELONS + INTRADAY & BROKEN POOLS -->
             <div class="tab-panel" id="panel-p03">
+              <div class="market-monitor-nav">
+                <button class="zbtn" type="button" data-monitor-go="limit">打开竞价、涨停与板块轮动</button>
+              </div>
               <div class="sub-seg-nav" id="p03SubNav">
                 <button class="sub-seg-btn active" data-p03-sub="ladder" type="button">连板天梯 · 5日脉络 · 主线梯队</button>
                 <button class="sub-seg-btn" data-p03-sub="heatmap" type="button">10日轮动热力矩阵 &amp; 可转债T+0套利</button>
@@ -1771,6 +1791,9 @@
 
             <!-- WORKSPACE 04: DEDICATED REGULATORY ANOMALY RADAR (2026 LATEST RULES) -->
             <div class="tab-panel" id="panel-p04">
+              <div class="market-monitor-nav">
+                <button class="zbtn" type="button" data-monitor-go="disclosures">查看龙虎榜和交易所披露</button>
+              </div>
               <div class="sec-h" id="secAnom">
                 <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管监控专题（2026最新规则：10日100% · 30日200% · 10日4次/科创3次同向异动 · 重点监控期）</span></div>
                 <span class="sec-sub">深红=已触线 · 橙红=明日涨停必触 · 琥珀=逼近警戒(≤2板) · 绿=安全空间 · 覆盖连板与近10~30日断板控异动牛股</span>
@@ -2005,6 +2028,16 @@
                 <section class="glass-card" id="disciplineHeatmapCard" style="padding:14px;"></section>
               </div>
             </div>
+            <div class="tab-panel" id="panel-p07">
+              <nav class="market-monitor-nav" aria-label="监控分类">
+                <button class="zbtn on" type="button" data-market-monitor="limit" aria-pressed="true">竞价 · 涨停 · 轮动</button>
+                <button class="zbtn" type="button" data-market-monitor="disclosures" aria-pressed="false">龙虎榜 · 交易所监管</button>
+                <button class="zbtn" type="button" data-market-monitor="overseas" aria-pressed="false">美股 · 外围板块</button>
+              </nav>
+              <div class="market-monitor-content" id="limitMonitor"></div>
+              <div class="market-monitor-content" id="disclosuresMonitor" hidden></div>
+              <div class="market-monitor-content" id="overseasMonitor" hidden></div>
+            </div>
           </main>
         </div>
 
@@ -2016,7 +2049,7 @@
     </div>
   </div>
 
-  <!-- MOBILE NATIVE BOTTOM NAVIGATION BAR (5 Equal Tabs) -->
+  <!-- Mobile bottom navigation -->
   <nav class="mobile-bottom-nav" aria-label="手机底部导航">
     <button class="mb-btn active" data-tab-go="p01" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -2037,6 +2070,10 @@
     <button class="mb-btn" data-tab-go="p05" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
       <span>工作台</span>
+    </button>
+    <button class="mb-btn" data-tab-go="p07" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M6 13h3l2-5 3 8 2-3h2"/></svg>
+      <span>监控</span>
     </button>
   </nav>
 
@@ -2482,7 +2519,10 @@
             : +((+x.amount || (vol * c)) / 1e8).toFixed(2);
           return {
             full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
-            o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
+            o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0,
+            volumeShares: vol > 0 ? vol : undefined,
+            amountYuan: Number.isFinite(+x.amount) && +x.amount > 0 ? +x.amount : undefined,
+            historySource: "新浪财经日K",
           };
         });
         finish(attachMAs(rows));
@@ -2533,6 +2573,8 @@
       o, c, h, l, prev, pct: +((c / prev - 1) * 100).toFixed(2),
       v: Number.isFinite(volume) && volume >= 0 ? volume / 1e6 : 0,
       amt: Number.isFinite(turnover) && turnover >= 0 ? turnover / 1e8 : 0,
+      volumeLots: Number.isFinite(volume) && volume >= 0 ? volume : undefined,
+      amountYuan: Number.isFinite(turnover) && turnover >= 0 ? turnover : undefined,
       quoteAt: timestamp, quoteTime: clock.time, quoteMinutes: clock.minutes, quoteSource: source,
     };
   }
@@ -2578,6 +2620,35 @@
       apiTencentIndexSpots(session, { [symbol]: secid }).then(quotes => quotes.get(secid)).catch(() => null)
     ]);
     return eastmoney && (!tencent || eastmoney.quoteAt >= tencent.quoteAt) ? eastmoney : tencent;
+  }
+
+  async function apiQuestionStockHistory(secid, end) {
+    const symbol = secidToQqSym(secid);
+    if (!symbol || !/^\d{8}$/.test(end)) return [];
+    const day = end.replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3");
+    const parse = (row, source) => {
+      const [full, open, close, high, low, volume, amount, change] = row;
+      return {
+        ymd: String(full).replaceAll("-", ""), o: +open, c: +close, h: +high, l: +low,
+        volumeShares: volume ? +volume * 100 : undefined,
+        amountYuan: amount ? +amount : undefined,
+        pct: change ? +change : undefined, historySource: source,
+      };
+    };
+    const [eastmoney, tencent, sina] = await Promise.allSettled([
+      jsonpOnce("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" + secid
+        + "&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59"
+        + "&klt=101&fqt=0&lmt=24&end=" + end, 3000)
+        .then(result => (result?.data?.klines || []).map(row => parse(row.split(","), "东方财富日K"))),
+      fetch("https://ifzq.gtimg.cn/appstock/app/kline/kline?param=" + symbol + ",day,," + day + ",24",
+        { cache: "no-store", signal: AbortSignal.timeout(4000) })
+        .then(response => response.ok ? response.json() : null)
+        .then(result => (result?.data?.[symbol]?.day || []).map(row => parse(row.slice(0, 6), "腾讯行情日K"))),
+      fetchSinaKlineJsonp(secid, 180, 3500),
+    ]);
+    return [eastmoney, tencent, sina].map(result => (result.value || [])
+      .filter(row => /^\d{8}$/.test(row.ymd) && row.ymd <= end))
+      .sort((a, b) => String(b.at(-1)?.ymd || "").localeCompare(String(a.at(-1)?.ymd || "")))[0] || [];
   }
 
   async function loadIndexSnapshot(secid, cached, session, tencentSpots) {
@@ -2869,7 +2940,7 @@
   const ST = {
     sseBars: [], szaBars: [], cybBars: [], idxMaps: { sse: new Map(), sza: new Map(), cyb: new Map() },
     dayCache: new Map(), sparkCache: new Map(), detailCache: new Map(), localArchive: loadLocalArchive(), staticArchiveLoaded: false,
-    selectedYmd: "", latestYmd: "", followLatest: true, liveIndices: [], trend20: [], unifiedStocks: [],
+    selectedYmd: "", latestYmd: "", followLatest: true, liveSse: null, liveIndices: [], trend20: [], unifiedStocks: [],
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(), qsPoolCache: new Map(),
@@ -3041,6 +3112,7 @@
       ]);
       if (myTok !== _hydrateTok) return;
       if (!sh.rows.length) throw new Error("SSE empty");
+      if (followLatest) ST.liveSse = sh.quote;
       ST.sseBars = sh.rows; ST.cybBars = growth.rows; ST.szaBars = sz.rows;
       let selected = targetYmd || ST.sseBars.at(-1).ymd;
       let todayUnavailable = false;
@@ -6119,7 +6191,7 @@
   // =========================================================================
   // 7. EQUAL-WIDTH HORIZONTAL-SLIDE TAB ENGINE + GLOBAL EVENTS + TIMER
   // =========================================================================
-  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p06"];
+  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p06", "p07"];
   function switchTab(tabId) {
     if (!TAB_ORDER.includes(tabId) || tabId === ST.activeTab) return;
     const oldIdx = TAB_ORDER.indexOf(ST.activeTab);
@@ -6134,7 +6206,7 @@
     if (nextPanel) {
       nextPanel.classList.add("active", slideCls);
     }
-    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p06: "风控分仓与 30 样本台账" };
+    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p06: "风控分仓与 30 样本台账", p07: "监控工作台" };
     const ac = document.getElementById("appContent"); if (ac) ac.classList.toggle("compact-kpi", tabId !== "p01");
     const crumb = document.getElementById("pageCrumb");
     if (crumb && TAB_TITLES[tabId]) crumb.textContent = TAB_TITLES[tabId];
@@ -6144,6 +6216,7 @@
     const sb = document.getElementById("appSidebar"), sbb = document.getElementById("sbBackdrop");
     if (sb) sb.classList.remove("mobile-open");
     if (sbb) sbb.classList.remove("open");
+    if (tabId === "p07") window.LongMaiMarketMonitor?.open();
     if (window.innerWidth <= 768) {
       if (tabId === "p01") {
         const sc = document.getElementById("heroSCurveSvg")?.closest(".svg-scroll");
@@ -6805,12 +6878,17 @@
     toggleWatchlist, isWatchlisted, renderSidebarWatchlist,
     getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
     getDaySummary, renderTomorrowPlan, bootOrRefresh,
-    apiGlobalSearch, apiStockKlineOnly, apiQuestionStockQuote, beijingMarketClock
+    apiGlobalSearch, apiStockKlineOnly, apiQuestionStockQuote, apiQuestionStockHistory, beijingMarketClock,
+    apiZTPool, jsonpOnce, jsonpPush2
   };
 
 </script>
-  <script src="./js/v9-engine.js?v=110"></script>
-  <script src="./js/ai-question-context.js?v=1"></script>
-  <script src="./js/ai-recap.js?v=3"></script>
+  <script src="./js/disclosures-monitor.js?v=1"></script>
+  <script src="./js/v9-engine.js?v=111"></script>
+  <script src="./js/ai-question-context.js?v=2"></script>
+  <script src="./js/ai-recap.js?v=4"></script>
+  <script src="./js/limit-monitor.js?v=1"></script>
+  <script src="./js/overseas-monitor.js?v=1"></script>
+  <script src="./js/market-monitor.js?v=1"></script>
 </body>
 </html>

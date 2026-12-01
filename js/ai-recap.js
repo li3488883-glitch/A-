@@ -24,6 +24,7 @@
   });
 
   let selectedDate = null;
+  let questionDate = null;
   let request = null;
   let activeQuestion = null;
 
@@ -53,7 +54,7 @@
     const archiveDate = replyDate(reply.through_date);
     const labels = [];
     if (stockDate && reply.stock_name && reply.stock_code) {
-      const quoteSource = reply.stock_quote_time && typeof reply.stock_source === "string" ? reply.stock_source.split("；")[0] : "";
+      const quoteSource = typeof reply.stock_source === "string" ? reply.stock_source.split("；")[0] : "";
       labels.push(`${reply.stock_name} ${reply.stock_code} · ${stockDate}${reply.stock_quote_time ? " " + reply.stock_quote_time : " 日 K"}${quoteSource ? " · " + quoteSource : ""}`);
     }
     if (marketDate) labels.push(`盘面 ${marketDate}${reply.market_quote_time ? " " + reply.market_quote_time : ""}`);
@@ -82,23 +83,30 @@
   });
 
   function questionDateChanged(date) {
+    questionDate = date;
     activeQuestion?.abort();
     activeQuestion = null;
     askButton.disabled = false;
     askCheck.disabled = false;
-    askScope.textContent = `复盘日期 ${replyDate(date)} · 可问个股或大盘`;
+    askScope.textContent = `复盘日期 ${replyDate(date)}`;
     askLocal.href = `${localEndpoint}?date=${date}`;
     askLocal.hidden = true;
     answer.hidden = true;
     showQuestionStatus("");
   }
 
+  questionInput?.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (questionDate && !askButton.disabled && questionInput.value.trim()) questionForm.requestSubmit(askButton);
+  });
+
   questionForm?.addEventListener("submit", async event => {
     event.preventDefault();
     const question = questionInput.value.trim();
-    if (!selectedDate || !question || activeQuestion) return;
+    if (!questionDate || !question || activeQuestion) return;
 
-    const date = selectedDate;
+    const date = questionDate;
     const controller = new AbortController();
     activeQuestion = controller;
     const timeout = setTimeout(() => controller.abort("timeout"), 240000);
@@ -106,7 +114,7 @@
     askCheck.disabled = true;
     askLocal.hidden = true;
     answer.hidden = true;
-    showQuestionStatus("正在核对所选日期的盘面和个股行情…");
+    showQuestionStatus("正在查询所选日期的盘面、个股报价和成交量…");
 
     try {
       const context = await window.LongMaiQuestionContext?.collect(date, question).catch(() => undefined);
@@ -149,9 +157,10 @@
 
   async function load(date, force = false) {
     if (typeof date !== "string" || !/^\d{8}$/.test(date)) return;
+    const state = window.LM?.ST;
+    const analysisDate = state?.followLatest && state.liveSse?.ymd > date ? state.liveSse.ymd : date;
+    if (questionForm && analysisDate !== questionDate) questionDateChanged(analysisDate);
     if (date === selectedDate && !force) return;
-
-    if (questionForm && selectedDate !== date) questionDateChanged(date);
     selectedDate = date;
     request?.abort();
     const controller = new AbortController();

@@ -1,0 +1,130 @@
+.lm-limit-monitor {
+  min-width: 0;
+  color: var(--text, #1d2939);
+}
+
+.lm-limit-monitor .lm-limit-header,
+.lm-limit-monitor .lm-limit-nav,
+.lm-limit-monitor .lm-limit-links,
+.lm-limit-monitor .lm-limit-stock-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lm-limit-monitor .lm-limit-header {
+  margin-bottom: 14px;
+}
+
+.lm-limit-monitor .lm-limit-header h3 {
+  margin: 0 6px 0 0;
+}
+
+.lm-limit-monitor .lm-limit-nav {
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.lm-limit-monitor .lm-limit-button {
+  padding: 6px 10px;
+  border: 1px solid #d6dee9;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.lm-limit-monitor .lm-limit-button[aria-pressed="true"] {
+  border-color: #234d80;
+  background: #edf4fc;
+  color: #163f72;
+  font-weight: 700;
+}
+
+.lm-limit-monitor .lm-limit-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.lm-limit-monitor .lm-limit-button:focus-visible,
+.lm-limit-monitor a:focus-visible,
+.lm-limit-monitor .lm-limit-table:focus-visible {
+  outline: 2px solid #22558a;
+  outline-offset: 2px;
+}
+
+.lm-limit-monitor .lm-limit-note {
+  color: #536478;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.lm-limit-monitor .lm-limit-content h4 {
+  margin: 17px 0 8px;
+}
+
+.lm-limit-monitor .lm-limit-table {
+  max-width: 100%;
+  max-height: 26rem;
+  overflow: auto;
+  margin: 9px 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+}
+
+.lm-limit-monitor .lm-limit-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-limit-monitor .lm-limit-table th,
+.lm-limit-monitor .lm-limit-table td {
+  padding: 8px 11px;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.lm-limit-monitor .lm-limit-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f4f7fb;
+  color: #34455b;
+}
+
+.lm-limit-monitor .lm-limit-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.lm-limit-monitor .lm-limit-links {
+  margin-top: 13px;
+}
+
+.lm-limit-monitor a {
+  color: #22558a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lm-limit-monitor .lm-limit-stock-list a {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #f4f7fb;
+  font-size: 0.84rem;
+}
+
+.lm-limit-monitor .lm-limit-up {
+  color: #a63232;
+}
+
+.lm-limit-monitor .lm-limit-down {
+  color: #13614e;
+}
