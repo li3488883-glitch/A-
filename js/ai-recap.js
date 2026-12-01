@@ -25,7 +25,8 @@
     request?.abort();
     const controller = new AbortController();
     request = controller;
-    dateLabel.textContent = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)} · 收盘归档`;
+    const dateText = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`;
+    dateLabel.textContent = dateText;
     status.textContent = "正在读取这一天的 AI 复盘…";
     body.hidden = true;
     refresh.hidden = true;
@@ -37,7 +38,7 @@
       });
       if (controller.signal.aborted) return;
       if (response.status === 404) {
-        status.textContent = "该日期尚未发布 AI 复盘。";
+        status.textContent = "该日期尚未发布 AI 收盘复盘。盘中行情可以先在上方查看。";
         refresh.hidden = false;
         return;
       }
@@ -62,6 +63,7 @@
         }));
       }
       source.textContent = `依据龙脉公开收盘归档 · ${report.model} · 北京时间 ${timeFormat.format(generated)} 生成 · 仅供复盘参考`;
+      dateLabel.textContent = `${dateText} · 收盘归档`;
       status.textContent = "";
       body.hidden = false;
     } catch {

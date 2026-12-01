@@ -2484,17 +2484,72 @@
       const p = x.split(",");
       return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e6).toFixed(2), amt:+(+p[6]/1e8).toFixed(0), pct:+p[7] };
     }) : [];
-    if (emRows.length) return attachMAs(emRows);
     const qqRows = rQq.status === "fulfilled" ? rQq.value : [];
+    if (emRows.length && (!qqRows.length || emRows.at(-1).ymd >= qqRows.at(-1).ymd)) return attachMAs(emRows);
     if (qqRows.length) return qqRows;
     // Engine 3: Sina JSONP (independent backbone, zero CORS, zero Tencent WAF)
     const snRows = await fetchSinaKlineJsonp(secid, lmt, 5000);
     if (snRows.length) return snRows;
     throw new Error("Index kline unavailable");
   }
+
+  function beijingMarketClock(timestamp = Date.now()) {
+    const date = new Date(timestamp + 8 * 3600000);
+    const iso = date.toISOString();
+    return {
+      full: iso.slice(0, 10), ymd: iso.slice(0, 10).replace(/-/g, ""), time: iso.slice(11, 16),
+      minutes: date.getUTCHours() * 60 + date.getUTCMinutes(),
+      weekday: date.getUTCDay() > 0 && date.getUTCDay() < 6
+    };
+  }
+
+  async function apiIndexSpot(secid, session) {
+    const path = `/api/qt/stock/get?secid=${secid}&fields=f43,f44,f45,f46,f47,f48,f57,f59,f60,f86`;
+    const response = await jsonpOnce("https://push2.eastmoney.com" + path, 4200);
+    const q = response?.data;
+    if (!q || String(q.f57) !== secid.split(".")[1]) return null;
+    const precision = +q.f59, timestamp = +q.f86 * 1000;
+    if (!Number.isInteger(precision) || precision < 0 || precision > 6 || !Number.isFinite(timestamp)
+        || timestamp <= 0 || timestamp > Date.now() + 5 * 60000) return null;
+    const clock = beijingMarketClock(timestamp);
+    if (clock.ymd !== session.ymd || clock.minutes < 570) return null;
+    const [o, c, h, l, prev] = [q.f46, q.f43, q.f44, q.f45, q.f60].map(value => +value / (10 ** precision));
+    if (![o, c, h, l, prev].every(value => Number.isFinite(value) && value > 0)
+        || l > Math.min(o, c) || h < Math.max(o, c)) return null;
+    return {
+      full: clock.full, ymd: clock.ymd, d: clock.full.slice(5).replace("-", "."),
+      o, c, h, l, pct: +((c / prev - 1) * 100).toFixed(2),
+      v: +q.f47 / 1e6, amt: +q.f48 / 1e8,
+      quoteAt: timestamp, quoteTime: clock.time, quoteMinutes: clock.minutes,
+    };
+  }
+
+  async function loadIndexSnapshot(secid, cached, session) {
+    const [daily, spot] = await Promise.all([
+      apiIndexKline(secid, 160).catch(() => []),
+      session.weekday && session.minutes >= 570
+        ? apiIndexSpot(secid, session).catch(() => null)
+        : Promise.resolve(null)
+    ]);
+    const latestCachedSpot = cached.at(-1);
+    const cachedSpot = latestCachedSpot?.ymd === session.ymd && latestCachedSpot.quoteAt ? latestCachedSpot : null;
+    const quote = spot && (!cachedSpot || spot.quoteAt >= cachedSpot.quoteAt) ? spot : cachedSpot;
+    const rows = daily.length && (!cached.length || daily.at(-1).ymd >= cached.at(-1).ymd) ? daily : cached;
+    if (!quote) return { rows, quote: null };
+    return { rows: attachMAs([...rows.filter(row => row.ymd < quote.ymd), quote].slice(-160)), quote };
+  }
+
+  function parseEastmoneyPool(response) {
+    const data = response?.data;
+    const total = data?.tc, date = String(data?.qdate ?? "");
+    if (response?.rc !== 0 || !Number.isInteger(total) || total < 0
+        || (total > 0 && !Array.isArray(data.pool))) throw new Error("Pool unavailable");
+    return { total, pool: data.pool || [], date };
+  }
+
   async function apiZTPool(ymd, pagesize = 250) {
     const r = await jsonpOnce(`https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=${pagesize}&sort=lbc:desc&date=${ymd}`, 5500);
-    return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+    return parseEastmoneyPool(r);
   }
   async function apiStrongPool(ymd) {
     const u = `https://push2ex.eastmoney.com/getTopicQSPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=240&sort=zdp:desc&date=${ymd}`;
@@ -2519,11 +2574,11 @@
   }
   async function apiZBPool(ymd) {
     const r = await jsonpOnce(`https://push2ex.eastmoney.com/getTopicZBPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=120&sort=fbt:asc&date=${ymd}`, 5500);
-    return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+    return parseEastmoneyPool(r);
   }
   async function apiDTPool(ymd) {
     const r = await jsonpOnce(`https://push2ex.eastmoney.com/getTopicDTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=80&sort=fund:asc&date=${ymd}`, 5500);
-    return { total: r?.data?.tc || 0, pool: r?.data?.pool || [] };
+    return parseEastmoneyPool(r);
   }
   async function apiTop20cmAndSectors() {
     const pIdx = "/api/qt/ulist.np/get?fltt=2&invt=2&fields=f2,f3,f6,f12,f14&secids=1.000001,0.399001,0.399006,1.000688";
@@ -2756,7 +2811,7 @@
   const ST = {
     sseBars: [], szaBars: [], cybBars: [], idxMaps: { sse: new Map(), sza: new Map(), cyb: new Map() },
     dayCache: new Map(), sparkCache: new Map(), detailCache: new Map(), localArchive: loadLocalArchive(), staticArchiveLoaded: false,
-    selectedYmd: "", latestYmd: "", liveIndices: [], trend20: [], unifiedStocks: [],
+    selectedYmd: "", latestYmd: "", followLatest: true, liveIndices: [], trend20: [], unifiedStocks: [],
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(), qsPoolCache: new Map(),
@@ -2843,19 +2898,27 @@
     };
   }
 
-  async function ensureDayPools(ymd, force = false) {
+  async function ensureDayPools(ymd, force = false, verifyDate = false) {
     if (!force && ST.dayCache.has(ymd) && ymd !== ST.latestYmd) return ST.dayCache.get(ymd);
-    const [rZ, rB, rD] = await Promise.allSettled([apiZTPool(ymd, 250), apiZBPool(ymd), apiDTPool(ymd)]);
-    let zt = rZ.status === "fulfilled" ? rZ.value : { total: 0, pool: [] };
-    let zb = rB.status === "fulfilled" ? rB.value : { total: 0, pool: [] };
-    let dt = rD.status === "fulfilled" ? rD.value : { total: 0, pool: [] };
-    if (!zt.total && !zb.total && !dt.total) {
+    const pools = [apiZTPool, apiZBPool, apiDTPool];
+    const readPool = async (load) => {
+      const first = await load(ymd).catch(() => null);
+      if (!verifyDate || first?.date === ymd) return first;
+      const retry = await load(ymd).catch(() => null);
+      return retry?.date === ymd ? retry : null;
+    };
+    const [rZ, rB, rD] = await Promise.all(pools.map(readPool));
+    if (verifyDate && (!rZ || !rB || !rD)) return null;
+    let zt = rZ || { total: 0, pool: [] };
+    let zb = rB || { total: 0, pool: [] };
+    let dt = rD || { total: 0, pool: [] };
+    if (!verifyDate && !zt.total && !zb.total && !dt.total) {
       try {
         const xgb = await apiXgbDayPools(ymd);
         if (xgb) { zt = xgb.zt; zb = xgb.zb; dt = xgb.dt; }
       } catch {}
     }
-    if (!zt.total && !zb.total && !dt.total) return null;
+    if (!verifyDate && !zt.total && !zb.total && !dt.total) return null;
     const maxB = zt.pool.length ? Math.max(...zt.pool.map(x => +x.lbc || 1)) : 0;
     const topItem = zt.pool[0];
     const topList = zt.pool.slice(0, 3).map(x => `${x.n}(${+x.lbc||1}B)`);
@@ -2867,7 +2930,7 @@
     emo = Math.max(10, Math.min(95, Math.round(emo)));
     const entry = { ymd, zt, zb, dt, maxB, topName: topItem ? topItem.n : "-", topList, blowRate, emoScore: emo };
     ST.dayCache.set(ymd, entry);
-    saveLocalSummary(ymd, entry);
+    if (!verifyDate) saveLocalSummary(ymd, entry);
     return entry;
   }
 
@@ -2879,36 +2942,96 @@
     return null;
   }
 
+  function marketDateLabel(ymd) {
+    return `${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6)}`;
+  }
+
+  function showMarketStatus(text, live = false) {
+    const target = document.getElementById("statusTxt");
+    target.textContent = text;
+    target.title = text;
+    document.getElementById("pulseDot").className = live ? "pulse" : "pulse hist";
+    let mobile = document.getElementById("mobileMarketStatus");
+    if (!mobile) {
+      mobile = document.createElement("div");
+      mobile.id = "mobileMarketStatus";
+      mobile.className = "mobile-regime-strip";
+      document.getElementById("mobileRegimeStrip").after(mobile);
+    }
+    mobile.textContent = text;
+  }
+
   let _hydrateTok = 0;
   async function bootOrRefresh(targetYmd = null) {
     const myTok = ++_hydrateTok;
-    const nowT = new Date().toTimeString().slice(0, 8);
+    const previousSelected = ST.selectedYmd;
+    const followLatest = !targetYmd;
+    ST.followLatest = followLatest;
+    const session = beijingMarketClock();
     try {
-      const [sse, cyb, sza, liveMeta] = await Promise.all([
-        ST.sseBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.sseBars) : apiIndexKline("1.000001", 160).catch(() => ST.sseBars),
-        ST.cybBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.cybBars) : apiIndexKline("0.399006", 160).catch(() => ST.cybBars),
-        ST.szaBars.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve(ST.szaBars) : apiIndexKline("0.399107", 160).catch(() => ST.szaBars),
-        ST.trend20.length && targetYmd && targetYmd !== ST.latestYmd ? Promise.resolve({ indices: ST.liveIndices, trend20: ST.trend20 }) : apiTop20cmAndSectors().catch(() => ({ indices: ST.liveIndices, trend20: ST.trend20 })),
+      const loadIndex = (secid, cached) => followLatest || !cached.length
+        ? loadIndexSnapshot(secid, cached, session)
+        : Promise.resolve({ rows: cached, quote: null });
+      const [sh, growth, sz, liveMeta] = await Promise.all([
+        loadIndex("1.000001", ST.sseBars),
+        loadIndex("0.399006", ST.cybBars),
+        loadIndex("0.399107", ST.szaBars),
+        followLatest ? apiTop20cmAndSectors().catch(() => null) : null,
         loadStaticHistoryArchive()
       ]);
-      if (!sse || !sse.length) throw new Error("SSE empty");
-      ST.sseBars = sse; ST.cybBars = cyb?.length ? cyb : sse; ST.szaBars = sza?.length ? sza : sse;
+      if (myTok !== _hydrateTok) return;
+      if (!sh.rows.length) throw new Error("SSE empty");
+      ST.sseBars = sh.rows; ST.cybBars = growth.rows; ST.szaBars = sz.rows;
+      let selected = targetYmd || ST.sseBars.at(-1).ymd;
+      let todayUnavailable = false;
+      if (followLatest && selected === session.ymd) {
+        if (session.minutes < 900) {
+          if (!growth.quote) ST.cybBars = ST.cybBars.filter(bar => bar.ymd < session.ymd);
+          if (!sz.quote) ST.szaBars = ST.szaBars.filter(bar => bar.ymd < session.ymd);
+        }
+        const todayPools = sh.quote || session.minutes >= 900 ? await ensureDayPools(selected, true, true) : null;
+        if (myTok !== _hydrateTok) return;
+        if (!todayPools) {
+          todayUnavailable = true;
+          ST.sseBars = ST.sseBars.filter(bar => bar.ymd < session.ymd);
+          ST.cybBars = ST.cybBars.filter(bar => bar.ymd < session.ymd);
+          ST.szaBars = ST.szaBars.filter(bar => bar.ymd < session.ymd);
+          selected = ST.sseBars.at(-1)?.ymd;
+          if (!selected) throw new Error("No complete trading day");
+        }
+      }
       ST.idxMaps = {
         sse: new Map(ST.sseBars.map(b => [b.ymd, b.c])),
         sza: new Map(ST.szaBars.map(b => [b.ymd, b.c])),
         cyb: new Map(ST.cybBars.map(b => [b.ymd, b.c])),
       };
-      if (liveMeta?.trend20?.length) ST.trend20 = liveMeta.trend20;
-      if (liveMeta?.indices?.length) ST.liveIndices = liveMeta.indices;
+      const sse = ST.sseBars;
       ST.latestYmd = sse[sse.length - 1].ymd;
-      if (!targetYmd && !ST.selectedYmd) ST.selectedYmd = ST.latestYmd;
-      else if (targetYmd) { ST.selectedYmd = targetYmd; ST.customStock = null; }
+      const isCurrent = selected === session.ymd;
+      if (followLatest) {
+        ST.trend20 = isCurrent ? (liveMeta?.trend20 || []) : [];
+        ST.liveIndices = isCurrent ? (liveMeta?.indices || []) : [];
+      }
 
-      const selIdx = sse.findIndex(b => b.ymd === ST.selectedYmd);
+      const selIdx = sse.findIndex(b => b.ymd === selected);
+      const prevYmd = selIdx > 0 ? sse[selIdx - 1].ymd : null;
+      const [entry] = await Promise.all([
+        isCurrent
+          ? Promise.resolve(ST.dayCache.get(selected))
+          : ensureDayPools(selected),
+        prevYmd ? ensureDayPools(prevYmd) : Promise.resolve()
+      ]);
+      if (myTok !== _hydrateTok) return;
+      if (selIdx < 0 || !entry) {
+        showMarketStatus(`${marketDateLabel(selected)} 盘面数据未齐${previousSelected ? ` · 当前显示 ${marketDateLabel(previousSelected)}` : ""}`);
+        return;
+      }
+      ST.selectedYmd = selected;
+      if (targetYmd || selected !== previousSelected) ST.customStock = null;
       if (selIdx >= 0) {
         const total = sse.length;
         const maxOff = Math.max(0, total - ST.heroView.count);
-        if (ST.selectedYmd === ST.latestYmd && targetYmd === ST.latestYmd) {
+        if (followLatest) {
           ST.heroView.endOffset = 0;
         } else {
           const vEnd = total - 1 - ST.heroView.endOffset;
@@ -2919,18 +3042,20 @@
           }
         }
       }
-      const prevYmd = selIdx > 0 ? sse[selIdx - 1].ymd : null;
-      await Promise.all([
-        ensureDayPools(ST.selectedYmd, ST.selectedYmd === ST.latestYmd),
-        prevYmd ? ensureDayPools(prevYmd) : Promise.resolve()
-      ]);
-      if (myTok !== _hydrateTok) return;
 
-      const isLiveDay = ST.selectedYmd === ST.latestYmd;
-      document.getElementById("pulseDot").className = isLiveDay ? "pulse" : "pulse hist";
-      document.getElementById("statusTxt").textContent = isLiveDay
-        ? `LIVE 双源直连（${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} · ${nowT}）`
-        : `历史回溯：锁定 ${ST.selectedYmd.slice(0,4)}-${ST.selectedYmd.slice(4,6)}-${ST.selectedYmd.slice(6)} 真实天梯与异动空间`;
+      const sourceTime = sse[selIdx].quoteTime;
+      const trading = session.minutes < 690 || (session.minutes >= 780 && session.minutes < 900);
+      const fresh = sourceTime && Date.now() - sse[selIdx].quoteAt <= 5 * 60000;
+      if (!followLatest) showMarketStatus(`${marketDateLabel(selected)} · 历史回看`);
+      else if (isCurrent && sourceTime) {
+        const phase = sse[selIdx].quoteMinutes >= 900 ? "收盘" : trading ? (fresh ? "盘中快照" : "报价延迟") : session.minutes < 780 ? "午间快照" : "收盘数据待齐";
+        showMarketStatus(`${session.full} · ${phase} · 东方财富 ${sourceTime}`, trading && !!fresh);
+      } else if (isCurrent) showMarketStatus(`${session.full} · 日 K 归档`);
+      else if (todayUnavailable && sh.quote) {
+        showMarketStatus(`${session.full} 上证 ${sh.quote.c.toFixed(2)}（东财 ${sh.quote.quoteTime}） · 当日盘面未齐，当前 ${marketDateLabel(selected)}`);
+      } else if (session.weekday && session.minutes >= 570) {
+        showMarketStatus(`${session.full} 当日行情待更新 · 当前 ${marketDateLabel(selected)}`);
+      } else showMarketStatus(`${marketDateLabel(selected)} · 最近交易日`);
 
       buildUnifiedPoolForDay(ST.selectedYmd);
       renderEverything();
@@ -2951,9 +3076,9 @@
         renderRelayFlow(selIdx);
       }
     } catch (e) {
-      if (!ST.sseBars.length) {
-        document.getElementById("statusTxt").textContent = "行情波动，请点击右上角「刷新」重试";
-      }
+      if (myTok === _hydrateTok) showMarketStatus(previousSelected
+        ? `行情暂不可用 · 当前显示 ${marketDateLabel(previousSelected)}`
+        : "行情暂不可用，请刷新重试");
       console.error(e);
     }
   }
@@ -2962,10 +3087,10 @@
     const entry = ST.dayCache.get(ymd);
     if (!entry) return;
     const sseBar = ST.sseBars.find(b => b.ymd === ymd) || ST.sseBars[ST.sseBars.length - 1];
-    const cybBar = ST.cybBars.find(b => b.ymd === ymd) || ST.cybBars[ST.cybBars.length - 1];
+    const cybBar = ST.cybBars.find(b => b.ymd === ymd);
     const map = new Map();
-    entry.zt.pool.forEach(x => { const s = normalizeZTItem(x, sseBar.pct, cybBar.pct); map.set(s.code, s); });
-    if (ymd === ST.latestYmd) {
+    entry.zt.pool.forEach(x => { const s = normalizeZTItem(x, sseBar.pct, cybBar?.pct); map.set(s.code, s); });
+    if (ymd === beijingMarketClock().ymd) {
       ST.trend20.forEach(d => {
         const s = normalizeTrend20(d);
         if (!map.has(s.code)) map.set(s.code, s);
@@ -3012,13 +3137,13 @@
     window.dispatchEvent(new CustomEvent("longmai:recap-date", { detail: ymd }));
     const sseIdx = ST.sseBars.findIndex(b => b.ymd === ymd);
     const sseB = ST.sseBars[sseIdx] || ST.sseBars[ST.sseBars.length - 1];
-    const cybB = ST.cybBars.find(b => b.ymd === ymd) || ST.cybBars[ST.cybBars.length - 1];
+    const cybB = ST.cybBars.find(b => b.ymd === ymd);
     const prevEntry = sseIdx > 0 ? ST.dayCache.get(ST.sseBars[sseIdx - 1].ymd) : null;
 
     renderDateChips();
 
     let qCls="probe", qNode="结构震荡 · 轮动期", qVal="中性 · 去弱留强", pos=3, posT="均衡 3–4 成";
-    if (cur.zt.total >= 150 && cur.dt.total <= 5 && cybB.pct >= 2.5) {
+    if (cur.zt.total >= 150 && cur.dt.total <= 5 && cybB?.pct >= 2.5) {
       qCls="relax"; qNode="周期 1→3 · 主升总攻"; qVal="左半区 · 条件放松"; pos=4; posT="进攻 5–7 成";
     } else if (cur.blowRate >= 48) {
       qCls="strict"; qNode="周期 6→7 · 炸板强分歧"; qVal="右半区 · 条件严苛"; pos=1; posT="防守 ≤1 成";
@@ -3035,16 +3160,12 @@
     const pt = document.getElementById("posTxt"); pt.textContent = posT; pt.style.color = pCol;
     document.getElementById("heroCurBadge").textContent = `聚焦 ${sseB.full} · S型温度 ${cur.emoScore}° · 最高 ${cur.maxB}板(${cur.topName})`;
 
-    const liveAmt = ST.liveIndices.length >= 2
-      ? ((+ST.liveIndices[0].f6 || 0) + (+ST.liveIndices[1].f6 || 0)) / 1e12 : 0;
-    const szaB = ST.szaBars.find(b => b.ymd === ymd) || ST.szaBars[ST.szaBars.length - 1];
-    const klineAmt = (szaB && szaB.amt > 0) ? (sseB.amt + szaB.amt) / 10000 : (sseB.amt * 2.25) / 10000;
-    const useLiveAmt = ymd === ST.latestYmd && liveAmt > 0.05;
-    const amt2 = +(useLiveAmt ? liveAmt : klineAmt).toFixed(2);
+    const szaB = ST.szaBars.find(b => b.ymd === ymd);
+    const amt2 = szaB?.amt > 0 && sseB.amt > 0 ? (sseB.amt + szaB.amt) / 10000 : null;
     document.getElementById("kpiRow").innerHTML = [
       ["上证指数", sseB.c.toFixed(2), `${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}% · MA5 ${sseB.ma5||"-"} / MA20 ${sseB.ma20||"-"}`, sseB.pct>=0?"#C83A33":"#166D58"],
-      ["创业板指", cybB.c.toFixed(2), `${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}% · 20cm主线弹性`, cybB.pct>=0?"#C83A33":"#166D58"],
-      ["两市成交额", `${amt2.toFixed(2)} 万亿`, useLiveAmt?"实时直连统计":"沪深日K真实量能", "#22517A"],
+      ["创业板指", cybB ? cybB.c.toFixed(2) : "—", cybB ? `${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}% · 20cm主线弹性` : "当日行情未取得", cybB?.pct>=0?"#C83A33":"#166D58"],
+      ["两市成交额", amt2 === null ? "—" : `${amt2.toFixed(2)} 万亿`, amt2 === null ? "同日数据未齐" : sseB.quoteAt && szaB.quoteAt ? "东方财富盘面快照" : "日 K 量能口径", "#22517A"],
       ["真实涨停 / 跌停", `${cur.zt.total} 涨 / ${cur.dt.total} 跌`, cur.dt.total<=3?"核按钮清零":"注意跌停压制", cur.dt.total>=20?"#166D58":"#C83A33"],
       ["真实炸板率", `${cur.blowRate}%`, `炸板 ${cur.zb.total} 家 · 封板率 ${(100-cur.blowRate).toFixed(1)}%`, cur.blowRate>=45?"#C83A33":"#22517A"],
       ["连板空间高度", `${cur.maxB} 连板`, `最高标：${cur.topName}`, cur.maxB>=6?"#C83A33":"#BC7E1D"]
@@ -4096,7 +4217,7 @@
     const now = new Date();
     const bjtH = (now.getUTCHours() + 8) % 24;
     const bjtM = now.getUTCMinutes();
-    const isAuctionTime = ST.selectedYmd === ST.latestYmd && ((bjtH === 9 && bjtM >= 15) || (bjtH >= 10 && bjtH < 15));
+    const isAuctionTime = ST.followLatest && ST.selectedYmd === beijingMarketClock().ymd && ((bjtH === 9 && bjtM >= 15) || (bjtH >= 10 && bjtH < 15));
 
     // When user turns on "模拟竞价验真" or during real trading hours, run exact threshold check
     if (!simMode && !isAuctionTime) {
@@ -6111,15 +6232,15 @@
     ST.timer = setInterval(() => {
       if (ST.intervalSec <= 0) { document.getElementById("cdTxt").textContent = "暂停"; return; }
       ST.cd--;
-      if (ST.cd <= 0) { ST.cd = ST.intervalSec; if (ST.selectedYmd === ST.latestYmd) { ST.detailCache.clear(); bootOrRefresh(ST.latestYmd); } }
-      document.getElementById("cdTxt").textContent = ST.selectedYmd === ST.latestYmd ? `${ST.cd}s` : "历史";
+      if (ST.cd <= 0) { ST.cd = ST.intervalSec; if (ST.followLatest) { ST.detailCache.clear(); bootOrRefresh(); } }
+      document.getElementById("cdTxt").textContent = ST.followLatest ? `${ST.cd}s` : "历史";
     }, 1000);
   }
   document.getElementById("intSel").addEventListener("change", e => { ST.intervalSec = +e.target.value; startTimer(); });
-  document.getElementById("btnRefresh").addEventListener("click", () => { ST.cd = ST.intervalSec; ST.detailCache.clear(); ST.wbStockObj = null; bootOrRefresh(ST.selectedYmd); });
+  document.getElementById("btnRefresh").addEventListener("click", () => { ST.cd = ST.intervalSec; ST.detailCache.clear(); ST.wbStockObj = null; bootOrRefresh(ST.followLatest ? null : ST.selectedYmd); });
   document.getElementById("btnBackLive").addEventListener("click", () => {
     window.V9?.pushDateHistory?.(ST.selectedYmd, ST.latestYmd);
-    ST.detailCache.clear(); bootOrRefresh(ST.latestYmd);
+    ST.detailCache.clear(); bootOrRefresh();
   });
   document.getElementById("dateChips").addEventListener("click", e => {
     const b = e.target.closest(".d-chip");
@@ -6286,14 +6407,14 @@
     const el = document.getElementById("compactTicker");
     if (!el) return;
     const c1 = sseB.pct >= 0 ? "var(--red)" : "var(--green)";
-    const c2 = cybB.pct >= 0 ? "var(--red)" : "var(--green)";
+    const c2 = cybB?.pct >= 0 ? "var(--red)" : "var(--green)";
     const c3 = relayM.lbPrem >= 0 ? "var(--red)" : "var(--green)";
     el.innerHTML = `
       <span class="ct-item">上证 <b style="color:${c1};">${sseB.c.toFixed(2)} (${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}%)</b></span>
       <span class="ct-sep"></span>
-      <span class="ct-item">创业板 <b style="color:${c2};">${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}%</b></span>
+      <span class="ct-item">创业板 <b style="color:${c2};">${cybB ? `${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}%` : "—"}</b></span>
       <span class="ct-sep"></span>
-      <span class="ct-item">成交 <b>${amt2.toFixed(2)}万亿</b></span>
+      <span class="ct-item">成交 <b>${amt2 === null ? "—" : `${amt2.toFixed(2)}万亿`}</b></span>
       <span class="ct-sep"></span>
       <span class="ct-item">涨停/跌停 <b style="color:var(--red);">${cur.zt.total}</b> / <b style="color:var(--green);">${cur.dt.total}</b></span>
       <span class="ct-sep"></span>
