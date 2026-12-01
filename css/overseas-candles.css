@@ -1,0 +1,82 @@
+.lm-us-candles {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: var(--radius, 10px);
+  background: var(--card, #fff);
+  color: var(--ink-1, #18181b);
+}
+
+.lm-us-candles-title {
+  margin: 0 0 7px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.lm-us-candles-observed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-us-candles-date {
+  color: var(--ink-2, #52525b);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.lm-us-candles-ohlc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.lm-us-candles-ohlc > div {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.lm-us-candles-ohlc dt {
+  color: var(--ink-2, #52525b);
+}
+
+.lm-us-candles-ohlc dd {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 650;
+}
+
+.lm-us-candles-plot {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 37vw, 310px);
+  outline-offset: 2px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.lm-us-candles-meta {
+  margin: 6px 0 0;
+  color: var(--ink-2, #52525b);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.lm-us-candles-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

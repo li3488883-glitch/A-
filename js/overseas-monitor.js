@@ -3,7 +3,6 @@
 
   const eastern = 'America/New_York';
   const quotePage = 'https://emwap.eastmoney.com/quote/stock/';
-  const historyBase = 'https://push2his.eastmoney.com/api/qt/stock/kline/get';
   const groups = [
     {
       name: '指数与 ETF',
@@ -45,7 +44,12 @@
     timeZone: eastern, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
   });
-  const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+  const timeText = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: eastern, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const clean = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
 
   function number(value) {
     if ((typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') return null;
@@ -117,69 +121,17 @@
     });
   }
 
-  async function loopbackSox() {
-    const result = await request('http://127.0.0.1:8781/market/overseas/sox', 'json', {
-      mode: 'cors', targetAddressSpace: 'loopback'
-    });
-    const price = positive(result?.price);
-    const move = number(result?.move);
-    const date = result?.date;
-    const timestamp = result?.timestamp;
-    if (!price || move === null || !isoDate.test(date ?? '') ||
-        !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(timestamp ?? '') || !timestamp.startsWith(date)) return [];
-
-    const start = result.fiveDay?.start;
-    const fiveDayMove = number(result.fiveDay?.move);
-    const fiveDay = isoDate.test(start ?? '') && start < date && result.fiveDay?.end === date && fiveDayMove !== null
-      ? { start, end: date, move: fiveDayMove, source: 'Yahoo Finance' }
-      : null;
-    return [{ id: '251.SOX', price, move, timestamp, date, high: positive(result.high), low: positive(result.low),
-      source: 'Yahoo Finance', fiveDay }];
-  }
-
-  async function quotes() {
-    const benchmarks = ['251.SOX', '100.NDX', '105.QQQ'].map(id => byId.get(id));
-    const [tencent, eastmoney] = await Promise.all([
-      tencentQuotes(instruments.filter(item => item.tencent)).catch(() => []),
-      eastmoneyQuotes(benchmarks, 'push2delay.eastmoney.com').catch(() => [])
-    ]);
-    const records = new Map(eastmoney.concat(tencent).map(row => [row.id, row]));
-    const missing = instruments.filter(item => !records.has(item.id));
-    if (missing.length) {
-      const otherMissing = missing.filter(item => item.tencent);
-      const results = await Promise.all([
-        otherMissing.length ? eastmoneyQuotes(otherMissing).catch(() => []) : [],
-        missing.some(item => item.id === '251.SOX') ? eastmoneyQuotes(benchmarks, '82.push2.eastmoney.com').catch(() => []) : []
-      ]);
-      results.flat().forEach(row => {
-        if (!records.has(row.id) || row.timestamp > records.get(row.id).timestamp) records.set(row.id, row);
-      });
-      if (!records.has('251.SOX')) {
-        const [sox] = await loopbackSox().catch(() => []);
-        if (sox) records.set(sox.id, sox);
-      }
-    }
-    return records;
-  }
-
-  async function history(item, quote) {
-    if (!quote) return null;
-    if (quote.fiveDay) return quote.fiveDay;
-    const url = `${historyBase}?secid=${item.id}&klt=101&fqt=${item.index ? 0 : 1}&lmt=8&end=20500101` +
-      '&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&ut=fa5fd1943c7b386f172d6893dbfba10b';
-    const payload = await request(url);
-    if (`${payload?.data?.market}.${payload?.data?.code}` !== item.id || !Array.isArray(payload?.data?.klines)) return null;
-    const rows = new Map(payload.data.klines.flatMap(line => {
-      if (typeof line !== 'string') return [];
-      const [date, , raw] = line.split(',');
-      const price = positive(raw);
-      return isoDate.test(date) && date <= quote.date && price ? [[date, price]] : [];
-    }));
-    const dates = Array.from(rows.keys()).sort();
-    const start = dates.at(-6);
-    // Require the daily series to cover the quote's date before comparing periods.
-    if (!start || dates.at(-1) !== quote.date) return null;
-    return { start, end: quote.date, move: (quote.price / rows.get(start) - 1) * 100, source: '东方财富' };
+  function historyQuote(item, data) {
+    const last = data?.bars?.at(-1);
+    const previous = data?.bars?.at(-2);
+    if (!last || !previous) return null;
+    const start = data.bars.at(-6);
+    return {
+      id: item.id, price: last.close, move: (last.close / previous.close - 1) * 100,
+      timestamp: last.date, date: last.date, volume: last.volume,
+      high: last.high, low: last.low, source: data.source, daily: true, backup: Boolean(data.snapshot),
+      fiveDay: start ? { start: start.date, end: last.date, move: (last.close / start.close - 1) * 100, source: data.source } : null,
+    };
   }
 
   function percent(value) {
@@ -224,19 +176,49 @@
     return `<span class="lm-us-summary"><span>${period === 'five' ? '5 日' : '单日'}样本平均</span> <strong class="${direction(mean)}">${percent(mean)}</strong> <span>${rises} 涨 / ${falls} 跌${unchanged ? ` / ${unchanged} 平` : ''}</span></span>`;
   }
 
-  function renderRow({ item, quote, trend, move }, scale, period) {
-    const changeTitle = period === 'five' && trend ? ` title="${trend.source} · ${trend.start ? `美东 ${trend.start} 收盘至 ${trend.end} 行情` : `截至美东 ${trend.end} 的近五个交易日`}"` : '';
-    const timestamp = quote ? `<time title="${quote.source} · ${quote.timestamp} 美东">${quote.timestamp.slice(0, 16)}</time><small>${quote.source}</small>` : '<span>暂缺</span>';
+  function chartButton(item, selected) {
+    return `<button class="lm-us-chart-link" type="button" data-chart-id="${item.id}" aria-pressed="${selected}" aria-label="查看 ${item.ticker} 日 K">${item.ticker} <span>日 K</span></button>`;
+  }
+
+  function quoteTime(quote, retained) {
+    if (!quote) return '<small class="lm-us-missing">行情暂缺</small>';
+    const when = quote.daily ? quote.date + ' · 日线' : quote.timestamp.slice(0, 16);
+    const source = (quote.backup ? '备用 · ' : '') + quote.source + (retained ? ' · 上次有效' : '');
+    return `<time>${clean(when)}</time><small>${clean(source)}</small>`;
+  }
+
+  function references(item, compact = false) {
     const nasdaq = `https://www.nasdaq.com/market-activity/${item.ticker === 'QQQ' ? 'etf' : 'stocks'}/${item.ticker.toLowerCase()}`;
-    const extended = item.index ? '' : `<small class="lm-us-extended"><a href="${nasdaq}/pre-market" target="_blank" rel="noopener noreferrer" aria-label="${item.ticker} 盘前行情">盘前</a><a href="${nasdaq}/after-hours" target="_blank" rel="noopener noreferrer" aria-label="${item.ticker} 盘后行情">盘后</a></small>`;
+    const extended = item.index ? '' : `<span class="lm-us-extended"><a href="${nasdaq}/pre-market" target="_blank" rel="noopener noreferrer" aria-label="${item.ticker} 盘前行情">盘前</a><a href="${nasdaq}/after-hours" target="_blank" rel="noopener noreferrer" aria-label="${item.ticker} 盘后行情">盘后</a></span>`;
+    const market = compact ? `<a href="${quotePage}${item.id}.html" target="_blank" rel="noopener noreferrer">行情</a>` : '';
+    return `<div class="lm-us-references"><a class="lm-us-official" target="_blank" rel="noopener noreferrer" href="${item.official}" aria-label="${item.name} 官方资料">官网 ↗</a>${market}${extended}</div>`;
+  }
+
+  function renderRow(row, scale, period, symbol) {
+    const { item, quote, trend, move, retained } = row;
+    const changeTitle = period === 'five' && trend ? ` title="${clean(trend.source)} · ${trend.start ? `美东 ${trend.start} 至 ${trend.end}` : `截至美东 ${trend.end}`}"` : '';
     return `<tr>
-      <th scope="row"><a class="lm-us-ticker" target="_blank" rel="noopener noreferrer" href="${quotePage}${item.id}.html" aria-label="${item.name} ${item.ticker} 行情">${item.ticker}</a><span>${item.name}</span><small>${item.detail}</small></th>
+      <th scope="row">${chartButton(item, item.id === symbol)}<span>${item.name}</span><small>${item.detail}</small></th>
       <td class="lm-us-price">${price(quote?.price, item.index)}</td>
       <td${changeTitle}><div class="lm-us-move"><strong class="${direction(move)}">${percent(move)}</strong>${movementBar(move, scale)}</div></td>
-      <td class="lm-us-range"><span>${price(quote?.low, item.index)} – ${price(quote?.high, item.index)}</span><small>${!quote || item.index ? '' : volume(quote.volume)}</small></td>
-      <td class="lm-us-time">${timestamp}</td>
-      <td><a class="lm-us-official" target="_blank" rel="noopener noreferrer" href="${item.official}" aria-label="${item.name} 官方资料">官网 <span aria-hidden="true">↗</span></a>${extended}</td>
+      <td class="lm-us-range"><span>${quote?.low && quote?.high ? price(quote.low, item.index) + ' – ' + price(quote.high, item.index) : '暂缺'}</span><small>${!quote || item.index ? '' : volume(quote.volume)}</small></td>
+      <td class="lm-us-time">${quoteTime(quote, retained)}</td>
+      <td>${references(item, true)}</td>
     </tr>`;
+  }
+
+  function renderCard(row, symbol) {
+    const { item, quote, move, retained } = row;
+    return `<article class="lm-us-card">
+      <div><strong>${item.name}</strong> <small>${item.detail}</small></div>
+      <div class="lm-us-card-values"><b>${price(quote?.price, item.index)}</b><strong class="${direction(move)}">${percent(move)}</strong></div>
+      <div class="lm-us-card-source">${quoteTime(quote, retained)}</div>
+      ${chartButton(item, item.id === symbol)}
+      <details><summary>区间与来源</summary>
+        <p>最近一日区间 ${quote?.low && quote?.high ? price(quote.low, item.index) + ' – ' + price(quote.high, item.index) : '暂缺'}${item.index || !quote?.volume ? '' : ' · 成交 ' + volume(quote.volume)}</p>
+        ${references(item, true)}
+      </details>
+    </article>`;
   }
 
   function mount(root) {
@@ -244,128 +226,223 @@
     mounts.get(root)?.();
     root.classList.add('lm-us');
     root.innerHTML = `<div class="lm-us-head">
-      <div><h2>美股外围监控</h2><p>指数、存储与 CPO 代表标的，同屏查看强弱。</p></div>
-      <div class="lm-us-actions">
-        <div class="lm-us-period" role="group" aria-label="涨跌幅周期">
-          <button type="button" aria-pressed="true" data-period="day">单日</button><button type="button" aria-pressed="false" data-period="five">近 5 日</button>
-        </div>
-        <button class="lm-us-refresh" type="button">刷新</button>
-      </div>
+      <div><h2>美股外围监控</h2><p class="lm-us-clock"></p></div>
+      <button class="lm-us-refresh" type="button">刷新行情</button>
     </div>
+    <section class="lm-us-chart" aria-label="美股日 K">
+      <div class="lm-us-chart-toolbar">
+        <div class="lm-us-bench" aria-label="主要指数"> ${groups[0].items.map(item => chartButton(item, item.id === '105.QQQ')).join('')}</div>
+        <div class="lm-us-period" role="group" aria-label="日 K 交易日范围">
+          <button type="button" data-window="20" aria-pressed="false">20 日</button><button type="button" data-window="60" aria-pressed="true">60 日</button><button type="button" data-window="120" aria-pressed="false">120 日</button>
+        </div>
+      </div>
+      <div class="lm-us-chart-body"></div>
+      <p class="lm-us-chart-note">日 K 按美东交易日排列。最近一根若处于常规交易时段，仍可能变化。</p>
+    </section>
+    <div class="lm-us-list-toolbar"><h3>板块与个股</h3><div class="lm-us-period" role="group" aria-label="列表涨跌幅周期">
+      <button type="button" aria-pressed="true" data-period="day">单日涨跌</button><button type="button" aria-pressed="false" data-period="five">5 日涨跌</button>
+    </div></div>
     <p class="lm-us-status" role="status" aria-live="polite"></p>
     <div class="lm-us-groups"></div>
-    <p class="lm-us-foot">行情时间为美东时间。表内为美股常规时段行情，可能延迟。个股和 ETF 的盘前、盘后数据可从表内链接查看。存储和 CPO 的样本平均为所列标的的等权涨跌幅。五日涨跌以五个交易日前收盘价为基准。</p>`;
+    <p class="lm-us-foot">报价为美东常规时段，可能延迟。板块样本为所列代表股的等权涨跌幅。五日涨跌以五个交易日前的收盘价为基准。</p>`;
 
     const list = root.querySelector('.lm-us-groups');
     const status = root.querySelector('.lm-us-status');
     const refreshButton = root.querySelector('.lm-us-refresh');
-    const periods = root.querySelectorAll('[data-period]');
-    let records = new Map();
-    let trends = new Map();
+    const chartRoot = root.querySelector('.lm-us-chart-body');
+    const chartSection = root.querySelector('.lm-us-chart');
+    const chartNote = root.querySelector('.lm-us-chart-note');
+    const records = new Map();
+    const histories = new Map();
+    const pendingHistories = new Map();
+    const controller = new AbortController();
+    let selected = '105.QQQ';
+    let activeHistory = null;
+    let destroyChart = null;
+    let windowBars = 60;
     let period = 'day';
     let loading = false;
-    let loadingTrends = false;
     let failed = false;
-    let attemptedTrends = false;
-    let version = 0;
+    let freshIds = new Set();
     let current = true;
+
+    function getHistory(item, force = false) {
+      const cached = histories.get(item.id);
+      if (!force && cached && Date.now() - cached.loadedAt < 300000) return Promise.resolve(cached.data);
+      if (pendingHistories.has(item.id)) return pendingHistories.get(item.id);
+      const pending = window.LongMaiOverseasHistory.load(item, { signal: controller.signal, force }).then(data => {
+        if (!data?.bars?.length || (cached?.data?.bars.at(-1)?.date > data.bars.at(-1).date)) return cached?.data || null;
+        histories.set(item.id, { data, loadedAt: Date.now() });
+        return data;
+      }, () => cached?.data || null).finally(() => pendingHistories.delete(item.id));
+      pendingHistories.set(item.id, pending);
+      return pending;
+    }
+
+    function updateButtons() {
+      root.querySelectorAll('[data-chart-id]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.chartId === selected)));
+      root.querySelectorAll('[data-window]').forEach(button => button.setAttribute('aria-pressed', String(+button.dataset.window === windowBars)));
+      root.querySelectorAll('[data-period]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
+    }
+
+    function drawChart() {
+      destroyChart?.();
+      const item = byId.get(selected);
+      const data = activeHistory;
+      if (!data?.bars?.length) {
+        chartRoot.innerHTML = `<p class="lm-us-chart-empty">${item.ticker} 日 K 暂未取得 <button class="lm-us-refresh" type="button" data-chart-retry>重试</button></p>`;
+        return;
+      }
+      const bars = data.bars.slice(-windowBars);
+      chartNote.textContent = `美东 ${bars[0].date} 至 ${bars.at(-1).date} · ${bars.length} 个交易日${data.snapshot ? ' · 备用快照' : ''}${data.adjusted ? ' · 前复权' : ''}。最近一根在常规交易时段内可能变化。`;
+      destroyChart = window.LongMaiOverseasCandles.mount(chartRoot, {
+        symbol: item.ticker, name: item.name, bars, source: data.source,
+      });
+    }
+
+    async function selectChart(id, scroll = false, force = false) {
+      const item = byId.get(id);
+      if (!item) return;
+      if (selected !== id || !activeHistory || force) {
+        if (selected !== id) activeHistory = null;
+        selected = id;
+        updateButtons();
+        if (!activeHistory) {
+          destroyChart?.();
+          chartRoot.innerHTML = `<p class="lm-us-chart-empty" role="status">正在读取 ${item.ticker} 日 K…</p>`;
+          chartNote.textContent = '日期按美东交易日排列';
+        }
+        const result = await getHistory(item, force);
+        if (current && selected === id) {
+          activeHistory = result;
+          drawChart();
+        }
+      }
+      if (current && scroll) chartSection.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
 
     function render() {
       refreshButton.disabled = loading;
-      periods.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
+      const local = window.LM?.beijingMarketClock();
+      root.querySelector('.lm-us-clock').textContent = '当前美东 ' + timeText.format(new Date())
+        + (local?.time ? ' · 北京 ' + local.time : '');
       const latest = Array.from(records.values()).reduce((date, quote) => quote.date > date ? quote.date : date, '');
-      const coverage = `${records.size}/${instruments.length} 个标的有行情`;
-      if (loading) status.textContent = records.size ? '正在刷新常规行情…' : '正在读取美股常规行情…';
-      else if (failed) status.textContent = latest ? `行情刷新失败 · 保留美东 ${latest} 已取得的行情` : '行情暂时无法读取 · 可刷新重试或打开各标的行情页';
-      else if (loadingTrends && period === 'five') status.textContent = `美东 ${latest} · 正在读取五日行情…`;
-      else if (period === 'five' && attemptedTrends) status.textContent = `美东 ${latest} · ${trends.size}/${instruments.length} 个标的有可比五日行情`;
-      else status.textContent = `最近行情日期（美东）${latest} · ${coverage}`;
+      const covered = period === 'five' ? [...records.values()].filter(quote => quote.fiveDay).length : records.size;
+      const coverageText = period === 'five' ? '有 5 日涨跌' : '有行情';
+      const days = latest ? '最新行情日（美东）' + latest + ' · ' : '';
+      const suffix = loading ? ' · 刷新中' : failed && records.size ? ' · 刷新未返回新值' : '';
+      status.textContent = days + covered + '/' + instruments.length + ' ' + coverageText + suffix;
 
       const rowsByGroup = groups.map(group => group.items.map(item => {
         const quote = records.get(item.id);
-        const trend = trends.get(item.id);
+        const trend = quote?.fiveDay;
         return { item, quote, trend, move: (period === 'five' ? trend?.move : quote?.move) ?? null,
+          retained: Boolean(quote && !quote.backup && (!loading && !freshIds.has(item.id) || quote.date < latest)),
           range: period === 'five' ? `${trend?.start}/${trend?.end}` : quote?.date };
       }));
       const scale = Math.max(1, ...rowsByGroup.flat().map(row => Math.abs(row.move ?? 0)));
       const moveLabel = period === 'five' ? '近 5 日涨跌' : '单日涨跌';
+      const widths = [...list.querySelectorAll('.lm-us-scroll')].map(box => box.scrollLeft);
+      const expanded = [...list.querySelectorAll('.lm-us-card details[open]')].map(details => details.parentNode.querySelector('[data-chart-id]').dataset.chartId);
+      const focused = list.contains(document.activeElement) ? document.activeElement.dataset.chartId : null;
       list.innerHTML = groups.map((group, index) => {
         const rows = rowsByGroup[index];
         return `<section class="lm-us-group" aria-label="${group.name}">
           <div class="lm-us-group-head"><div><h3>${group.name}</h3><p>${group.note}</p></div>${groupSummary(group, rows, period)}</div>
           <div class="lm-us-scroll" tabindex="0" role="region" aria-label="${group.name}行情表">
-            <table><thead><tr><th scope="col">标的</th><th scope="col">最新</th><th scope="col">${moveLabel}</th><th scope="col">日内区间 / 成交量</th><th scope="col">时间（美东）</th><th scope="col">资料</th></tr></thead>
-            <tbody>${rows.map(row => renderRow(row, scale, period)).join('')}</tbody></table>
+            <table><thead><tr><th scope="col">标的</th><th scope="col">最新</th><th scope="col">${moveLabel}</th><th scope="col">最近一日区间 / 成交量</th><th scope="col">行情时点（美东）</th><th scope="col">资料</th></tr></thead>
+            <tbody>${rows.map(row => renderRow(row, scale, period, selected)).join('')}</tbody></table>
           </div>
+          <div class="lm-us-cards">${rows.map(row => renderCard(row, selected)).join('')}</div>
         </section>`;
       }).join('');
+      list.querySelectorAll('.lm-us-scroll').forEach((box, index) => { box.scrollLeft = widths[index] || 0; });
+      list.querySelectorAll('.lm-us-card').forEach(card => {
+        card.querySelector('details').open = expanded.includes(card.querySelector('[data-chart-id]').dataset.chartId);
+      });
+      if (focused) [...list.querySelectorAll('[data-chart-id]')].find(button => button.dataset.chartId === focused && button.getClientRects().length)?.focus({ preventScroll: true });
+      updateButtons();
     }
 
-    async function loadTrends() {
-      if (loadingTrends || attemptedTrends || !records.size || !current) return;
-      loadingTrends = true;
-      const pendingVersion = version;
-      const snapshot = records;
-      render();
-      const results = new Map();
-      for (let offset = 0; offset < instruments.length; offset += 4) {
-        if (pendingVersion !== version || !current) return;
-        const batch = instruments.slice(offset, offset + 4);
-        const values = await Promise.all(batch.map(item => history(item, snapshot.get(item.id)).catch(() => null)));
-        values.forEach((value, index) => {
-          if (value) results.set(batch[index].id, value);
-        });
+    function applyQuotes(rows) {
+      if (!current || !rows.length) return;
+      for (const quote of rows) {
+        const prior = records.get(quote.id);
+        if (!prior || quote.timestamp >= prior.timestamp) {
+          records.set(quote.id, quote);
+          if (!quote.backup) freshIds.add(quote.id);
+        }
       }
-      if (pendingVersion !== version || !current) return;
-      trends = results;
-      loadingTrends = false;
-      attemptedTrends = true;
       render();
     }
 
-    async function refresh() {
+    async function refresh(event) {
       if (loading || !current) return;
       loading = true;
+      freshIds = new Set();
       render();
-      const fresh = await quotes().catch(() => new Map());
+      const manually = event?.type === 'click';
+      if (manually && selected !== '251.SOX') void selectChart(selected, false, true);
+      const stocks = instruments.filter(item => item.tencent);
+      const direct = tencentQuotes(stocks).catch(() => []).then(async rows => {
+        applyQuotes(rows);
+        const known = new Set(rows.map(quote => quote.id));
+        const missing = stocks.filter(item => !known.has(item.id));
+        if (missing.length) applyQuotes(await eastmoneyQuotes(missing).catch(() => []));
+      });
+      const sox = byId.get('251.SOX');
+      await Promise.allSettled([direct, getHistory(sox, manually).then(data => {
+        const quote = historyQuote(sox, data);
+        if (quote) applyQuotes([quote]);
+        if (data && current && selected === sox.id && data !== activeHistory) {
+          activeHistory = data;
+          drawChart();
+        }
+      })]);
       if (!current) return;
       loading = false;
-      failed = !fresh.size;
-      if (!failed) {
-        records = fresh;
-        version += 1;
-        trends = new Map();
-        loadingTrends = false;
-        attemptedTrends = false;
-      }
+      failed = !freshIds.size;
       render();
-      if (period === 'five') void loadTrends();
     }
 
-    function selectPeriod(event) {
-      if (period === event.currentTarget.dataset.period) return;
-      period = event.currentTarget.dataset.period;
-      render();
-      if (period === 'five') void loadTrends();
+    function interact(event) {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-chart-retry')) {
+        void selectChart(selected, false, true);
+      } else if (button.dataset.chartId) {
+        if (list.contains(button)) chartSection.scrollIntoView({ block: 'start', behavior: 'auto' });
+        void selectChart(button.dataset.chartId);
+      } else if (button.dataset.window) {
+        windowBars = +button.dataset.window;
+        updateButtons();
+        if (activeHistory) drawChart();
+      } else if (button.dataset.period && period !== button.dataset.period) {
+        period = button.dataset.period;
+        render();
+      }
     }
 
     refreshButton.addEventListener('click', refresh);
-    periods.forEach(button => button.addEventListener('click', selectPeriod));
+    root.addEventListener('click', interact);
     const interval = setInterval(() => {
       if (!root.isConnected) destroy();
-      else if (document.visibilityState === 'visible' && root.getClientRects().length && !loadingTrends) void refresh();
+      else if (document.visibilityState === 'visible' && root.getClientRects().length) void refresh();
     }, 60000);
 
     function destroy() {
       current = false;
+      controller.abort();
+      destroyChart?.();
       clearInterval(interval);
       refreshButton.removeEventListener('click', refresh);
-      periods.forEach(button => button.removeEventListener('click', selectPeriod));
+      root.removeEventListener('click', interact);
       if (mounts.get(root) === destroy) mounts.delete(root);
     }
 
     mounts.set(root, destroy);
     void refresh();
+    void selectChart(selected);
     return destroy;
   }
 
