@@ -1226,7 +1226,7 @@
     const ladderHost = document.getElementById("p03SubLadder");
     if (!lm?.ST?.unifiedStocks?.length || !ladderHost) return;
     let bar = document.getElementById("lm13SynergyBar");
-    if (lm.ST.ladderView === "pyramid") {
+    if (lm.ST.ladderView === "excel" || lm.ST.ladderView === "pyramid") {
       if (bar) bar.style.display = "none";
       return;
     }

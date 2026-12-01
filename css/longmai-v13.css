@@ -697,3 +697,300 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   .pyr-floor.top-crown .pyr-grid { grid-template-columns: 1fr; }
 }
 
+/* =========================================================================
+   v13.3 EXCEL CYCLE STAIRCASE MATRIX (周期龙再龙 · 红阶梯 × 绿断板柱)
+   ========================================================================= */
+.ex-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  background: var(--muted-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 11px;
+}
+.ex-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.ex-lg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ex-lg-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.ex-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ex-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--card);
+}
+.ex-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 980px;
+  font-size: 11.4px;
+}
+.ex-tbl th,
+.ex-tbl td {
+  border: 1px solid var(--border);
+  padding: 5px 6px;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.32;
+}
+.ex-tbl .ex-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  width: 78px;
+  min-width: 78px;
+  background: var(--muted-2);
+  font-weight: 800;
+  color: var(--ink-1);
+  border-right: 1.5px solid var(--border-strong);
+}
+
+/* Header rows matching 周期龙再龙.xlsx */
+.ex-row-date th {
+  background: var(--card);
+  color: var(--ink-1);
+  font-weight: 800;
+  font-size: 11.2px;
+  padding: 6px 4px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.ex-row-date th:hover:not(.ex-sticky) {
+  background: var(--muted);
+}
+.ex-row-date th.ex-cur-col {
+  background: var(--ink-1);
+  color: var(--card);
+}
+.ex-row-cream td {
+  background: #FDF5DB;
+  color: #7C5810;
+  font-weight: 700;
+  font-size: 10.6px;
+  font-family: var(--font-mono);
+}
+[data-theme="dark"] .ex-row-cream td {
+  background: rgba(201, 122, 22, 0.14);
+  color: #F2C97D;
+}
+.ex-row-theme td {
+  background: var(--muted-2);
+  color: var(--ink-2);
+  font-size: 10.2px;
+  font-weight: 700;
+}
+.ex-row-regime td.ex-reg-hot {
+  background: #F7A8AC;
+  color: #6B1117;
+  font-weight: 800;
+  font-size: 11.2px;
+}
+.ex-row-regime td.ex-reg-cold {
+  background: #9AD7F3;
+  color: #0D4463;
+  font-weight: 800;
+  font-size: 11.2px;
+}
+[data-theme="dark"] .ex-row-regime td.ex-reg-hot {
+  background: rgba(217, 56, 62, 0.34);
+  color: #FFD2D4;
+}
+[data-theme="dark"] .ex-row-regime td.ex-reg-cold {
+  background: rgba(43, 108, 176, 0.34);
+  color: #CBE8FF;
+}
+
+/* Matrix height rows */
+.ex-h-lbl {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ex-h-lbl.top-h {
+  color: var(--red);
+}
+.ex-cell-empty {
+  background: var(--card);
+  color: var(--ink-3);
+  font-size: 10px;
+}
+.ex-cell-empty.ex-cur-col {
+  background: rgba(217, 56, 62, 0.025);
+}
+
+/* Signature Rose-Red Advancing Dragon Staircase Cell */
+.ex-cell-red {
+  background: #F4A3A6;
+  color: #2B090C;
+  font-weight: 800;
+  padding: 5px 5px !important;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.ex-cell-red.ex-peak {
+  background: #EC8489;
+  box-shadow: inset 0 0 0 1.5px #C82830;
+}
+[data-theme="dark"] .ex-cell-red {
+  background: rgba(217, 56, 62, 0.34);
+  color: #FFE4E6;
+}
+[data-theme="dark"] .ex-cell-red.ex-peak {
+  background: rgba(217, 56, 62, 0.50);
+  box-shadow: inset 0 0 0 1.5px #F87171;
+}
+.ex-cell-soft {
+  background: rgba(244, 163, 166, 0.24);
+  color: var(--ink-1);
+  font-weight: 600;
+}
+[data-theme="dark"] .ex-cell-soft {
+  background: rgba(217, 56, 62, 0.12);
+}
+
+/* Signature Emerald Green Vertical Break Waterfall Cell */
+.ex-cell-green {
+  background: #0EA855;
+  color: #FFFFFF;
+  font-weight: 800;
+  padding: 6px 5px !important;
+  vertical-align: middle !important;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+[data-theme="dark"] .ex-cell-green {
+  background: #0B7A40;
+  color: #E8FFF1;
+}
+.ex-break-title {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  cursor: pointer;
+  display: block;
+}
+.ex-break-title:hover { text-decoration: underline; }
+.ex-break-sub {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.18);
+  color: #FFFFFF;
+}
+
+/* Interactive Stock Chips inside Excel Cells */
+.ex-stk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  align-items: center;
+}
+.ex-stk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11.2px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.ex-stk:hover {
+  background: rgba(255, 255, 255, 0.45);
+  transform: scale(1.03);
+}
+[data-theme="dark"] .ex-stk:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.ex-stk-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.14);
+  font-family: var(--font-mono);
+}
+.ex-more-cnt {
+  font-size: 9.6px;
+  font-weight: 700;
+  opacity: 0.72;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+/* Diagonal Hover Spotlight across ALL columns */
+.ex-tbl.spotting .ex-cell-red,
+.ex-tbl.spotting .ex-cell-soft,
+.ex-tbl.spotting .ex-cell-green {
+  opacity: 0.22;
+}
+.ex-tbl.spotting td.ex-spot-hit {
+  opacity: 1 !important;
+  box-shadow: inset 0 0 0 2.5px #111827, 0 0 0 1px #111827;
+  position: relative;
+  z-index: 2;
+}
+[data-theme="dark"] .ex-tbl.spotting td.ex-spot-hit {
+  box-shadow: inset 0 0 0 2.5px #FBBF24, 0 0 0 1px #FBBF24;
+}
+
+/* Footer summary rows */
+.ex-row-emo td {
+  background: var(--card);
+  font-size: 10.6px;
+  font-weight: 800;
+}
+.ex-emo-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10.4px;
+  font-weight: 800;
+}
+.ex-emo-hot { background: rgba(217, 56, 62, 0.14); color: var(--red); }
+.ex-emo-warm { background: rgba(201, 122, 22, 0.14); color: var(--amber); }
+.ex-emo-cold { background: rgba(43, 108, 176, 0.13); color: var(--blue); }
+.ex-emo-ice { background: rgba(14, 159, 110, 0.14); color: var(--green); }
+.ex-row-stats td {
+  background: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+
