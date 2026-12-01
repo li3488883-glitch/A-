@@ -42,6 +42,26 @@
     return config.reasoning_effort === "max" ? `${model} · 最高思考强度` : model;
   }
 
+  function replyDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-?\d{2}-?\d{2}$/.test(value)) return "";
+    return value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+  }
+
+  function replySource(reply) {
+    const stockDate = replyDate(reply.stock_date);
+    const marketDate = replyDate(reply.market_date);
+    const archiveDate = replyDate(reply.through_date);
+    const labels = [];
+    if (stockDate && reply.stock_name && reply.stock_code) {
+      const quoteSource = reply.stock_quote_time && typeof reply.stock_source === "string" ? reply.stock_source.split("；")[0] : "";
+      labels.push(`${reply.stock_name} ${reply.stock_code} · ${stockDate}${reply.stock_quote_time ? " " + reply.stock_quote_time : " 日 K"}${quoteSource ? " · " + quoteSource : ""}`);
+    }
+    if (marketDate) labels.push(`盘面 ${marketDate}${reply.market_quote_time ? " " + reply.market_quote_time : ""}`);
+    if (archiveDate && !stockDate) labels.push(`收盘归档截至 ${archiveDate}`);
+    labels.push(questionModelLabel(reply));
+    return labels.join(" ｜ ");
+  }
+
   askCheck?.addEventListener("click", async () => {
     if (activeQuestion) return;
     askCheck.disabled = true;
@@ -66,7 +86,7 @@
     activeQuestion = null;
     askButton.disabled = false;
     askCheck.disabled = false;
-    askScope.textContent = `复盘日期 ${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)} · 按收盘归档回答`;
+    askScope.textContent = `复盘日期 ${replyDate(date)} · 可问个股或大盘`;
     askLocal.href = `${localEndpoint}?date=${date}`;
     askLocal.hidden = true;
     answer.hidden = true;
@@ -86,15 +106,18 @@
     askCheck.disabled = true;
     askLocal.hidden = true;
     answer.hidden = true;
-    showQuestionStatus("DeepSeek 正在读取归档并思考…");
+    showQuestionStatus("正在核对所选日期的盘面和个股行情…");
 
     try {
+      const context = await window.LongMaiQuestionContext?.collect(date, question).catch(() => undefined);
+      if (activeQuestion !== controller || controller.signal.aborted) return;
+      showQuestionStatus("DeepSeek 正在根据已核对的数据分析…");
       const response = await fetch(new URL("ask", localEndpoint), {
         method: "POST",
         mode: "cors",
         targetAddressSpace: "loopback",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, question }),
+        body: JSON.stringify({ date, question, context }),
         signal: controller.signal,
       });
       const reply = await response.json();
@@ -103,14 +126,12 @@
         showQuestionStatus(typeof reply.error === "string" ? reply.error : "DeepSeek 暂时没有返回答案。");
         return;
       }
-      if (String(reply.date).replaceAll("-", "") !== date || typeof reply.answer !== "string" ||
-          typeof reply.through_date !== "string" || !/^\d{4}-?\d{2}-?\d{2}$/.test(reply.through_date)) {
+      if (String(reply.date).replaceAll("-", "") !== date || typeof reply.answer !== "string" || !reply.answer.trim()) {
         showQuestionStatus("收到了格式不完整的问答结果，请重试。");
         return;
       }
-      const through = reply.through_date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
-      showQuestionStatus(`归档数据截至 ${through} · ${questionModelLabel(reply)}`);
-      answer.textContent = reply.answer;
+      showQuestionStatus(replySource(reply));
+      answer.textContent = reply.answer.replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/\*\*|__/g, "");
       answer.hidden = false;
     } catch {
       if (activeQuestion !== controller) return;

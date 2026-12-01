@@ -2530,7 +2530,7 @@
         || l > Math.min(o, c) || h < Math.max(o, c)) return null;
     return {
       full: clock.full, ymd: clock.ymd, d: clock.full.slice(5).replace("-", "."),
-      o, c, h, l, pct: +((c / prev - 1) * 100).toFixed(2),
+      o, c, h, l, prev, pct: +((c / prev - 1) * 100).toFixed(2),
       v: Number.isFinite(volume) && volume >= 0 ? volume / 1e6 : 0,
       amt: Number.isFinite(turnover) && turnover >= 0 ? turnover / 1e8 : 0,
       quoteAt: timestamp, quoteTime: clock.time, quoteMinutes: clock.minutes, quoteSource: source,
@@ -2548,8 +2548,7 @@
     return makeIndexSpot({ o, c, h, l, prev, volume: +q.f47, turnover: +q.f48, timestamp: +q.f86 * 1000, source: "东方财富" }, session);
   }
 
-  async function apiTencentIndexSpots(session) {
-    const codes = { sh000001: "1.000001", sz399006: "0.399006", sz399107: "0.399107" };
+  async function apiTencentIndexSpots(session, codes = { sh000001: "1.000001", sz399006: "0.399006", sz399107: "0.399107" }) {
     const response = await fetch("https://qt.gtimg.cn/q=" + Object.keys(codes).join(","), {
       cache: "no-store", signal: AbortSignal.timeout(4200)
     });
@@ -2569,6 +2568,16 @@
       if (quote) quotes.set(secid, quote);
     }
     return quotes;
+  }
+
+  async function apiQuestionStockQuote(secid, session) {
+    const symbol = secidToQqSym(secid);
+    if (!symbol) return null;
+    const [eastmoney, tencent] = await Promise.all([
+      apiIndexSpot(secid, session).catch(() => null),
+      apiTencentIndexSpots(session, { [symbol]: secid }).then(quotes => quotes.get(secid)).catch(() => null)
+    ]);
+    return eastmoney && (!tencent || eastmoney.quoteAt >= tencent.quoteAt) ? eastmoney : tencent;
   }
 
   async function loadIndexSnapshot(secid, cached, session, tencentSpots) {
@@ -6795,11 +6804,13 @@
     ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock,
     toggleWatchlist, isWatchlisted, renderSidebarWatchlist,
     getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
-    getDaySummary, renderTomorrowPlan, bootOrRefresh
+    getDaySummary, renderTomorrowPlan, bootOrRefresh,
+    apiGlobalSearch, apiStockKlineOnly, apiQuestionStockQuote, beijingMarketClock
   };
 
 </script>
   <script src="./js/v9-engine.js?v=110"></script>
-  <script src="./js/ai-recap.js?v=2"></script>
+  <script src="./js/ai-question-context.js?v=1"></script>
+  <script src="./js/ai-recap.js?v=3"></script>
 </body>
 </html>
