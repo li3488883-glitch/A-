@@ -148,3 +148,80 @@
   display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   padding-top: 8px; border-top: 1px solid var(--border);
 }
+
+/* ==========================================================================
+   v13.1 Additions: 80+ Seat Style Tags, 3D Lockup, Sector Synergy, 5m Ritual, Mobile Dock
+   ========================================================================== */
+.lm13-yz-filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lm13-style-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9.6px; font-weight: 700; padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+}
+.st-pattern { background: var(--red-soft); color: var(--red); border: 1px solid rgba(217,56,62,0.24); }
+.st-dump    { background: rgba(180,83,9,0.12); color: #B45309; border: 1px solid rgba(180,83,9,0.32); }
+.st-quant   { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(43,108,176,0.24); }
+.st-inst    { background: var(--green-soft); color: var(--green); border: 1px solid rgba(14,159,110,0.24); }
+.st-banker  { background: var(--muted); color: var(--ink-2); border: 1px solid var(--border-strong); }
+.st-lock    { background: rgba(14,159,110,0.12); color: var(--green); border: 1px solid rgba(14,159,110,0.32); }
+.st-exit    { background: rgba(217,56,62,0.12); color: var(--red); border: 1px solid rgba(217,56,62,0.32); }
+html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.32); }
+
+/* Sector Synergy Strip (Tab 03 & Stock Drawer) */
+.lm13-synergy-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--muted-2);
+  font-size: 11.2px;
+}
+.lm13-syn-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lm13-syn-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--card); font-size: 10.8px; cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+.lm13-syn-chip:hover { border-color: var(--border-strong); }
+
+/* 5-Minute Post-Market Review Ritual Checklist */
+.lm13-ritual-prog {
+  height: 5px; border-radius: 99px; background: var(--muted); overflow: hidden;
+}
+.lm13-ritual-prog-fill { height: 100%; background: var(--red); border-radius: 99px; transition: width 0.25s ease; }
+.lm13-step-list { display: flex; flex-direction: column; gap: 8px; }
+.lm13-step {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--muted-2);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.lm13-step.done { border-color: rgba(14,159,110,0.34); background: var(--card); }
+.lm13-step-chk {
+  width: 18px; height: 18px; margin-top: 2px; accent-color: var(--green); cursor: pointer;
+}
+.lm13-step-t { font-size: 12.6px; font-weight: 700; color: var(--ink-1); }
+.lm13-step-d { font-size: 11px; color: var(--ink-2); margin-top: 2px; line-height: 1.5; }
+
+/* Mobile Quick-Action 4-Button Bottom Dock (Strictly Mobile <=768px) */
+.lm13-mobile-dock {
+  display: none;
+}
+@media (max-width: 768px) {
+  body { padding-bottom: 66px; }
+  .mobile-bottom-nav { display: none !important; }
+  #btnReviewRitual { display: none !important; }
+  .topbar-right { gap: 4px !important; min-width: 0; }
+  .topbar-search { flex: 1 1 110px !important; min-width: 96px !important; max-width: 155px !important; }
+  .lm13-mobile-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--card); border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+  }
+  .lm13-md-btn {
+    border: none; background: transparent; color: var(--ink-2);
+    border-radius: 8px; padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10.4px; font-weight: 700; font-family: inherit; cursor: pointer;
+  }
+  .lm13-md-btn.active { background: var(--muted); color: var(--ink-1); }
+  .lm13-md-btn svg { width: 16px; height: 16px; }
+}

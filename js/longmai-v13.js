@@ -518,40 +518,108 @@
   }
 
   // =========================================================================
-  // WEAPON #4: 全市场游资动向雷达 × 龙虎榜席位画像 & 拉萨天团接盘警示
+  // WEAPON #4 (v13.1): 82路全谱系游资/量化/砸盘/庄股席位画像 + 3~5日锁仓/出货追踪
   // =========================================================================
+  const SEAT_STYLE_META = {
+    pattern: { lbl: "格局锁仓", cls: "st-pattern" },
+    dump:    { lbl: "一日游砸盘", cls: "st-dump" },
+    quant:   { lbl: "高频量化", cls: "st-quant" },
+    inst:    { lbl: "机构/北向", cls: "st-inst" },
+    banker:  { lbl: "庄股警惕", cls: "st-banker" },
+    lasa:    { lbl: "散户接盘", cls: "st-exit" }
+  };
+
   const YOUZI_DICT = [
-    { kw: "大连黄河路", tag: "陈小群", kind: "youzi" },
-    { kw: "北京东城", tag: "呼家楼", kind: "youzi" },
-    { kw: "北京广渠门", tag: "呼家楼", kind: "youzi" },
-    { kw: "中信建投北京朝阳门", tag: "呼家楼", kind: "youzi" },
-    { kw: "上海江苏路", tag: "章盟主", kind: "youzi" },
-    { kw: "杭州延安路", tag: "章盟主", kind: "youzi" },
-    { kw: "南京太平南路", tag: "作手新一", kind: "youzi" },
-    { kw: "宜昌珍珠路", tag: "消闲派", kind: "youzi" },
-    { kw: "宜昌沿江大道", tag: "消闲派", kind: "youzi" },
-    { kw: "西安朱雀大街", tag: "方新侠", kind: "youzi" },
-    { kw: "陕西分公司", tag: "方新侠", kind: "youzi" },
-    { kw: "上海红宝石路", tag: "炒股养家", kind: "youzi" },
-    { kw: "上海宛平南路", tag: "炒股养家", kind: "youzi" },
-    { kw: "宁波桑田路", tag: "桑田路", kind: "youzi" },
-    { kw: "绍兴解放北路", tag: "赵老哥", kind: "youzi" },
-    { kw: "上海溧阳路", tag: "孙哥", kind: "youzi" },
-    { kw: "佛山绿景路", tag: "佛山系", kind: "youzi" },
-    { kw: "佛山季华六路", tag: "佛山系", kind: "youzi" },
-    { kw: "深圳益田路", tag: "欢乐海岸/深圳帮", kind: "youzi" },
-    { kw: "北京中关村", tag: "中关村", kind: "youzi" },
-    { kw: "成都南北一环", tag: "成都系", kind: "youzi" },
-    { kw: "上海新闸路", tag: "六一中路/上海帮", kind: "youzi" },
-    { kw: "福州五四路", tag: "六一中路", kind: "youzi" },
-    { kw: "华鑫证券上海分公司", tag: "量化高频", kind: "quant" },
-    { kw: "开源证券西安西大街", tag: "量化打板", kind: "quant" },
-    { kw: "中国国际金融上海分公司", tag: "量化/机构", kind: "quant" },
-    { kw: "瑞银证券上海", tag: "外资量化", kind: "quant" },
-    { kw: "机构专用", tag: "机构专用", kind: "inst" },
-    { kw: "深股通专用", tag: "北向资金", kind: "inst" },
-    { kw: "沪股通专用", tag: "北向资金", kind: "inst" },
-    { kw: "拉萨", tag: "拉萨天团", kind: "lasa" }
+    // 一线格局锁仓游资 (pattern)
+    { kw: "大连黄河路", tag: "陈小群", style: "pattern" },
+    { kw: "大连金马路", tag: "陈小群", style: "pattern" },
+    { kw: "北京东城", tag: "呼家楼", style: "pattern" },
+    { kw: "北京广渠门", tag: "呼家楼", style: "pattern" },
+    { kw: "北京朝阳门", tag: "呼家楼", style: "pattern" },
+    { kw: "北京京广中心", tag: "呼家楼", style: "pattern" },
+    { kw: "上海江苏路", tag: "章盟主", style: "pattern" },
+    { kw: "杭州延安路", tag: "章盟主", style: "pattern" },
+    { kw: "上海建国西路", tag: "章盟主", style: "pattern" },
+    { kw: "宁波彩虹北路", tag: "章盟主", style: "pattern" },
+    { kw: "南京太平南路", tag: "作手新一", style: "pattern" },
+    { kw: "宜昌珍珠路", tag: "消闲派", style: "pattern" },
+    { kw: "宜昌沿江大道", tag: "消闲派", style: "pattern" },
+    { kw: "西安朱雀大街", tag: "方新侠", style: "pattern" },
+    { kw: "兴业证券陕西", tag: "方新侠", style: "pattern" },
+    { kw: "陕西分公司", tag: "方新侠", style: "pattern" },
+    { kw: "上海红宝石路", tag: "炒股养家", style: "pattern" },
+    { kw: "上海宛平南路", tag: "炒股养家", style: "pattern" },
+    { kw: "福州六一中路", tag: "六一中路", style: "pattern" },
+    { kw: "福州五四路", tag: "六一中路", style: "pattern" },
+    { kw: "天津东丽开发区", tag: "六一中路", style: "pattern" },
+    { kw: "上海新闸路", tag: "六一中路/上海帮", style: "pattern" },
+    { kw: "北京光华路", tag: "毛老板", style: "pattern" },
+    { kw: "北京金融大街", tag: "毛老板/大资金", style: "pattern" },
+    { kw: "宁波和源路", tag: "余哥", style: "pattern" },
+    { kw: "甬兴证券宁波", tag: "余哥", style: "pattern" },
+    { kw: "中信证券上海分公司", tag: "流沙河/上海大资金", style: "pattern" },
+    { kw: "上海静安区南京西路", tag: "上海超短帮", style: "pattern" },
+    { kw: "上海银城中路", tag: "上海超短帮", style: "pattern" },
+    { kw: "上海中山东路", tag: "中山东路", style: "pattern" },
+    { kw: "绍兴解放北路", tag: "赵老哥", style: "pattern" },
+    { kw: "上海溧阳路", tag: "孙哥", style: "pattern" },
+    { kw: "深圳益田路", tag: "欢乐海岸/深圳帮", style: "pattern" },
+    { kw: "深圳金田路", tag: "深圳帮", style: "pattern" },
+    { kw: "深圳深南大道", tag: "深圳大资金", style: "pattern" },
+    { kw: "北京中关村", tag: "中关村", style: "pattern" },
+    { kw: "西安曲江池", tag: "曲江池", style: "pattern" },
+    { kw: "厦门思明南路", tag: "思明南路", style: "pattern" },
+    { kw: "南京大钟亭", tag: "南京帮", style: "pattern" },
+    { kw: "南京庐山路", tag: "南京帮", style: "pattern" },
+    { kw: "北京远大路", tag: "低位挖掘", style: "pattern" },
+    { kw: "北京建国门", tag: "低位挖掘", style: "pattern" },
+    { kw: "宁波桑田路", tag: "桑田路", style: "pattern" },
+    { kw: "宁波江东北路", tag: "宁波游资", style: "pattern" },
+    { kw: "杭州凤起路", tag: "杭州帮", style: "pattern" },
+    { kw: "杭州庆春路", tag: "杭州帮", style: "pattern" },
+    { kw: "杭州心南路", tag: "杭州帮", style: "pattern" },
+
+    // 一日游/次日核按钮砸盘高危席位 (dump)
+    { kw: "杭州上塘路", tag: "上塘路(防砸盘)", style: "dump" },
+    { kw: "杭州体育馆", tag: "上塘路系(防砸)", style: "dump" },
+    { kw: "杭州新塘路", tag: "上塘路系(防砸)", style: "dump" },
+    { kw: "佛山绿景路", tag: "佛山系(一日游)", style: "dump" },
+    { kw: "佛山季华六路", tag: "佛山系(一日游)", style: "dump" },
+    { kw: "佛山祖庙路", tag: "佛山系(一日游)", style: "dump" },
+    { kw: "成都南北一环", tag: "成都系(一日游)", style: "dump" },
+    { kw: "成都北一环", tag: "成都系(一日游)", style: "dump" },
+    { kw: "成都蜀金路", tag: "成都系(一日游)", style: "dump" },
+    { kw: "宁波解放南路", tag: "解放南(快进出)", style: "dump" },
+    { kw: "上海武定路", tag: "武定路(快进出)", style: "dump" },
+
+    // 高频量化与外资套利席位 (quant)
+    { kw: "华鑫证券上海分公司", tag: "华鑫量化", style: "quant" },
+    { kw: "华鑫证券上海莲花路", tag: "华鑫量化", style: "quant" },
+    { kw: "华鑫证券上海凯旋北路", tag: "华鑫量化", style: "quant" },
+    { kw: "华鑫证券上海江苏路", tag: "华鑫量化", style: "quant" },
+    { kw: "华鑫证券上海淞滨路", tag: "华鑫量化", style: "quant" },
+    { kw: "华鑫证券深圳益田路", tag: "华鑫量化", style: "quant" },
+    { kw: "开源证券西安西大街", tag: "开源量化打板", style: "quant" },
+    { kw: "开源证券西安太白路", tag: "开源量化", style: "quant" },
+    { kw: "中国国际金融上海分公司", tag: "中金量化", style: "quant" },
+    { kw: "中国国际金融北京建国门", tag: "中金量化", style: "quant" },
+    { kw: "瑞银证券上海", tag: "瑞银外资量化", style: "quant" },
+    { kw: "摩根大通证券", tag: "摩根外资量化", style: "quant" },
+    { kw: "高盛（中国）", tag: "高盛外资量化", style: "quant" },
+    { kw: "高盛高华", tag: "高盛外资量化", style: "quant" },
+    { kw: "华宝证券上海", tag: "华宝量化", style: "quant" },
+    { kw: "国金证券上海互联网", tag: "量化高频", style: "quant" },
+
+    // 庄股/敏感席位警惕 (banker)
+    { kw: "温州车站大道", tag: "温州帮(警惕)", style: "banker" },
+    { kw: "温州锦绣路", tag: "温州帮(警惕)", style: "banker" },
+    { kw: "联储证券", tag: "敏感庄席", style: "banker" },
+
+    // 机构/北向/拉萨散户 (inst / lasa)
+    { kw: "机构专用", tag: "机构专用", style: "inst" },
+    { kw: "深股通专用", tag: "北向资金", style: "inst" },
+    { kw: "沪股通专用", tag: "北向资金", style: "inst" },
+    { kw: "拉萨", tag: "拉萨天团", style: "lasa" }
   ];
 
   function classifySeat(deptName) {
@@ -562,6 +630,8 @@
     return null;
   }
 
+  LM13.yzFilter = "all";
+
   async function renderYouziRadar(force = false) {
     const lm = getLM();
     const box = document.getElementById("p03SubYouzi");
@@ -569,12 +639,11 @@
     const ST = lm.ST;
     const selDash = formatYmdDash(ST.selectedYmd || ST.latestYmd);
 
-    box.innerHTML = `<div class="glass-card" style="padding:22px;text-align:center;color:var(--ink-3);font-size:12px;">正在拉取全市场龙虎榜席位与游资动向画像（${esc(selDash)}）...</div>`;
+    box.innerHTML = `<div class="glass-card" style="padding:22px;text-align:center;color:var(--ink-3);font-size:12px;">正在拉取全市场 82 路游资席位与近 3 日锁仓/出货追踪数据（${esc(selDash)}）...</div>`;
 
     let data = !force ? LM13.lhbCache.get(selDash) : null;
     if (!data) {
       try {
-        // Fetch recent LHB stock details up to selDash (auto-falls back to latest published LHB date!)
         const uList = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILSNEW&columns=SECURITY_CODE,SECURITY_NAME_ABBR,TRADE_DATE,CLOSE_PRICE,CHANGE_RATE,BILLBOARD_NET_AMT,BILLBOARD_BUY_AMT,BILLBOARD_SELL_AMT,EXPLANATION,TURNOVERRATE&pageNumber=1&pageSize=120&sortColumns=TRADE_DATE,BILLBOARD_NET_AMT&sortTypes=-1,-1&filter=(TRADE_DATE%3C%3D%27${selDash}%27)`;
         const r1 = await fetch(uList).then(r => r.json());
         const listAll = r1?.result?.data || [];
@@ -582,12 +651,24 @@
         const actualDate = String(listAll[0].TRADE_DATE || "").slice(0, 10);
         const dayStocks = listAll.filter(x => String(x.TRADE_DATE || "").slice(0, 10) === actualDate);
 
-        // Fetch all buy seats for actualDate (up to 500 seats in 1 call!)
-        const uSeats = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&pageNumber=1&pageSize=500&sortColumns=BUY&sortTypes=-1&filter=(TRADE_DATE%3D%27${actualDate}%27)`;
-        const r2 = await fetch(uSeats).then(r => r.json());
-        const seatsAll = r2?.result?.data || [];
+        // Compute lookback date (~6 calendar days prior = 3~4 trading days for 3-day lockup vs exit tracking!)
+        const dObj = new Date(`${actualDate}T00:00:00Z`);
+        dObj.setUTCDate(dObj.getUTCDate() - 6);
+        const prevStart = dObj.toISOString().slice(0, 10);
 
-        data = { actualDate, dayStocks, seatsAll };
+        const [rBuy, rSell, rPrevBuy] = await Promise.all([
+          fetch(`https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&pageNumber=1&pageSize=500&sortColumns=BUY&sortTypes=-1&filter=(TRADE_DATE%3D%27${actualDate}%27)`).then(r => r.json()).catch(() => null),
+          fetch(`https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSSELL&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&pageNumber=1&pageSize=500&sortColumns=SELL&sortTypes=-1&filter=(TRADE_DATE%3D%27${actualDate}%27)`).then(r => r.json()).catch(() => null),
+          fetch(`https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY&pageNumber=1&pageSize=500&sortColumns=TRADE_DATE,BUY&sortTypes=-1,-1&filter=(TRADE_DATE%3E%3D%27${prevStart}%27)(TRADE_DATE%3C%27${actualDate}%27)`).then(r => r.json()).catch(() => null)
+        ]);
+
+        data = {
+          actualDate,
+          dayStocks,
+          buySeats: rBuy?.result?.data || [],
+          sellSeats: rSell?.result?.data || [],
+          prevBuySeats: rPrevBuy?.result?.data || []
+        };
         LM13.lhbCache.set(selDash, data);
       } catch (e) {
         box.innerHTML = `<div class="glass-card" style="padding:20px;text-align:center;color:var(--ink-3);font-size:12px;">龙虎榜数据暂未更新或网络波动，请稍后重试（盘后 16:30 后发布当日完整龙虎榜）。</div>`;
@@ -595,7 +676,7 @@
       }
     }
 
-    const { actualDate, dayStocks, seatsAll } = data;
+    const { actualDate, dayStocks, buySeats, sellSeats, prevBuySeats } = data;
     const stockMap = new Map();
     dayStocks.forEach(s => {
       if (!stockMap.has(s.SECURITY_CODE)) {
@@ -605,51 +686,109 @@
           netWan: Math.round((+s.BILLBOARD_NET_AMT || 0) / 1e4),
           buyWan: Math.round((+s.BILLBOARD_BUY_AMT || 0) / 1e4),
           turn: +s.TURNOVERRATE || 0, reason: s.EXPLANATION || "",
-          seats: [], youziTags: new Set(), lasaBuyWan: 0, totalSeatBuyWan: 0, instNetWan: 0
+          tagObjs: new Map(), // tag -> { tag, style, buyWan }
+          todayBuyTags: new Set(), todaySellMap: new Map(), // tag -> sellWan
+          prevBuyTags: new Set(),
+          lasaBuyWan: 0, totalSeatBuyWan: 0
         });
       }
     });
 
-    const youziAgg = new Map(); // tag -> { tag, kind, totalBuyWan, picks: Map(code -> {code,name,buyWan,pct}) }
-    seatsAll.forEach(seat => {
+    const youziAgg = new Map();
+    buySeats.forEach(seat => {
       const st = stockMap.get(seat.SECURITY_CODE);
       if (!st) return;
       const buyW = Math.round((+seat.BUY || 0) / 1e4);
-      const netW = Math.round((+seat.NET || 0) / 1e4);
       st.totalSeatBuyWan += Math.max(0, buyW);
       const cls = classifySeat(seat.OPERATEDEPT_NAME);
-      if (cls) {
-        if (cls.kind === "lasa") {
-          st.lasaBuyWan += Math.max(0, buyW);
-        } else {
-          st.youziTags.add(cls.tag);
-          if (cls.kind === "inst") st.instNetWan += netW;
-          if (cls.kind === "youzi" || cls.kind === "quant") {
-            if (!youziAgg.has(cls.tag)) youziAgg.set(cls.tag, { tag: cls.tag, kind: cls.kind, totalBuyWan: 0, picks: new Map() });
-            const ag = youziAgg.get(cls.tag);
-            ag.totalBuyWan += buyW;
-            const prevP = ag.picks.get(st.code);
-            ag.picks.set(st.code, { code: st.code, name: st.name, pct: st.pct, buyWan: (prevP?.buyWan || 0) + buyW });
-          }
+      if (!cls) return;
+      if (cls.style === "lasa") {
+        st.lasaBuyWan += Math.max(0, buyW);
+      } else {
+        st.todayBuyTags.add(cls.tag);
+        const ex = st.tagObjs.get(cls.tag);
+        st.tagObjs.set(cls.tag, { tag: cls.tag, style: cls.style, buyWan: (ex?.buyWan || 0) + buyW });
+        if (cls.style === "pattern" || cls.style === "dump" || cls.style === "quant") {
+          if (!youziAgg.has(cls.tag)) youziAgg.set(cls.tag, { tag: cls.tag, style: cls.style, totalBuyWan: 0, picks: new Map() });
+          const ag = youziAgg.get(cls.tag);
+          ag.totalBuyWan += buyW;
+          const prevP = ag.picks.get(st.code);
+          ag.picks.set(st.code, { code: st.code, name: st.name, pct: st.pct, buyWan: (prevP?.buyWan || 0) + buyW });
         }
       }
     });
 
-    const stockRows = [...stockMap.values()].map(st => {
+    sellSeats.forEach(seat => {
+      const st = stockMap.get(seat.SECURITY_CODE);
+      if (!st) return;
+      const cls = classifySeat(seat.OPERATEDEPT_NAME);
+      if (cls && cls.style !== "lasa") {
+        const sellW = Math.round((+seat.SELL || 0) / 1e4);
+        st.todaySellMap.set(cls.tag, (st.todaySellMap.get(cls.tag) || 0) + sellW);
+      }
+    });
+
+    prevBuySeats.forEach(seat => {
+      const st = stockMap.get(seat.SECURITY_CODE);
+      if (!st) return;
+      const cls = classifySeat(seat.OPERATEDEPT_NAME);
+      if (cls && (cls.style === "pattern" || cls.style === "dump" || cls.style === "inst")) {
+        st.prevBuyTags.add(cls.tag);
+      }
+    });
+
+    const allRows = [...stockMap.values()].map(st => {
       const lasaRatio = st.totalSeatBuyWan > 0 ? Math.min(100, Math.round((st.lasaBuyWan / st.totalSeatBuyWan) * 100)) : 0;
-      return { ...st, lasaRatio, tagsArr: [...st.youziTags] };
-    }).sort((a, b) => (b.tagsArr.length - a.tagsArr.length) || (b.netWan - a.netWan));
+      const tags = [...st.tagObjs.values()];
+      const hasPattern = tags.some(t => t.style === "pattern");
+      const hasDump = tags.some(t => t.style === "dump");
+      const hasQuant = tags.some(t => t.style === "quant");
+      const hasBanker = tags.some(t => t.style === "banker");
+
+      // 3-Day Lockup vs Dump Tracking
+      const lockups = [], addOns = [], exits = [];
+      st.prevBuyTags.forEach(tag => {
+        const soldW = st.todaySellMap.get(tag) || 0;
+        if (soldW > 0) exits.push(`${tag}出-${soldW}万`);
+        else if (st.todayBuyTags.has(tag)) addOns.push(`${tag}加仓`);
+        else lockups.push(`${tag}锁仓`);
+      });
+
+      // Next-day premium verdict
+      let verdict = "常规博弈", vCls = "st-banker";
+      if (lasaRatio >= 35) { verdict = "拉萨接盘高危"; vCls = "st-exit"; }
+      else if (hasDump) { verdict = "含砸盘席 · 防兑现"; vCls = "st-dump"; }
+      else if (hasBanker) { verdict = "庄席警惕"; vCls = "st-banker"; }
+      else if (addOns.length || (hasPattern && lockups.length)) { verdict = "游资锁仓/加仓格局"; vCls = "st-pattern"; }
+      else if (hasPattern) { verdict = "格局游资主导"; vCls = "st-pattern"; }
+      else if (hasQuant) { verdict = "量化主导 · 防做T"; vCls = "st-quant"; }
+      else if (tags.some(t => t.style === "inst")) { verdict = "机构/北向主导"; vCls = "st-inst"; }
+
+      return { ...st, lasaRatio, tags, hasPattern, hasDump, hasQuant, hasBanker, lockups, addOns, exits, verdict, vCls };
+    }).sort((a, b) => (b.addOns.length + b.lockups.length) * 3 - (a.addOns.length + a.lockups.length) * 3 || (b.tags.length - a.tags.length) || (b.netWan - a.netWan));
 
     const topYouzi = [...youziAgg.values()].sort((a, b) => b.totalBuyWan - a.totalBuyWan).slice(0, 8);
-    const lasaWarnCnt = stockRows.filter(x => x.lasaRatio >= 35).length;
+    const cntPattern = allRows.filter(x => x.hasPattern).length;
+    const cntDump = allRows.filter(x => x.hasDump).length;
+    const cntLock = allRows.filter(x => x.lockups.length || x.addOns.length).length;
+    const cntTrack = allRows.filter(x => x.lockups.length || x.addOns.length || x.exits.length).length;
+    const cntLasa = allRows.filter(x => x.lasaRatio >= 35).length;
+
+    const filtered = allRows.filter(r => {
+      if (LM13.yzFilter === "pattern") return r.hasPattern;
+      if (LM13.yzFilter === "dump") return r.hasDump;
+      if (LM13.yzFilter === "lock") return r.lockups.length || r.addOns.length || r.exits.length;
+      if (LM13.yzFilter === "lasa") return r.lasaRatio >= 35;
+      return true;
+    });
 
     box.innerHTML = `
       <section class="glass-card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="lm13-head" style="margin-bottom:0;">
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
             <span class="sig-dot" style="background:var(--red);"></span>
-            <span class="lm13-title">全市场游资动向雷达 · 龙虎榜席位画像（${esc(actualDate)}）</span>
-            <span class="lm13-sub">共 ${stockRows.length} 只上榜 · ${topYouzi.length} 路知名游资/量化现身 · ${lasaWarnCnt} 只拉萨接盘高危</span>
+            <span class="lm13-title">全市场 82 路游资动向雷达 · 3日锁仓与砸盘预警（${esc(actualDate)}）</span>
+            <span class="lm13-sub">共 ${allRows.length} 只上榜 · ${cntPattern} 只格局游资 · ${cntDump} 只含砸盘席 · ${cntLock} 只3日锁仓/加仓 · ${cntLasa} 只拉萨高危</span>
           </div>
           <div class="lm13-actions">
             <button class="zbtn" id="btnRefreshYouzi13" type="button">↻ 刷新龙虎榜</button>
@@ -660,10 +799,14 @@
           <div class="lm13-youzi-grid">
             ${topYouzi.map(y => {
               const picks = [...y.picks.values()].sort((a, b) => b.buyWan - a.buyWan).slice(0, 3);
+              const sm = SEAT_STYLE_META[y.style] || SEAT_STYLE_META.pattern;
               return `<div class="lm13-yz-card">
                 <div class="lm13-yz-head">
-                  <span class="lm13-yz-name">${esc(y.tag)}</span>
-                  <span class="badge ${y.kind==="youzi"?"b-red":"b-blue"}" style="font-family:var(--font-mono);">买 ${(y.totalBuyWan/1e4).toFixed(2)}亿</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;">
+                    <span class="lm13-yz-name">${esc(y.tag)}</span>
+                    <span class="lm13-style-tag ${sm.cls}">${sm.lbl}</span>
+                  </span>
+                  <span style="font-family:var(--font-mono);font-size:11px;font-weight:800;color:var(--red);">买 ${(y.totalBuyWan/1e4).toFixed(2)}亿</span>
                 </div>
                 <div class="lm13-yz-picks">
                   ${picks.map(p => `<div class="lm13-yz-pick" data-open-code="${esc(p.code)}">
@@ -676,37 +819,55 @@
           </div>
         ` : ""}
 
+        <div class="lm13-yz-filters" id="lm13YzFilterBar">
+          <button class="zbtn ${LM13.yzFilter==="all"?"on":""}" data-yz-f="all" type="button">全部上榜 (${allRows.length})</button>
+          <button class="zbtn ${LM13.yzFilter==="pattern"?"on":""}" data-yz-f="pattern" type="button">格局游资 (${cntPattern})</button>
+          <button class="zbtn ${LM13.yzFilter==="dump"?"on":""}" data-yz-f="dump" type="button">含砸盘席·上塘/佛山 (${cntDump})</button>
+          <button class="zbtn ${LM13.yzFilter==="lock"?"on":""}" data-yz-f="lock" type="button">3日锁仓/加仓/出货 (${cntTrack})</button>
+          <button class="zbtn ${LM13.yzFilter==="lasa"?"on":""}" data-yz-f="lasa" type="button">拉萨高危 ≥35% (${cntLasa})</button>
+        </div>
+
         <div class="hd-tbl-wrap">
           <table class="hd-tbl">
             <thead>
               <tr>
                 <th>标的 / 代码</th>
-                <th>涨跌幅</th>
-                <th>龙虎榜净买</th>
-                <th>现身顶级游资 / 机构 / 量化</th>
-                <th>拉萨天团买入占比（&gt;35%警示）</th>
-                <th>上榜原因</th>
+                <th>涨幅 / 净买</th>
+                <th>现身游资 / 量化 / 机构席位</th>
+                <th>3日锁仓 vs 出货追踪</th>
+                <th>拉萨占比</th>
+                <th>次日溢价风向</th>
                 <th style="text-align:right;">操作</th>
               </tr>
             </thead>
             <tbody>
-              ${stockRows.slice(0, 40).map(r => {
+              ${filtered.slice(0, 45).map(r => {
                 const lasaCol = r.lasaRatio >= 35 ? "var(--red)" : r.lasaRatio >= 20 ? "var(--gold)" : "var(--green)";
+                const trackBadges = [
+                  ...r.addOns.slice(0, 2).map(x => `<span class="lm13-style-tag st-pattern">${esc(x)}</span>`),
+                  ...r.lockups.slice(0, 2).map(x => `<span class="lm13-style-tag st-lock">${esc(x)}</span>`),
+                  ...r.exits.slice(0, 2).map(x => `<span class="lm13-style-tag st-exit">${esc(x)}</span>`)
+                ].join(" ");
                 return `<tr data-open-code="${esc(r.code)}">
                   <td style="white-space:nowrap;"><b>${esc(r.name)}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${esc(r.code)}</span></td>
-                  <td style="font-family:var(--font-mono);font-weight:800;color:${r.pct>=0?"var(--red)":"var(--green)"};">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</td>
-                  <td style="font-family:var(--font-mono);font-weight:700;color:${r.netWan>=0?"var(--red)":"var(--green)"};">${r.netWan>=0?"+":""}${r.netWan}万</td>
+                  <td style="font-family:var(--font-mono);white-space:nowrap;">
+                    <b style="color:${r.pct>=0?"var(--red)":"var(--green)"};">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</b>
+                    <div style="font-size:10px;color:${r.netWan>=0?"var(--red)":"var(--green)"};">净${r.netWan>=0?"+":""}${r.netWan}万</div>
+                  </td>
                   <td>
                     <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                      ${r.tagsArr.length ? r.tagsArr.slice(0, 4).map(t => `<span class="badge ${t.includes("机构")||t.includes("北向")?"b-blue":t.includes("量化")?"b-warn":"b-red"}">${esc(t)}</span>`).join("") : `<span style="color:var(--ink-3);font-size:10.5px;">普通席位博弈</span>`}
+                      ${r.tags.length ? r.tags.slice(0, 4).map(t => {
+                        const sm = SEAT_STYLE_META[t.style] || SEAT_STYLE_META.pattern;
+                        return `<span class="lm13-style-tag ${sm.cls}">${esc(t.tag)}</span>`;
+                      }).join("") : `<span style="color:var(--ink-3);font-size:10.4px;">普通席位</span>`}
                     </div>
                   </td>
+                  <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${trackBadges || `<span style="color:var(--ink-3);font-size:10.2px;">首次上榜</span>`}</div></td>
                   <td style="white-space:nowrap;font-family:var(--font-mono);font-size:10.6px;">
                     <span class="lm13-lasa-track"><span class="lm13-lasa-fill" style="width:${r.lasaRatio}%;background:${lasaCol};"></span></span>
-                    <b style="color:${lasaCol};margin-left:5px;">${r.lasaRatio}%</b>
-                    ${r.lasaRatio>=35 ? `<span class="badge b-red" style="margin-left:4px;font-size:9.4px;">散户接盘高危</span>` : ""}
+                    <b style="color:${lasaCol};margin-left:4px;">${r.lasaRatio}%</b>
                   </td>
-                  <td style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.4px;color:var(--ink-3);">${esc(r.reason)}</td>
+                  <td style="white-space:nowrap;"><span class="lm13-style-tag ${r.vCls}">${esc(r.verdict)}</span></td>
                   <td style="text-align:right;white-space:nowrap;"><span style="color:var(--blue);font-weight:700;font-size:11px;">看席位→</span></td>
                 </tr>`;
               }).join("")}
@@ -717,6 +878,12 @@
     `;
 
     box.querySelector("#btnRefreshYouzi13")?.addEventListener("click", () => renderYouziRadar(true));
+    box.querySelector("#lm13YzFilterBar")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-yz-f]");
+      if (!b) return;
+      LM13.yzFilter = b.dataset.yzF;
+      renderYouziRadar(false);
+    });
     box.querySelectorAll("[data-open-code]").forEach(el => {
       el.addEventListener("click", () => lm.openStockDrawerByCode(el.dataset.openCode));
     });
@@ -1034,6 +1201,263 @@
   }
 
   // =========================================================================
+  // v13.1 WEAPON #7: 板块共振 vs 孤龙独涨分析（Tab 03 顶部条 + 个股抽屉联动）
+  // =========================================================================
+  function computeSectorSynergy(stock) {
+    const lm = getLM();
+    const ST = lm?.ST;
+    if (!ST || !stock) return null;
+    const sec = (stock.sector || "").trim();
+    if (!sec) return { grade: "孤龙独涨", cls: "st-dump", ztCnt: 1, b2Cnt: 0, peers: [] };
+    const peers = (ST.unifiedStocks || []).filter(s => s.isZT && s.sector === sec);
+    const ztCnt = peers.length;
+    const b2Cnt = peers.filter(s => s.lbc >= 2).length;
+    if (ztCnt >= 5 || (ztCnt >= 3 && b2Cnt >= 2)) {
+      return { grade: "强主线共振", cls: "st-pattern", ztCnt, b2Cnt, peers };
+    }
+    if (ztCnt >= 2) {
+      return { grade: "温和助攻", cls: "st-quant", ztCnt, b2Cnt, peers };
+    }
+    return { grade: "孤龙独涨·防掉队", cls: "st-dump", ztCnt, b2Cnt, peers };
+  }
+
+  function renderSectorSynergyBar() {
+    const lm = getLM();
+    const ladderHost = document.getElementById("p03SubLadder");
+    if (!lm?.ST?.unifiedStocks?.length || !ladderHost) return;
+    let bar = document.getElementById("lm13SynergyBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "lm13SynergyBar";
+      bar.className = "lm13-synergy-bar";
+      ladderHost.prepend(bar);
+    }
+    const leaders = lm.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2)
+      .sort((a, b) => b.lbc - a.lbc || b.fund - a.fund).slice(0, 8);
+    if (!leaders.length) { bar.style.display = "none"; return; }
+    bar.style.display = "flex";
+    const items = leaders.map(s => ({ s, syn: computeSectorSynergy(s) }));
+    const strongCnt = items.filter(x => x.syn.grade === "强主线共振").length;
+    const loneCnt = items.filter(x => x.syn.grade.includes("孤龙")).length;
+    bar.innerHTML = `
+      <div style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+        <span class="sig-dot" style="background:var(--red);"></span>
+        <b style="color:var(--ink-1);">板块共振 vs 孤龙排雷</b>
+        <span style="color:var(--ink-3);">主线助攻 ${strongCnt} 只 · 孤龙独涨 ${loneCnt} 只</span>
+      </div>
+      <div class="lm13-syn-chips">
+        ${items.slice(0, 6).map(({ s, syn }) => `
+          <span class="lm13-syn-chip" data-open-code="${esc(s.code)}" title="${esc(s.sector)} 板块共 ${syn.ztCnt} 家涨停（${syn.b2Cnt} 只 2B+）">
+            <b>${esc(s.name)}</b>
+            <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${s.lbc}B·${esc(s.sector)}</span>
+            <span class="lm13-style-tag ${syn.cls}">${syn.grade} (${syn.ztCnt}家)</span>
+          </span>
+        `).join("")}
+      </div>
+    `;
+    bar.querySelectorAll("[data-open-code]").forEach(el => {
+      el.addEventListener("click", () => lm.openStockDrawerByCode(el.dataset.openCode));
+    });
+  }
+
+  function injectDrawerSynergy() {
+    const lm = getLM();
+    const dr = document.getElementById("stockDrawer");
+    const cur = lm?.ST?.currentStockObj;
+    if (!dr || !cur || !dr.classList.contains("open")) return;
+    const syn = computeSectorSynergy(cur);
+    if (!syn) return;
+    let strip = document.getElementById("lm13DrawerSyn");
+    const target = dr.querySelector(".dr-body") || dr.querySelector(".drawer-body") || dr;
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "lm13DrawerSyn";
+      strip.className = "lm13-synergy-bar";
+      strip.style.marginBottom = "8px";
+      target.prepend(strip);
+    }
+    const peerNames = syn.peers.filter(p => p.code !== cur.code).slice(0, 5).map(p => `${p.name}(${p.lbc}B)`).join("、");
+    strip.innerHTML = `
+      <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span class="sig-dot" style="background:${syn.cls==="st-pattern"?"var(--red)":syn.cls==="st-quant"?"var(--blue)":"var(--gold)"};"></span>
+        <b>板块联动评估（${esc(cur.sector || "--")}）：</b>
+        <span class="lm13-style-tag ${syn.cls}">${syn.grade}</span>
+        <span style="color:var(--ink-2);">同板块 ${syn.ztCnt} 家涨停（${syn.b2Cnt} 只 2B+）${peerNames ? ` · 助攻：${esc(peerNames)}` : " · 无后排助攻"}</span>
+      </span>
+    `;
+  }
+
+  // =========================================================================
+  // v13.1 WEAPON #8: 盘后 5 分钟一键复盘仪式向导 (aligned with v3.0 SOP)
+  // =========================================================================
+  function getRitualKey() {
+    const ymd = getLM()?.ST?.selectedYmd || new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    return `lm13_ritual_${ymd}`;
+  }
+  function loadRitualState() {
+    try { return JSON.parse(localStorage.getItem(getRitualKey()) || "{}"); } catch { return {}; }
+  }
+  function saveRitualState(st) {
+    try { localStorage.setItem(getRitualKey(), JSON.stringify(st)); } catch {}
+  }
+
+  function openRitualModal() {
+    const lm = getLM();
+    const ST = lm?.ST;
+    let ov = document.getElementById("lm13RitualOverlay");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "lm13RitualOverlay";
+      ov.className = "lm13-overlay";
+      document.body.appendChild(ov);
+      ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
+    }
+    const ymd = ST?.selectedYmd || ST?.latestYmd || "";
+    const sum = lm?.getDaySummary ? lm.getDaySummary(ymd) : null;
+    const emo = sum ? Math.round(+sum.emoScore || 50) : 50;
+    const stLbl = emo >= 75 ? "高潮·去弱留强" : emo >= 55 ? "主升·积极接力" : emo >= 32 ? "分歧·控仓轮动" : "冰点·防守盯点1";
+    const anomHigh = (ST?.anomList || []).filter(m => (m.tierLv || 4) <= 2);
+    const b2Cnt = (ST?.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2).length;
+    const chk = loadRitualState();
+
+    const steps = [
+      {
+        id: "s1",
+        title: "第 1 步 · 定周期与明日仓位上限（30秒）",
+        desc: `当日情绪温度 ${emo}°（${stLbl}）· 涨停 ${sum?.ztTotal ?? "--"} 家 / 跌停 ${sum?.dtTotal ?? "--"} 家 / 炸板 ${sum?.blowRate ?? "--"}% / 最高 ${sum?.maxB ?? "--"}板（${sum?.topName || "--"}）。`,
+        btnTxt: "看大盘三轨",
+        action: () => { ov.classList.remove("open"); lm?.switchTab("p01"); }
+      },
+      {
+        id: "s2",
+        title: "第 2 步 · 查 2026 监管异动红线与补涨切换（60秒）",
+        desc: anomHigh.length
+          ? `发现 ${anomHigh.length} 只触线/明日必触高危标（${anomHigh.slice(0, 3).map(m => m.s.name).join("、")}），重点核查 10日4次异动与重点监控锁定期，并一键找低位补涨。`
+          : `当前暂未扫描到已触线高标，进入 Tab 04 复核 10日100%/30日200% 警戒区标的。`,
+        btnTxt: "去异动雷达",
+        action: () => { ov.classList.remove("open"); lm?.switchTab("p04"); }
+      },
+      {
+        id: "s3",
+        title: "第 3 步 · 扫游资龙虎榜：防上塘/佛山砸盘与拉萨接盘（60秒）",
+        desc: `检查当日 82 路游资主攻方向、3 日锁仓/加仓格局标的，剔除拉萨买入占比 ≥35% 与一日游砸盘席位重仓股。`,
+        btnTxt: "看游资雷达",
+        action: () => {
+          ov.classList.remove("open");
+          lm?.switchTab("p03");
+          setTimeout(() => document.querySelector('#p03SubNav [data-p03-sub="youzi"]')?.click(), 80);
+        }
+      },
+      {
+        id: "s4",
+        title: "第 4 步 · 锁定明日 2B+ IF-THEN 预案与弱转强备选（90秒）",
+        desc: `当前全市场共 ${b2Cnt} 只 2板+ 接力标的，核对每只「IF 可买条件 → THEN 买点 → ELSE 低于预期放弃」并点 ★ 加入自选。`,
+        btnTxt: "看明日预案",
+        action: () => { ov.classList.remove("open"); lm?.switchTab("p02"); }
+      },
+      {
+        id: "s5",
+        title: "第 5 步 · 一键双导出：生成复盘日报 (.md) + 通达信自选 (.ebk)（30秒）",
+        desc: `把复盘日报归档至 Google Drive「木子 / AI保存/」，并把明日自选池 3 秒导入通达信/同花顺，彻底闭环。`,
+        btnTxt: "导出 .ebk 自选",
+        action: () => { ov.classList.remove("open"); openExportModal("relay2b"); }
+      }
+    ];
+
+    const doneCnt = steps.filter(s => chk[s.id]).length;
+    ov.innerHTML = `
+      <div class="lm13-dialog">
+        <div class="lm13-dialog-h">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sig-dot" style="background:var(--red);"></span>
+            <span style="font-size:14.5px;font-weight:800;color:var(--ink-1);">盘后 5 分钟复盘仪式（${esc(formatYmdDash(ymd))}）</span>
+            <span class="badge ${doneCnt===5?"b-green":"b-blue"}" id="lm13RitualBadge">${doneCnt} / 5 已完成</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="zbtn" id="lm13RitualExportMd" type="button">导出复盘日报 (.md)</button>
+            <button class="zbtn" id="lm13RitualClose" type="button">关闭</button>
+          </div>
+        </div>
+        <div class="lm13-dialog-b">
+          <div class="lm13-ritual-prog"><div class="lm13-ritual-prog-fill" id="lm13RitualFill" style="width:${doneCnt*20}%;"></div></div>
+          <div class="lm13-step-list">
+            ${steps.map(s => `
+              <div class="lm13-step ${chk[s.id]?"done":""}" data-step-row="${s.id}">
+                <input class="lm13-step-chk" type="checkbox" data-step-chk="${s.id}" ${chk[s.id]?"checked":""} />
+                <div>
+                  <div class="lm13-step-t">${esc(s.title)}</div>
+                  <div class="lm13-step-d">${esc(s.desc)}</div>
+                </div>
+                <button class="zbtn" data-step-go="${s.id}" type="button">${esc(s.btnTxt)}</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+    ov.classList.add("open");
+    ov.querySelector("#lm13RitualClose").addEventListener("click", () => ov.classList.remove("open"));
+    ov.querySelector("#lm13RitualExportMd").addEventListener("click", () => document.getElementById("btnExportReview")?.click());
+    steps.forEach(s => {
+      ov.querySelector(`[data-step-go="${s.id}"]`)?.addEventListener("click", s.action);
+      ov.querySelector(`[data-step-chk="${s.id}"]`)?.addEventListener("change", (e) => {
+        const next = loadRitualState();
+        next[s.id] = e.target.checked;
+        saveRitualState(next);
+        e.target.closest(".lm13-step")?.classList.toggle("done", e.target.checked);
+        const cnt = steps.filter(x => next[x.id]).length;
+        const bd = ov.querySelector("#lm13RitualBadge");
+        const fl = ov.querySelector("#lm13RitualFill");
+        if (bd) { bd.textContent = `${cnt} / 5 已完成`; bd.className = `badge ${cnt===5?"b-green":"b-blue"}`; }
+        if (fl) fl.style.width = `${cnt * 20}%`;
+      });
+    });
+  }
+
+  // =========================================================================
+  // v13.1 WEAPON #9: 手机端极速盯盘底部 4 键作战栏 (Strictly Mobile <=768px)
+  // =========================================================================
+  function injectMobileDock() {
+    if (document.getElementById("lm13MobileDock")) return;
+    const dock = document.createElement("nav");
+    dock.id = "lm13MobileDock";
+    dock.className = "lm13-mobile-dock";
+    dock.setAttribute("aria-label", "手机端极速盯盘导航");
+    dock.innerHTML = `
+      <button class="lm13-md-btn active" data-md-act="p01" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>
+        <span>大盘三轨</span>
+      </button>
+      <button class="lm13-md-btn" data-md-act="auction" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>竞价弱转强</span>
+      </button>
+      <button class="lm13-md-btn" data-md-act="p04" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>异动红线</span>
+      </button>
+      <button class="lm13-md-btn" data-md-act="ritual" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>5分复盘</span>
+      </button>
+    `;
+    document.body.appendChild(dock);
+    dock.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-md-act]");
+      if (!b) return;
+      const lm = getLM();
+      const act = b.dataset.mdAct;
+      dock.querySelectorAll(".lm13-md-btn").forEach(x => x.classList.toggle("active", x === b));
+      if (act === "p01") lm?.switchTab("p01");
+      else if (act === "p04") lm?.switchTab("p04");
+      else if (act === "auction") {
+        lm?.switchTab("p02");
+        setTimeout(() => document.querySelector('#p02SubNav [data-p02-sub="auction"]')?.click(), 80);
+      } else if (act === "ritual") openRitualModal();
+    });
+  }
+
+  // =========================================================================
   // BOOTSTRAP & EVENT WIRING (Non-destructive integration with index.html)
   // =========================================================================
   function wireV13() {
@@ -1052,11 +1476,12 @@
       }, true);
     }
 
-    // 2. Wire Export .ebk buttons (topbar + sidebar watchlist)
+    // 2. Wire Export .ebk & 5-Min Ritual buttons
     document.getElementById("btnExportEbk")?.addEventListener("click", () => openExportModal("relay2b"));
     document.getElementById("btnWatchExportEbk")?.addEventListener("click", () => openExportModal("watch"));
+    document.getElementById("btnReviewRitual")?.addEventListener("click", () => openRitualModal());
 
-    // 3. Wire Tab 03 5th sub-tab (Youzi LHB Radar)
+    // 3. Wire Tab 03 5th sub-tab (Youzi LHB Radar) & Sector Synergy Strip
     document.getElementById("p03SubNav")?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-p03-sub]");
       if (!b) return;
@@ -1073,8 +1498,12 @@
           renderYouziRadar(false);
         } else {
           yzBox.style.display = "none";
+          if (sub === "ladder") setTimeout(renderSectorSynergyBar, 80);
         }
       }
+    });
+    document.querySelectorAll('[data-tab-go="p03"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(renderSectorSynergyBar, 120));
     });
 
     // 4. Wire Tab 02 Auction sub-tab click to render Weapon #1
@@ -1093,15 +1522,26 @@
       injectCatchupButtonsIntoAnomGrid();
     }
 
-    // 6. Hook Tab 06 click & journal updates for Weapon #5 Equity Attribution
+    // 6. Observe #stockDrawer to inject live Sector Synergy strip when any stock opens
+    const dr = document.getElementById("stockDrawer");
+    if (dr) {
+      const drMo = new MutationObserver(() => { if (dr.classList.contains("open")) injectDrawerSynergy(); });
+      drMo.observe(dr, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    // 7. Hook Tab 06 click & journal updates for Weapon #5 Equity Attribution
     document.querySelectorAll('[data-tab-go="p06"]').forEach(btn => {
       btn.addEventListener("click", () => setTimeout(renderEquityAttribution, 80));
     });
     document.getElementById("btnAddJournal")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
     document.getElementById("jTbody")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
 
+    // 8. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
+    injectMobileDock();
+
     // Initial background render once main app hydrates
     setTimeout(() => {
+      renderSectorSynergyBar();
       renderEquityAttribution();
       injectCatchupButtonsIntoAnomGrid();
       runSentinelScan(false);
@@ -1120,6 +1560,8 @@
     openCatchupForCode,
     renderYouziRadar,
     renderEquityAttribution,
+    renderSectorSynergyBar,
+    openRitualModal,
     openExportModal
   };
 
