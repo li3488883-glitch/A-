@@ -302,6 +302,7 @@
         }
       });
       injectReasonBadgesIntoCards();
+      window.dispatchEvent(new CustomEvent("lm:reasons-ready"));
     } catch {}
   }
 

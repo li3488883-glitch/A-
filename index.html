@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v13.1</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v13.2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=2">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=3">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1814,36 +1814,43 @@
               </div>
               <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec03">
-                <div class="sec-t"><span class="sec-n">03</span><span>连板天梯（高密度横排 × 高清分时）× 5 日空间接力脉络</span></div>
-                <span class="sec-sub">情绪真龙不看压力位 · 默认极速横排一屏看全梯队 · 点击任意行右侧滑出完整分时/五日线/龙虎榜抽屉</span>
+                <div class="sec-t"><span class="sec-n">03</span><span>全景视觉连板天梯 · 题材纵向联动 · 5 日空间接力脉络</span></div>
+                <span class="sec-sub">一屏看清高度晋级断层与板块纵深 · 悬停或点击主线题材一键点亮全梯队 · 点击任意个股看盘抽屉</span>
               </div>
-              <section class="ladder-layout">
+              <section class="ladder-layout pyramid-mode" id="ladderLayout">
                 <div class="glass-card">
                   <div class="card-h">
                     <span id="ladderTitle">当日真实连板天梯</span>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                       <span id="promoSummary" style="font-size:11px;color:var(--blue);font-weight:600;margin-right:4px;">--</span>
                       <div class="hd-view-seg" id="ladderViewSeg">
-                        <button class="hd-view-btn active" data-ladder-view="table" type="button">☰ 极速横排</button>
-                        <button class="hd-view-btn" data-ladder-view="cards" type="button">⊞ 图卡视图</button>
+                        <button class="hd-view-btn active" data-ladder-view="pyramid" type="button">▦ 全景天梯</button>
+                        <button class="hd-view-btn" data-ladder-view="table" type="button">☰ 明细横排</button>
+                        <button class="hd-view-btn" data-ladder-view="cards" type="button">⊞ 图卡分时</button>
                       </div>
-                      <button class="zbtn on" data-spark="both" type="button">分时+K线</button>
-                      <button class="zbtn" data-spark="intraday" type="button">仅分时</button>
-                      <button class="zbtn" data-spark="kline" type="button">仅K线</button>
+                      <span id="ladderSparkBtns" style="display:none;align-items:center;gap:4px;">
+                        <button class="zbtn on" data-spark="both" type="button">分时+K线</button>
+                        <button class="zbtn" data-spark="intraday" type="button">仅分时</button>
+                        <button class="zbtn" data-spark="kline" type="button">仅K线</button>
+                      </span>
                     </div>
                   </div>
                   <div class="ladder-tower" id="ladderTower"></div>
                   <div class="zb-strip" id="zbStrip"></div>
                 </div>
 
-                <div class="glass-card" style="display:flex;flex-direction:column;">
+                <div class="glass-card ladder-analytics-card" style="display:flex;flex-direction:column;">
                   <div class="card-h">
-                    <span>5日连板空间接力脉络</span>
+                    <span>5日连板空间接力脉络 &amp; 梯队厚度漏斗</span>
                     <span style="font-size:11px;color:var(--red);font-weight:600;">实直线=连续晋级 · ✕=断板</span>
                   </div>
-                  <div class="svg-box" id="relayFlowSvg"></div>
-                  <div id="relayNote" class="relay-note-box"></div>
-                  <div id="funnelBox" style="margin-top:10px;"></div>
+                  <div class="ladder-analytics-left">
+                    <div class="svg-box" id="relayFlowSvg"></div>
+                    <div id="relayNote" class="relay-note-box"></div>
+                  </div>
+                  <div class="ladder-analytics-right">
+                    <div id="funnelBox"></div>
+                  </div>
                 </div>
               </section>
 
@@ -2131,7 +2138,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v13.1 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v13.2 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -3066,7 +3073,8 @@
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(), qsPoolCache: new Map(),
-    anomView: "table", ladderView: "table", planView: "table",
+    anomView: "table", ladderView: "pyramid", planView: "table",
+    pyrSector: "", pyrSort: "fund", pyrShowGhosts: true, pyrShow1B: false,
     ztBlowDays: 40, ztBlowOn: { zt: true, dt: true, blow: true },
     preset: "all", activeSector: "", sparkMode: "both",
     planFilter: "all", planExpand: false,
@@ -4737,7 +4745,45 @@
 
     let totalPromoNum = 0, totalPromoDen = 0;
     const visibleSecids = [];
+    const isPyramid = ST.ladderView === "pyramid";
     const isTbl = ST.ladderView === "table";
+    const layoutEl = document.getElementById("ladderLayout");
+    if (layoutEl) layoutEl.classList.toggle("pyramid-mode", isPyramid);
+    const sparkBtnsEl = document.getElementById("ladderSparkBtns");
+    if (sparkBtnsEl) sparkBtnsEl.style.display = isPyramid ? "none" : "inline-flex";
+
+    // Pre-compute sector stats & deterministic distinct colors for top active sectors
+    const SEC_PALETTE = [
+      ["#C83238", "rgba(200,50,56,0.10)"],
+      ["#2B6CB0", "rgba(43,108,176,0.10)"],
+      ["#0E9F6E", "rgba(14,159,110,0.10)"],
+      ["#C97A16", "rgba(201,122,22,0.11)"],
+      ["#6D4AFF", "rgba(109,74,255,0.10)"],
+      ["#0891B2", "rgba(8,145,178,0.10)"],
+      ["#B83280", "rgba(184,50,128,0.10)"],
+      ["#4D7C0F", "rgba(77,124,15,0.10)"],
+      ["#B45309", "rgba(180,83,9,0.10)"],
+      ["#475569", "rgba(71,85,105,0.10)"]
+    ];
+    const getTheme = s => {
+      const p = (window.V9?.reasonMap?.get(s.code)?.plate || "").trim();
+      return p || s.sector || "其他";
+    };
+    const secStatMap = new Map();
+    ztStocks.forEach(s => {
+      const k = getTheme(s);
+      if (!secStatMap.has(k)) secStatMap.set(k, { sec: k, total: 0, cnt2B: 0, maxB: 0 });
+      const st = secStatMap.get(k);
+      st.total++;
+      if (s.lbc >= 2) st.cnt2B++;
+      if (s.lbc > st.maxB) st.maxB = s.lbc;
+    });
+    const rankedSectors = [...secStatMap.values()].sort((a, b) => (b.cnt2B - a.cnt2B) || (b.maxB - a.maxB) || (b.total - a.total));
+    const secColorMap = new Map();
+    rankedSectors.forEach((it, idx) => {
+      secColorMap.set(it.sec, SEC_PALETTE[idx % SEC_PALETTE.length]);
+    });
+    const getSecColor = sec => secColorMap.get(sec || "其他") || ["#64748B", "rgba(100,116,139,0.10)"];
 
     function renderSortPills(tierKey, curSort, options) {
       return options.map(([k, lbl]) => `<button class="tsort ${curSort===k?"active":""}" data-tsort-tier="${tierKey}" data-tsort-val="${k}" type="button">${lbl}</button>`).join("");
@@ -4900,35 +4946,305 @@
       </div>`);
     }
 
-    document.getElementById("ladderTitle").textContent = `${ST.selectedYmd.slice(4,6)}.${ST.selectedYmd.slice(6)} 真实连板天梯（共 ${cur.zt.total} 涨停 · 最高 ${cur.maxB} 板）`;
+    const curZtSet = new Set(cur.zt.pool.map(x => String(x.c)));
+    const prevHighCodes = prevEntry ? prevEntry.zt.pool.filter(x => (+x.lbc || 1) >= 3) : [];
+    const brokenHigh = prevHighCodes.filter(x => !curZtSet.has(String(x.c)));
+
+    document.getElementById("ladderTitle").textContent = `${ST.selectedYmd.slice(4,6)}.${ST.selectedYmd.slice(6)} ${isPyramid ? "全景视觉连板天梯" : "真实连板天梯"}（共 ${cur.zt.total} 涨停 · 最高 ${cur.maxB} 板）`;
     document.getElementById("promoSummary").textContent = totalPromoDen > 0
       ? `2板以上晋级率 ${totalPromoNum}/${totalPromoDen} (${Math.round(totalPromoNum/totalPromoDen*100)}%)` : `连板梯队 ${heights.reduce((a,h)=>a+grouped[h].length,0)} 只`;
-    document.getElementById("ladderTower").innerHTML = rowsHtml.join("");
 
-    // Bind tier sort & expand controls
-    document.querySelectorAll("[data-tsort-tier]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        ST.tierSort[btn.dataset.tsortTier] = btn.dataset.tsortVal;
+    if (isPyramid) {
+      const total2B = heights.reduce((a, h) => a + grouped[h].length, 0);
+      const topH = heights[0] || 0;
+      const topLeader = topH ? sortTierList(grouped[topH], "fund")[0] : null;
+      const promoPct = totalPromoDen > 0 ? Math.round(totalPromoNum / totalPromoDen * 100) : 0;
+      const topSec = rankedSectors[0];
+      const maxFundAll = Math.max(0.5, ...ztStocks.map(s => +s.fund || 0));
+      const loneCount = heights.filter(h => h >= 3).reduce((acc, h) => acc + grouped[h].filter(s => (secStatMap.get(getTheme(s))?.total || 1) <= 1).length, 0);
+      const tierBreakdown = heights.map(h => `${h}B·${grouped[h].length}`).join(" / ") || "无连板";
+
+      const shapeInfo = s => {
+        if (s.is20) return { txt: `+${s.pct.toFixed(1)}%`, bg: "#0E9F6E" };
+        if (s.isYizi) return { txt: "一字", bg: "#D9383E" };
+        if (s.passiveAfternoon) return { txt: `午后 ${s.fbtStr}`, bg: "#C97A16" };
+        if (s.fbt && s.fbt <= 93500) return { txt: `秒板 ${s.fbtStr}`, bg: "#2B6CB0" };
+        return { txt: `换手 ${s.fbtStr}`, bg: "#0E9F6E" };
+      };
+
+      const renderPyrTile = (s, isTopFloor = false) => {
+        const theme = getTheme(s);
+        const [secCol, secBg] = getSecColor(theme);
+        const secTotal = secStatMap.get(theme)?.total || 1;
+        const isLone = !s.is20 && s.lbc >= 3 && secTotal <= 1;
+        const sh = shapeInfo(s);
+        const starred = isWatchlisted(s.code);
+        const sel = s.code === ST.selectedCode ? "selected" : "";
+        const sealPct = Math.min(100, Math.max(6, Math.round(Math.log1p(Math.max(0, +s.fund || 0)) / Math.log1p(maxFundAll) * 100)));
+        const rObj = window.V9?.reasonMap?.get(s.code);
+        const reasonShort = rObj?.reason ? `${rObj.plate ? `[${rObj.plate}] ` : ""}${rObj.reason}` : "";
+        const spanShow = s.spanTxt && s.spanTxt !== `${s.lbc}连板` ? s.spanTxt : "";
+        return `
+          <div class="pyr-tile ${isTopFloor ? "hero-tile" : ""} ${s.hasHardRed ? "red-alert" : ""} ${sel}"
+               style="--sec-col:${secCol};--sec-bg:${secBg};"
+               data-open-code="${s.code}" data-tile-sector="${theme}" data-is-lone="${isLone ? "1" : "0"}">
+            <div class="pyr-t-top">
+              <div class="pyr-t-name-wrap">
+                <span class="pyr-t-name">${s.name}</span>
+                <span class="pyr-shape-tag" style="background:${sh.bg};">${sh.txt}</span>
+              </div>
+              <button class="star-btn ${starred ? "starred" : ""}" data-star-code="${s.code}" type="button" style="width:20px;height:20px;font-size:12px;">${starred ? "★" : "☆"}</button>
+            </div>
+            <div class="pyr-t-mid">
+              <span class="pyr-sec-chip" data-hover-sec="${theme}"><span class="pyr-sec-dot" style="background:${secCol};"></span>${theme}${secTotal > 1 ? ` · ${secTotal}家` : ""}</span>
+              ${isTopFloor ? `<span class="pyr-crown-chip">空间龙</span>` : ""}
+              ${spanShow ? `<span class="pyr-span-chip">${spanShow}</span>` : ""}
+              ${isLone ? `<span class="pyr-lone-chip">孤龙</span>` : ""}
+              ${s.hasHardRed ? `<span class="pyr-anom-chip" title="${s.flags[0]?.t || ""}">⚠异动</span>` : ""}
+            </div>
+            <div class="pyr-seal-bar"><div class="pyr-seal-fill" style="width:${sealPct}%;"></div></div>
+            <div class="pyr-t-metrics">
+              <span class="pyr-t-fund">${s.fund > 0 ? `封 ${s.fund}亿` : `额 ${s.amt}亿`}</span>
+              <span>换 ${s.turn}%</span>
+              <span>额 ${s.amt}亿</span>
+            </div>
+            <div class="pyr-t-reason v11-reason-slot" data-reason-code="${s.code}" title="${reasonShort}">${reasonShort}</div>
+          </div>
+        `;
+      };
+
+      const topLensSectors = rankedSectors.filter(x => x.cnt2B > 0 || x.total >= 2).slice(0, 9);
+      const floorsHtml = heights.map((h, fIdx) => {
+        const arr = sortTierList(grouped[h], ST.pyrSort || "fund");
+        const prevDen = prevByBoard[h - 1] || 0;
+        const rate = prevDen > 0 ? Math.round(arr.length / prevDen * 100) : null;
+        const rateCol = rate === null ? "var(--ink-3)" : (rate >= 40 ? "#D9383E" : rate >= 15 ? "#C97A16" : "#64748B");
+        const isBottleneck = prevDen >= 5 && rate !== null && rate < 15;
+        const brokenThisFloor = (ST.pyrShowGhosts && h >= 3 && prevEntry)
+          ? prevEntry.zt.pool.filter(x => (+x.lbc || 1) === (h - 1) && !curZtSet.has(String(x.c)))
+          : [];
+        const flCol = tierColors(h);
+        return `
+          <div class="pyr-floor ${fIdx === 0 ? "top-crown" : ""}" style="--fl-col:${flCol};">
+            <div class="pyr-pillar">
+              <div class="pyr-fl-head">
+                <span class="pyr-fl-num">${h}连板</span>
+                <span class="pyr-fl-cnt">${arr.length}只</span>
+              </div>
+              ${prevDen > 0 ? `
+                <div class="pyr-promo-row">
+                  <span>晋级 ${arr.length}/${prevDen}</span>
+                  <span style="color:${rateCol};font-weight:800;">${rate}%</span>
+                </div>
+                <div class="pyr-promo-track"><div class="pyr-promo-fill" style="width:${Math.min(100, Math.max(4, rate))}%;background:${rateCol};"></div></div>
+              ` : `<div class="pyr-fl-sub">无昨日对比基准</div>`}
+              <div class="pyr-fl-sub">
+                ${isBottleneck ? `<span class="pyr-gap-tag">晋级断层</span>` : ""}
+                ${brokenThisFloor.length ? `<span>掉队 ${brokenThisFloor.length}只</span>` : (prevDen > 0 && arr.length === prevDen ? `<span style="color:var(--red);font-weight:700;">全员晋级</span>` : "")}
+              </div>
+            </div>
+            <div class="pyr-body">
+              <div class="pyr-grid">${arr.map(s => renderPyrTile(s, fIdx === 0)).join("")}</div>
+              ${brokenThisFloor.length ? `
+                <div class="pyr-ghost-strip">
+                  <span class="pyr-ghost-lbl">昨日${h - 1}B冲${h}B失败 (${brokenThisFloor.length})：</span>
+                  ${brokenThisFloor.slice(0, 8).map(g => `
+                    <span class="pyr-ghost-pill" data-open-code="${g.c}" title="点击查看昨日${h - 1}板断板个股详情">
+                      <span class="pyr-ghost-x">✕</span>${g.n}
+                    </span>
+                  `).join("")}
+                  ${brokenThisFloor.length > 8 ? `<span style="color:var(--ink-3);">+${brokenThisFloor.length - 8}只</span>` : ""}
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      });
+
+      // 20cm Leaders Floor
+      if (all20.length) {
+        const s20 = sortTierList(all20, "amt").slice(0, 8);
+        floorsHtml.push(`
+          <div class="pyr-floor" style="--fl-col:#0E9F6E;">
+            <div class="pyr-pillar">
+              <div class="pyr-fl-head">
+                <span class="pyr-fl-num" style="font-size:17px;">20cm</span>
+                <span class="pyr-fl-cnt">${all20.length}只</span>
+              </div>
+              <div class="pyr-fl-sub">创业/科创 ≥10%<br/>先于龙与大中军</div>
+            </div>
+            <div class="pyr-body">
+              <div class="pyr-grid">${s20.map(s => renderPyrTile(s, false)).join("")}</div>
+            </div>
+          </div>
+        `);
+      }
+
+      // Collapsible First-Board Micro-Grid
+      if (all1B.length) {
+        const sorted1 = sortTierList(all1B, ST.pyrSort || "fund");
+        const shown1 = ST.pyrShow1B ? sorted1 : sorted1.slice(0, 12);
+        floorsHtml.push(`
+          <div class="pyr-floor" style="--fl-col:#64748B;">
+            <div class="pyr-pillar">
+              <div class="pyr-fl-head">
+                <span class="pyr-fl-num" style="font-size:17px;">首板</span>
+                <span class="pyr-fl-cnt">${all1B.length}只</span>
+              </div>
+              <div class="pyr-fl-sub">后排助攻与新发酵</div>
+              ${all1B.length > 12 ? `<button class="zbtn" id="btnPyrToggle1B" type="button" style="margin-top:2px;font-size:10px;padding:2px 6px;">${ST.pyrShow1B ? "收起至12只 ▴" : `展开全部 ${all1B.length}只 ▾`}</button>` : ""}
+            </div>
+            <div class="pyr-body">
+              <div class="pyr-1b-grid">
+                ${shown1.map(s => {
+                  const theme = getTheme(s);
+                  const [secCol] = getSecColor(theme);
+                  return `<div class="pyr-1b-tile" style="--sec-col:${secCol};" data-open-code="${s.code}" data-tile-sector="${theme}" data-is-lone="0">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                      <strong style="font-size:11.8px;color:var(--ink-1);">${s.name}</strong>
+                      <span class="mono" style="font-size:10px;color:var(--red);font-weight:700;">${s.fund > 0 ? `封${s.fund}亿` : s.fbtStr}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);">
+                      <span>${theme}</span>
+                      <span class="mono">${s.isYizi ? "一字" : s.fbtStr} · 换${s.turn}%</span>
+                    </div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      document.getElementById("ladderTower").innerHTML = `
+        <div class="pyr-kpi-strip">
+          <div class="pyr-kpi">
+            <span class="pyr-kpi-lbl">最高空间板</span>
+            <span class="pyr-kpi-val" style="color:var(--red);">${topH ? `${topH}连板` : "0板"} <span class="pyr-kpi-sub">${topLeader ? `${topLeader.name} · ${getTheme(topLeader)}` : "无连板"}</span></span>
+          </div>
+          <div class="pyr-kpi">
+            <span class="pyr-kpi-lbl">2B+ 连板结构</span>
+            <span class="pyr-kpi-val">${total2B}只 <span class="pyr-kpi-sub">${tierBreakdown}</span></span>
+          </div>
+          <div class="pyr-kpi">
+            <span class="pyr-kpi-lbl">2板+ 整体晋级率</span>
+            <span class="pyr-kpi-val" style="color:${promoPct >= 30 ? "var(--red)" : promoPct >= 15 ? "var(--amber)" : "var(--ink-1)"};">${promoPct}% <span class="pyr-kpi-sub">${totalPromoNum}/${totalPromoDen || "--"} · 封板率 ${(100 - cur.blowRate).toFixed(0)}%</span></span>
+          </div>
+          <div class="pyr-kpi">
+            <span class="pyr-kpi-lbl">最强题材纵深</span>
+            <span class="pyr-kpi-val">${topSec ? topSec.sec : "--"} <span class="pyr-kpi-sub">${topSec ? `共${topSec.total}涨停 · ${topSec.cnt2B}只连板` : ""}</span></span>
+          </div>
+        </div>
+
+        <div class="pyr-lens-bar" id="pyrLensBar">
+          <div class="pyr-lens-pills">
+            <button class="pyr-sec-pill ${!ST.pyrSector ? "active" : ""}" data-pyr-sec="" type="button">全部题材 (${total2B})</button>
+            ${topLensSectors.map(it => {
+              const [c] = getSecColor(it.sec);
+              const act = ST.pyrSector === it.sec ? "active" : "";
+              return `<button class="pyr-sec-pill ${act}" data-pyr-sec="${it.sec}" type="button">
+                <span class="pyr-sec-dot" style="background:${c};"></span>${it.sec} <span style="opacity:0.75;">${it.maxB >= 2 ? `${it.maxB}B·` : ""}${it.total}家</span>
+              </button>`;
+            }).join("")}
+            ${loneCount > 0 ? `<button class="pyr-sec-pill ${ST.pyrSector === "__LONE__" ? "active" : ""}" data-pyr-sec="__LONE__" type="button" style="border-color:rgba(201,122,22,0.4);">孤龙预警 (${loneCount})</button>` : ""}
+          </div>
+          <div class="pyr-lens-tools">
+            <button class="zbtn ${ST.pyrShowGhosts ? "on" : ""}" id="btnPyrGhosts" type="button">昨日断板对比</button>
+            <button class="zbtn ${(ST.pyrSort || "fund") === "fund" ? "on" : ""}" data-pyr-sort="fund" type="button">按封单</button>
+            <button class="zbtn ${ST.pyrSort === "fbt" ? "on" : ""}" data-pyr-sort="fbt" type="button">按首封</button>
+            <button class="zbtn ${ST.pyrSort === "amt" ? "on" : ""}" data-pyr-sort="amt" type="button">按成交</button>
+          </div>
+        </div>
+
+        <div class="pyr-stairs" id="pyrStairs">${floorsHtml.join("")}</div>
+      `;
+
+      const applyPyrHighlight = (targetSec) => {
+        const tiles = document.querySelectorAll("#pyrStairs [data-tile-sector]");
+        tiles.forEach(el => {
+          if (!targetSec) {
+            el.classList.remove("dimmed", "lit");
+          } else if (targetSec === "__LONE__") {
+            const match = el.dataset.isLone === "1";
+            el.classList.toggle("lit", match);
+            el.classList.toggle("dimmed", !match);
+          } else {
+            const match = el.dataset.tileSector === targetSec;
+            el.classList.toggle("lit", match);
+            el.classList.toggle("dimmed", !match);
+          }
+        });
+      };
+      if (ST.pyrSector) applyPyrHighlight(ST.pyrSector);
+
+      const lensBar = document.getElementById("pyrLensBar");
+      lensBar?.addEventListener("click", (e) => {
+        const secBtn = e.target.closest("[data-pyr-sec]");
+        if (secBtn) {
+          const v = secBtn.dataset.pyrSec;
+          ST.pyrSector = (ST.pyrSector === v && v !== "") ? "" : v;
+          lensBar.querySelectorAll("[data-pyr-sec]").forEach(b => b.classList.toggle("active", b.dataset.pyrSec === ST.pyrSector));
+          applyPyrHighlight(ST.pyrSector);
+          return;
+        }
+        const sortBtn = e.target.closest("[data-pyr-sort]");
+        if (sortBtn) {
+          ST.pyrSort = sortBtn.dataset.pyrSort;
+          renderDragonLadder(cur, prevEntry);
+          return;
+        }
+      });
+      lensBar?.addEventListener("mouseover", (e) => {
+        if (ST.pyrSector) return;
+        const secBtn = e.target.closest("[data-pyr-sec]");
+        if (secBtn && secBtn.dataset.pyrSec) applyPyrHighlight(secBtn.dataset.pyrSec);
+      });
+      lensBar?.addEventListener("mouseleave", () => {
+        if (!ST.pyrSector) applyPyrHighlight("");
+      });
+      document.getElementById("pyrStairs")?.addEventListener("mouseover", (e) => {
+        if (ST.pyrSector) return;
+        const chip = e.target.closest("[data-hover-sec]");
+        if (chip) applyPyrHighlight(chip.dataset.hoverSec);
+      });
+      document.getElementById("pyrStairs")?.addEventListener("mouseleave", () => {
+        if (!ST.pyrSector) applyPyrHighlight("");
+      });
+      document.getElementById("btnPyrGhosts")?.addEventListener("click", () => {
+        ST.pyrShowGhosts = !ST.pyrShowGhosts;
         renderDragonLadder(cur, prevEntry);
       });
-    });
-    document.querySelectorAll("[data-exp-tier]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const tk = btn.dataset.expTier, add = +btn.dataset.expAdd;
-        const baseLim = ST.ladderView === "table" ? 12 : 6;
-        if (add === 0) ST.tierLimit[tk] = baseLim;
-        else if (add >= 900) ST.tierLimit[tk] = 999;
-        else ST.tierLimit[tk] = (ST.tierLimit[tk] || baseLim) + add;
+      document.getElementById("btnPyrToggle1B")?.addEventListener("click", () => {
+        ST.pyrShow1B = !ST.pyrShow1B;
         renderDragonLadder(cur, prevEntry);
       });
-    });
+    } else {
+      document.getElementById("ladderTower").innerHTML = rowsHtml.join("");
 
-    const prevHighCodes = prevEntry ? prevEntry.zt.pool.filter(x => (+x.lbc || 1) >= 3) : [];
-    const curZtSet = new Set(cur.zt.pool.map(x => String(x.c)));
-    const brokenHigh = prevHighCodes.filter(x => !curZtSet.has(String(x.c)));
+      // Bind tier sort & expand controls
+      document.querySelectorAll("[data-tsort-tier]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          ST.tierSort[btn.dataset.tsortTier] = btn.dataset.tsortVal;
+          renderDragonLadder(cur, prevEntry);
+        });
+      });
+      document.querySelectorAll("[data-exp-tier]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tk = btn.dataset.expTier, add = +btn.dataset.expAdd;
+          const baseLim = ST.ladderView === "table" ? 12 : 6;
+          if (add === 0) ST.tierLimit[tk] = baseLim;
+          else if (add >= 900) ST.tierLimit[tk] = 999;
+          else ST.tierLimit[tk] = (ST.tierLimit[tk] || baseLim) + add;
+          renderDragonLadder(cur, prevEntry);
+        });
+      });
+    }
+
+    window.LM13?.renderSectorSynergyBar?.();
+
     document.getElementById("zbStrip").innerHTML = `
       <span class="badge b-blue">昨日高标断板追踪</span>
-      ${brokenHigh.length ? brokenHigh.map(x => `<span class="badge b-warn">${x.n}(昨${x.lbc}B→断)</span>`).join("") : `<span class="badge b-ok">昨日3板以上全部晋级无断板!</span>`}
+      ${brokenHigh.length ? brokenHigh.map(x => `<span class="badge b-warn" data-open-code="${x.c}" style="cursor:pointer;">${x.n}(昨${x.lbc}B→断)</span>`).join("") : `<span class="badge b-ok">昨日3板以上全部晋级无断板!</span>`}
       <span style="margin-left:auto;color:var(--ink-3);font-weight:700;">炸板 ${cur.zb.total}家 · 跌停 ${cur.dt.total}家</span>
     `;
 
@@ -6713,6 +7029,9 @@
     document.querySelectorAll("#ladderViewSeg [data-ladder-view]").forEach(x => x.classList.toggle("active", x === b));
     if (_lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
   });
+  window.addEventListener("lm:reasons-ready", () => {
+    if (_lastLadderArgs && ST.ladderView === "pyramid") renderDragonLadder(..._lastLadderArgs);
+  });
   document.getElementById("anomViewSeg")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-anom-view]"); if (!b) return;
     ST.anomView = b.dataset.anomView;
@@ -7187,7 +7506,7 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=113"></script>
+  <script src="./js/v9-engine.js?v=114"></script>
   <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
@@ -7195,6 +7514,6 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=2"></script>
+  <script src="./js/longmai-v13.js?v=3"></script>
 </body>
 </html>

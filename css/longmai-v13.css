@@ -225,3 +225,475 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   .lm13-md-btn.active { background: var(--muted); color: var(--ink-1); }
   .lm13-md-btn svg { width: 16px; height: 16px; }
 }
+
+/* =========================================================================
+   v13.2 VISUAL STAIRCASE LADDER (全景视觉连板天梯 — 1-Second Trader Read)
+   ========================================================================= */
+.ladder-layout.pyramid-mode {
+  display: grid;
+  grid-template-columns: 1fr !important;
+  gap: 14px;
+}
+.ladder-layout.pyramid-mode .ladder-analytics-card {
+  display: grid !important;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.ladder-layout.pyramid-mode .ladder-analytics-card > .card-h {
+  grid-column: 1 / -1;
+}
+.ladder-layout.pyramid-mode .ladder-analytics-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ladder-layout.pyramid-mode .ladder-analytics-right {
+  min-width: 0;
+}
+
+/* Unified Ladder KPI & Sector Lens Bar */
+.pyr-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pyr-kpi {
+  background: var(--muted-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pyr-kpi-lbl {
+  font-size: 10.2px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.pyr-kpi-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-1);
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pyr-kpi-sub {
+  font-size: 10.4px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-family: inherit;
+}
+
+/* Interactive Sector Echelon Highlighter Strip */
+.pyr-lens-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 9px;
+  margin-bottom: 8px;
+  background: var(--muted-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.pyr-lens-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+}
+.pyr-sec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 10.8px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.pyr-sec-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-1);
+  transform: translateY(-1px);
+}
+.pyr-sec-pill.active {
+  background: var(--ink-1);
+  color: var(--card);
+  border-color: var(--ink-1);
+}
+.pyr-sec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.pyr-lens-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* Floor-by-Floor Staircase Architecture */
+.pyr-stairs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pyr-floor {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+.pyr-floor.top-crown {
+  border-color: rgba(217, 56, 62, 0.36);
+  box-shadow: 0 2px 12px rgba(217, 56, 62, 0.05);
+}
+.pyr-pillar {
+  position: relative;
+  padding: 10px 11px 10px 14px;
+  background: var(--muted-2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.pyr-pillar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--fl-col, var(--red));
+}
+.pyr-fl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pyr-fl-num {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--fl-col, var(--ink-1));
+  line-height: 1.05;
+}
+.pyr-fl-cnt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+}
+.pyr-promo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.4px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+}
+.pyr-promo-track {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.pyr-promo-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+.pyr-fl-sub {
+  font-size: 10px;
+  color: var(--ink-3);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pyr-gap-tag {
+  font-size: 9.6px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(201, 122, 22, 0.14);
+  color: var(--amber);
+}
+
+/* Right Floor Body + Tile Grid */
+.pyr-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pyr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.pyr-floor.top-crown .pyr-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+/* Individual High-Signal Stock Tile */
+.pyr-tile {
+  position: relative;
+  background: var(--surface, var(--card));
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--sec-col, var(--border-strong));
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.16s ease;
+}
+.pyr-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--sec-col, var(--border-strong));
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.pyr-tile.selected {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.pyr-tile.hero-tile {
+  background: linear-gradient(135deg, rgba(217, 56, 62, 0.045) 0%, var(--card) 68%);
+  border-color: rgba(217, 56, 62, 0.34);
+  border-left-width: 4px;
+}
+.pyr-tile.red-alert {
+  border-color: rgba(217, 56, 62, 0.45);
+}
+.pyr-tile.dimmed {
+  opacity: 0.24;
+  filter: grayscale(0.45);
+}
+.pyr-tile.lit {
+  border-color: var(--sec-col, var(--red));
+  box-shadow: 0 0 0 1.5px var(--sec-col, var(--red)), 0 4px 14px rgba(15, 23, 42, 0.08);
+  opacity: 1;
+}
+
+.pyr-t-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pyr-t-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.pyr-t-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pyr-shape-tag {
+  font-size: 9.8px;
+  font-weight: 800;
+  padding: 1.5px 5.5px;
+  border-radius: 5px;
+  color: #FFF;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+.pyr-t-mid {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.pyr-sec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  font-size: 10.2px;
+  font-weight: 700;
+  background: var(--sec-bg, var(--muted));
+  color: var(--sec-col, var(--ink-2));
+  white-space: nowrap;
+}
+.pyr-span-chip {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+}
+.pyr-lone-chip {
+  font-size: 9.6px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(201, 122, 22, 0.13);
+  color: var(--amber);
+}
+.pyr-anom-chip {
+  font-size: 9.6px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(217, 56, 62, 0.13);
+  color: var(--red);
+}
+.pyr-crown-chip {
+  font-size: 9.6px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--red);
+  color: #FFF;
+}
+
+/* Seal Strength Bar + 3 Battle Metrics */
+.pyr-seal-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.pyr-seal-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(217, 56, 62, 0.45), #D9383E);
+}
+.pyr-t-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  color: var(--ink-2);
+}
+.pyr-t-fund {
+  font-weight: 800;
+  color: var(--red);
+}
+.pyr-t-reason {
+  font-size: 10.2px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px dashed var(--border);
+  padding-top: 4px;
+}
+.pyr-t-reason:empty { display: none; }
+
+/* Yesterday's Failed Climbers Ghost Strip (Inside Same Floor!) */
+.pyr-ghost-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 10.5px;
+}
+.pyr-ghost-lbl {
+  color: var(--ink-3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pyr-ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-strong);
+  background: var(--muted-2);
+  color: var(--ink-2);
+  font-size: 10.4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+.pyr-ghost-pill:hover {
+  border-color: var(--red);
+  color: var(--ink-1);
+}
+.pyr-ghost-x {
+  color: var(--green);
+  font-weight: 800;
+}
+
+/* Compact 1B Micro-Grid */
+.pyr-1b-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 6px;
+}
+.pyr-1b-tile {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sec-col, var(--ink-3));
+  background: var(--muted-2);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.14s ease, opacity 0.16s ease;
+}
+.pyr-1b-tile:hover { border-color: var(--sec-col, var(--ink-1)); }
+.pyr-1b-tile.dimmed { opacity: 0.22; }
+.pyr-1b-tile.lit { border-color: var(--sec-col, var(--red)); background: var(--card); opacity: 1; }
+
+@media (max-width: 1120px) {
+  .ladder-layout.pyramid-mode .ladder-analytics-card {
+    grid-template-columns: 1fr;
+  }
+  .pyr-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .pyr-floor { grid-template-columns: 1fr; }
+  .pyr-pillar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 12px 9px 14px;
+  }
+  .pyr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pyr-floor.top-crown .pyr-grid { grid-template-columns: 1fr; }
+}
+
