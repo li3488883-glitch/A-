@@ -1357,6 +1357,12 @@
     .ai-recap-grid h3 { margin: 0; font-size: 13px; color: var(--ink-1); }
     .ai-recap-grid ul { margin: 5px 0 0; padding-inline-start: 1.2em; font-size: 13px; color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere; }
     .ai-recap-note { margin: 12px 0 0; }
+    .ai-recap-question { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted-2); }
+    .ai-recap-question label { display: block; margin-bottom: 6px; color: var(--ink-1); font-size: 13px; font-weight: 700; }
+    .ai-recap-question textarea { display: block; box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; color: var(--ink-1); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; resize: vertical; }
+    .ai-recap-question-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; }
+    .ai-recap-answer { color: var(--ink-1); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; margin: 8px 0 0; }
+    .ai-recap [hidden] { display: none !important; }
     @media (max-width: 768px) { .ai-recap-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; } }
   </style>
 </head>
@@ -1588,6 +1594,18 @@
                   <span class="ai-recap-meta" id="aiRecapDate"></span>
                   <button class="zbtn" id="aiRecapRefresh" type="button" hidden>刷新复盘</button>
                 </div>
+                <form class="ai-recap-question" id="aiRecapQuestionForm">
+                  <label for="aiRecapQuestion">问 DeepSeek</label>
+                  <textarea id="aiRecapQuestion" rows="2" maxlength="800" placeholder="例如：今天的情绪和前一交易日相比，哪里有变化？" required></textarea>
+                  <div class="ai-recap-question-actions">
+                    <button class="zbtn on" id="aiRecapAsk" type="submit" disabled>提问</button>
+                    <button class="zbtn" id="aiRecapAskCheck" type="button">检查本机连接</button>
+                    <span class="ai-recap-meta" id="aiRecapAskScope">按所选日期查收盘归档 · 需本机 DeepSeek 服务</span>
+                    <a class="ai-recap-meta" id="aiRecapAskLocal" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:8781/" hidden>打开本机问答</a>
+                  </div>
+                  <p class="ai-recap-status" id="aiRecapAskStatus" role="status" hidden></p>
+                  <p class="ai-recap-answer" id="aiRecapAnswer" hidden></p>
+                </form>
                 <p class="ai-recap-status" id="aiRecapStatus" role="status">正在等待复盘日期…</p>
                 <div class="ai-recap-body" id="aiRecapBody" hidden>
                   <p class="ai-recap-summary" id="aiRecapSummary"></p>
@@ -2503,28 +2521,57 @@
     };
   }
 
-  async function apiIndexSpot(secid, session) {
-    const path = `/api/qt/stock/get?secid=${secid}&fields=f43,f44,f45,f46,f47,f48,f57,f59,f60,f86`;
-    const response = await jsonpOnce("https://push2.eastmoney.com" + path, 4200);
-    const q = response?.data;
-    if (!q || String(q.f57) !== secid.split(".")[1]) return null;
-    const precision = +q.f59, timestamp = +q.f86 * 1000;
-    if (!Number.isInteger(precision) || precision < 0 || precision > 6 || !Number.isFinite(timestamp)
+  function makeIndexSpot({ o, c, h, l, prev, volume, turnover, timestamp, source }, session) {
+    if (!Number.isFinite(timestamp)
         || timestamp <= 0 || timestamp > Date.now() + 5 * 60000) return null;
     const clock = beijingMarketClock(timestamp);
     if (clock.ymd !== session.ymd || clock.minutes < 570) return null;
-    const [o, c, h, l, prev] = [q.f46, q.f43, q.f44, q.f45, q.f60].map(value => +value / (10 ** precision));
     if (![o, c, h, l, prev].every(value => Number.isFinite(value) && value > 0)
         || l > Math.min(o, c) || h < Math.max(o, c)) return null;
     return {
       full: clock.full, ymd: clock.ymd, d: clock.full.slice(5).replace("-", "."),
       o, c, h, l, pct: +((c / prev - 1) * 100).toFixed(2),
-      v: +q.f47 / 1e6, amt: +q.f48 / 1e8,
-      quoteAt: timestamp, quoteTime: clock.time, quoteMinutes: clock.minutes,
+      v: Number.isFinite(volume) && volume >= 0 ? volume / 1e6 : 0,
+      amt: Number.isFinite(turnover) && turnover >= 0 ? turnover / 1e8 : 0,
+      quoteAt: timestamp, quoteTime: clock.time, quoteMinutes: clock.minutes, quoteSource: source,
     };
   }
 
-  async function loadIndexSnapshot(secid, cached, session) {
+  async function apiIndexSpot(secid, session) {
+    const path = `/api/qt/stock/get?secid=${secid}&fields=f43,f44,f45,f46,f47,f48,f57,f59,f60,f86`;
+    const response = await jsonpOnce("https://push2.eastmoney.com" + path, 4200);
+    const q = response?.data;
+    if (!q || String(q.f57) !== secid.split(".")[1]) return null;
+    const precision = +q.f59;
+    if (!Number.isInteger(precision) || precision < 0 || precision > 6) return null;
+    const [o, c, h, l, prev] = [q.f46, q.f43, q.f44, q.f45, q.f60].map(value => +value / (10 ** precision));
+    return makeIndexSpot({ o, c, h, l, prev, volume: +q.f47, turnover: +q.f48, timestamp: +q.f86 * 1000, source: "东方财富" }, session);
+  }
+
+  async function apiTencentIndexSpots(session) {
+    const codes = { sh000001: "1.000001", sz399006: "0.399006", sz399107: "0.399107" };
+    const response = await fetch("https://qt.gtimg.cn/q=" + Object.keys(codes).join(","), {
+      cache: "no-store", signal: AbortSignal.timeout(4200)
+    });
+    if (!response.ok) return new Map();
+    const quotes = new Map();
+    for (const [, symbol, data] of (await response.text()).matchAll(/v_([a-z]+\d+)="([^"]+)"/g)) {
+      const secid = codes[symbol], fields = data.split("~");
+      if (!secid || fields[2] !== secid.split(".")[1]) continue;
+      const time = fields[30]?.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+      if (!time) continue;
+      const [, year, month, day, hour, minute, second] = time;
+      const timestamp = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}+08:00`);
+      const [o, c, h, l, prev] = [5, 3, 33, 34, 4].map(index => +fields[index]);
+      // Tencent's combined quote field stores price/shares traded in lots/turnover in yuan.
+      const [, volume, turnover] = (fields[35] || "").split("/").map(Number);
+      const quote = makeIndexSpot({ o, c, h, l, prev, volume, turnover, timestamp, source: "腾讯行情" }, session);
+      if (quote) quotes.set(secid, quote);
+    }
+    return quotes;
+  }
+
+  async function loadIndexSnapshot(secid, cached, session, tencentSpots) {
     const [daily, spot] = await Promise.all([
       apiIndexKline(secid, 160).catch(() => []),
       session.weekday && session.minutes >= 570
@@ -2533,7 +2580,9 @@
     ]);
     const latestCachedSpot = cached.at(-1);
     const cachedSpot = latestCachedSpot?.ymd === session.ymd && latestCachedSpot.quoteAt ? latestCachedSpot : null;
-    const quote = spot && (!cachedSpot || spot.quoteAt >= cachedSpot.quoteAt) ? spot : cachedSpot;
+    const fallback = (!spot || Date.now() - spot.quoteAt > 5 * 60000) ? (await tencentSpots).get(secid) : null;
+    const quote = [spot, fallback, cachedSpot].reduce((latest, candidate) =>
+      candidate && (!latest || candidate.quoteAt > latest.quoteAt) ? candidate : latest, null);
     const rows = daily.length && (!cached.length || daily.at(-1).ymd >= cached.at(-1).ymd) ? daily : cached;
     if (!quote) return { rows, quote: null };
     return { rows: attachMAs([...rows.filter(row => row.ymd < quote.ymd), quote].slice(-160)), quote };
@@ -2969,8 +3018,10 @@
     ST.followLatest = followLatest;
     const session = beijingMarketClock();
     try {
+      const tencentSpots = followLatest && session.weekday && session.minutes >= 570
+        ? apiTencentIndexSpots(session).catch(() => new Map()) : Promise.resolve(new Map());
       const loadIndex = (secid, cached) => followLatest || !cached.length
-        ? loadIndexSnapshot(secid, cached, session)
+        ? loadIndexSnapshot(secid, cached, session, tencentSpots)
         : Promise.resolve({ rows: cached, quote: null });
       const [sh, growth, sz, liveMeta] = await Promise.all([
         loadIndex("1.000001", ST.sseBars),
@@ -3049,10 +3100,10 @@
       if (!followLatest) showMarketStatus(`${marketDateLabel(selected)} · 历史回看`);
       else if (isCurrent && sourceTime) {
         const phase = sse[selIdx].quoteMinutes >= 900 ? "收盘" : trading ? (fresh ? "盘中快照" : "报价延迟") : session.minutes < 780 ? "午间快照" : "收盘数据待齐";
-        showMarketStatus(`${session.full} · ${phase} · 东方财富 ${sourceTime}`, trading && !!fresh);
+        showMarketStatus(`${session.full} · ${phase} · ${sse[selIdx].quoteSource} ${sourceTime}`, trading && !!fresh);
       } else if (isCurrent) showMarketStatus(`${session.full} · 日 K 归档`);
       else if (todayUnavailable && sh.quote) {
-        showMarketStatus(`${session.full} 上证 ${sh.quote.c.toFixed(2)}（东财 ${sh.quote.quoteTime}） · 当日盘面未齐，当前 ${marketDateLabel(selected)}`);
+        showMarketStatus(`${session.full} 上证 ${sh.quote.c.toFixed(2)}（${sh.quote.quoteSource} ${sh.quote.quoteTime}） · 当日盘面未齐，当前 ${marketDateLabel(selected)}`);
       } else if (session.weekday && session.minutes >= 570) {
         showMarketStatus(`${session.full} 当日行情待更新 · 当前 ${marketDateLabel(selected)}`);
       } else showMarketStatus(`${marketDateLabel(selected)} · 最近交易日`);
@@ -3165,7 +3216,7 @@
     document.getElementById("kpiRow").innerHTML = [
       ["上证指数", sseB.c.toFixed(2), `${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}% · MA5 ${sseB.ma5||"-"} / MA20 ${sseB.ma20||"-"}`, sseB.pct>=0?"#C83A33":"#166D58"],
       ["创业板指", cybB ? cybB.c.toFixed(2) : "—", cybB ? `${cybB.pct>=0?"+":""}${cybB.pct.toFixed(2)}% · 20cm主线弹性` : "当日行情未取得", cybB?.pct>=0?"#C83A33":"#166D58"],
-      ["两市成交额", amt2 === null ? "—" : `${amt2.toFixed(2)} 万亿`, amt2 === null ? "同日数据未齐" : sseB.quoteAt && szaB.quoteAt ? "东方财富盘面快照" : "日 K 量能口径", "#22517A"],
+      ["两市成交额", amt2 === null ? "—" : `${amt2.toFixed(2)} 万亿`, amt2 === null ? "同日数据未齐" : sseB.quoteAt && szaB.quoteAt ? "同日盘面快照" : "日 K 量能口径", "#22517A"],
       ["真实涨停 / 跌停", `${cur.zt.total} 涨 / ${cur.dt.total} 跌`, cur.dt.total<=3?"核按钮清零":"注意跌停压制", cur.dt.total>=20?"#166D58":"#C83A33"],
       ["真实炸板率", `${cur.blowRate}%`, `炸板 ${cur.zb.total} 家 · 封板率 ${(100-cur.blowRate).toFixed(1)}%`, cur.blowRate>=45?"#C83A33":"#22517A"],
       ["连板空间高度", `${cur.maxB} 连板`, `最高标：${cur.topName}`, cur.maxB>=6?"#C83A33":"#BC7E1D"]
@@ -6749,6 +6800,6 @@
 
 </script>
   <script src="./js/v9-engine.js?v=110"></script>
-  <script src="./js/ai-recap.js"></script>
+  <script src="./js/ai-recap.js?v=2"></script>
 </body>
 </html>

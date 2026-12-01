@@ -5,6 +5,15 @@
   const summary = document.getElementById("aiRecapSummary");
   const source = document.getElementById("aiRecapSource");
   const refresh = document.getElementById("aiRecapRefresh");
+  const questionForm = document.getElementById("aiRecapQuestionForm");
+  const questionInput = document.getElementById("aiRecapQuestion");
+  const askButton = document.getElementById("aiRecapAsk");
+  const askCheck = document.getElementById("aiRecapAskCheck");
+  const askScope = document.getElementById("aiRecapAskScope");
+  const askStatus = document.getElementById("aiRecapAskStatus");
+  const askLocal = document.getElementById("aiRecapAskLocal");
+  const answer = document.getElementById("aiRecapAnswer");
+  const localEndpoint = "http://127.0.0.1:8781/";
   const sections = [
     ["observations", document.getElementById("aiRecapObservations")],
     ["risks", document.getElementById("aiRecapRisks")],
@@ -16,11 +25,107 @@
 
   let selectedDate = null;
   let request = null;
+  let activeQuestion = null;
+
+  function showQuestionStatus(text) {
+    askStatus.textContent = text;
+    askStatus.hidden = !text;
+  }
+
+  function showQuestionConnectionError() {
+    showQuestionStatus("网页暂时连不到本机服务。若浏览器询问本地访问权限，请允许后重试，或打开本机问答。");
+    askLocal.hidden = false;
+  }
+
+  askCheck?.addEventListener("click", async () => {
+    if (activeQuestion) return;
+    askCheck.disabled = true;
+    try {
+      const response = await fetch(new URL("health", localEndpoint), {
+        mode: "cors", targetAddressSpace: "loopback", signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) throw new Error("Local connection failed");
+      const health = await response.json();
+      showQuestionStatus(health.ready ? "本机 DeepSeek 已连接，可以提问。" : "本机服务已启动，正在等待密钥配置。");
+      askLocal.hidden = !!health.ready;
+      answer.hidden = true;
+    } catch {
+      showQuestionConnectionError();
+    } finally {
+      askCheck.disabled = false;
+    }
+  });
+
+  function questionDateChanged(date) {
+    activeQuestion?.abort();
+    activeQuestion = null;
+    askButton.disabled = false;
+    askCheck.disabled = false;
+    askScope.textContent = `复盘日期 ${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)} · 按收盘归档回答`;
+    askLocal.href = `${localEndpoint}?date=${date}`;
+    askLocal.hidden = true;
+    answer.hidden = true;
+    showQuestionStatus("");
+  }
+
+  questionForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const question = questionInput.value.trim();
+    if (!selectedDate || !question || activeQuestion) return;
+
+    const date = selectedDate;
+    const controller = new AbortController();
+    activeQuestion = controller;
+    const timeout = setTimeout(() => controller.abort("timeout"), 95000);
+    askButton.disabled = true;
+    askCheck.disabled = true;
+    askLocal.hidden = true;
+    answer.hidden = true;
+    showQuestionStatus("DeepSeek 正在根据归档回答…");
+
+    try {
+      const response = await fetch(new URL("ask", localEndpoint), {
+        method: "POST",
+        mode: "cors",
+        targetAddressSpace: "loopback",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, question }),
+        signal: controller.signal,
+      });
+      const reply = await response.json();
+      if (activeQuestion !== controller) return;
+      if (!response.ok) {
+        showQuestionStatus(typeof reply.error === "string" ? reply.error : "DeepSeek 暂时没有返回答案。");
+        return;
+      }
+      if (String(reply.date).replaceAll("-", "") !== date || typeof reply.answer !== "string" ||
+          typeof reply.through_date !== "string" || !/^\d{4}-?\d{2}-?\d{2}$/.test(reply.through_date)) {
+        showQuestionStatus("收到了格式不完整的问答结果，请重试。");
+        return;
+      }
+      const through = reply.through_date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+      showQuestionStatus(`归档数据截至 ${through} · DeepSeek`);
+      answer.textContent = reply.answer;
+      answer.hidden = false;
+    } catch {
+      if (activeQuestion !== controller) return;
+      if (controller.signal.reason === "timeout") showQuestionStatus("等候超时，请稍后重试。");
+      else showQuestionConnectionError();
+    } finally {
+      clearTimeout(timeout);
+      if (activeQuestion === controller) {
+        activeQuestion = null;
+        askButton.disabled = false;
+        askCheck.disabled = false;
+      }
+    }
+  });
 
   async function load(date, force = false) {
     if (typeof date !== "string" || !/^\d{8}$/.test(date)) return;
     if (date === selectedDate && !force) return;
 
+    if (questionForm && selectedDate !== date) questionDateChanged(date);
     selectedDate = date;
     request?.abort();
     const controller = new AbortController();
