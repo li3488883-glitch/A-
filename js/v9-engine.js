@@ -862,6 +862,8 @@
     `;
 
     const code = s.code;
+    const firstIntelPanel = box.firstElementChild;
+    const isCurrent = () => LM.ST.currentStockObj?.code === code && box.firstElementChild === firstIntelPanel;
     // 1. Dual LHB Buy Top 5 + Sell Top 5 (JSONP)
     (async () => {
       try {
@@ -880,7 +882,7 @@
           data = { date: latestDate, buys, sells, buySum, sellSum, netSum: buySum - sellSum };
           V9.lhbCache.set(code, data);
         }
-        if (LM.ST.currentStockObj?.code !== code) return;
+        if (!isCurrent()) return;
         const dEl = document.getElementById("dLhbDate"), bEl = document.getElementById("dLhbBody");
         if (!data.buys.length && !data.sells.length) {
           if (dEl) dEl.textContent = "近期未上榜";
@@ -918,6 +920,7 @@
           `;
         }
       } catch {
+        if (!isCurrent()) return;
         const bEl = document.getElementById("dLhbBody");
         if (bEl) bEl.textContent = "龙虎榜接口暂忙，请稍后重试";
       }
@@ -937,7 +940,7 @@
           ann = { list, redCnt: list.filter(x => x.hits.length).length };
           V9.annCache.set(code, ann);
         }
-        if (LM.ST.currentStockObj?.code !== code) return;
+        if (!isCurrent()) return;
         const aEl = document.getElementById("dAnnBody");
         if (!aEl) return;
         if (!ann.list.length) { aEl.innerHTML = `<span class="badge b-ok">近阶段无异常公告</span>`; return; }
@@ -951,6 +954,7 @@
             </div>
           `).join("");
       } catch {
+        if (!isCurrent()) return;
         const aEl = document.getElementById("dAnnBody");
         if (aEl) aEl.textContent = "公告接口暂忙";
       }
@@ -1825,7 +1829,7 @@
         if (e.touches.length === 2) startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       }, { passive: true });
       el.addEventListener("touchmove", (e) => {
-        if (e.touches.length === 2 && startDist > 0 && el._meta) {
+        if (!el._boundChartNavigation && e.touches.length === 2 && startDist > 0 && el._meta) {
           const curDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           const ratio = curDist / startDist;
           if (Math.abs(ratio - 1) > 0.14) {
