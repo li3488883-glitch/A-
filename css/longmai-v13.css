@@ -698,25 +698,25 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 }
 
 /* =========================================================================
-   v13.3 EXCEL CYCLE STAIRCASE MATRIX (周期龙再龙 · 红阶梯 × 绿断板柱)
+   v13.4 EDITORIAL EXCEL CYCLE MATRIX (周期龙再龙 · 机构审美升级 + 无限横滑)
    ========================================================================= */
 .ex-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 7px 10px;
+  padding: 8px 12px;
   margin-bottom: 10px;
   background: var(--muted-2);
   border: 1px solid var(--border);
-  border-radius: 9px;
-  font-size: 11px;
+  border-radius: 10px;
+  font-size: 11.2px;
 }
 .ex-legend {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
   color: var(--ink-2);
   font-weight: 600;
@@ -727,8 +727,8 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   gap: 5px;
 }
 .ex-lg-swatch {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 3px;
   display: inline-block;
 }
@@ -738,49 +738,97 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   gap: 5px;
   flex-wrap: wrap;
 }
-
-.ex-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--card);
+.ex-scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 10.8px;
+  color: var(--ink-3);
 }
-.ex-tbl {
+.ex-scroll-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Smooth Horizontal Scroll Viewport + Drag-to-Pan */
+.ladder-layout > .glass-card,
+.ladder-tower {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.ex-wrap {
+  position: relative;
   width: 100%;
-  border-collapse: collapse;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+  cursor: grab;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.ex-wrap.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.ex-wrap::-webkit-scrollbar { height: 9px; }
+.ex-wrap::-webkit-scrollbar-track { background: var(--muted-2); border-radius: 0 0 12px 12px; }
+.ex-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 2px solid var(--muted-2); }
+.ex-wrap::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+.ex-tbl {
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
-  min-width: 980px;
+  width: max-content;
+  min-width: 100%;
   font-size: 11.4px;
 }
 .ex-tbl th,
 .ex-tbl td {
-  border: 1px solid var(--border);
-  padding: 5px 6px;
+  width: 152px;
+  min-width: 152px;
+  max-width: 152px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 7px;
   text-align: center;
   vertical-align: middle;
-  line-height: 1.32;
+  line-height: 1.35;
+}
+.ex-tbl tr:last-child td,
+.ex-tbl tr:last-child th {
+  border-bottom: none;
 }
 .ex-tbl .ex-sticky {
   position: sticky;
   left: 0;
-  z-index: 4;
-  width: 78px;
-  min-width: 78px;
-  background: var(--muted-2);
-  font-weight: 800;
-  color: var(--ink-1);
+  z-index: 6;
+  width: 84px;
+  min-width: 84px;
+  max-width: 84px;
+  background: var(--card);
+  font-weight: 700;
+  color: var(--ink-2);
   border-right: 1.5px solid var(--border-strong);
+  box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
 }
 
-/* Header rows matching 周期龙再龙.xlsx */
+/* Header Rows: Crisp Editorial Rhythm */
 .ex-row-date th {
-  background: var(--card);
+  background: var(--muted-2);
   color: var(--ink-1);
   font-weight: 800;
-  font-size: 11.2px;
-  padding: 6px 4px;
+  font-size: 11.4px;
+  padding: 8px 6px;
   cursor: pointer;
+  letter-spacing: -0.01em;
   transition: background 0.14s ease;
 }
 .ex-row-date th:hover:not(.ex-sticky) {
@@ -791,206 +839,344 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   color: var(--card);
 }
 .ex-row-cream td {
-  background: #FDF5DB;
-  color: #7C5810;
+  background: rgba(201, 122, 22, 0.07);
+  color: var(--ink-2);
   font-weight: 700;
   font-size: 10.6px;
   font-family: var(--font-mono);
+  padding: 5px 6px;
 }
-[data-theme="dark"] .ex-row-cream td {
-  background: rgba(201, 122, 22, 0.14);
-  color: #F2C97D;
+.ex-row-cream td .ex-temp-val {
+  font-weight: 800;
+  margin-left: 3px;
 }
 .ex-row-theme td {
-  background: var(--muted-2);
+  background: var(--card);
   color: var(--ink-2);
-  font-size: 10.2px;
-  font-weight: 700;
-}
-.ex-row-regime td.ex-reg-hot {
-  background: #F7A8AC;
-  color: #6B1117;
-  font-weight: 800;
-  font-size: 11.2px;
-}
-.ex-row-regime td.ex-reg-cold {
-  background: #9AD7F3;
-  color: #0D4463;
-  font-weight: 800;
-  font-size: 11.2px;
-}
-[data-theme="dark"] .ex-row-regime td.ex-reg-hot {
-  background: rgba(217, 56, 62, 0.34);
-  color: #FFD2D4;
-}
-[data-theme="dark"] .ex-row-regime td.ex-reg-cold {
-  background: rgba(43, 108, 176, 0.34);
-  color: #CBE8FF;
+  font-size: 10.4px;
+  font-weight: 600;
+  padding: 5px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Matrix height rows */
-.ex-h-lbl {
+/* Refined Regime Ribbon Bar (Merged Spans) */
+.ex-row-regime td {
+  padding: 5px 8px;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+.ex-row-regime td.ex-reg-hot {
+  background: linear-gradient(180deg, rgba(217, 56, 62, 0.13) 0%, rgba(217, 56, 62, 0.07) 100%);
+  color: #B91C1C;
+  border-bottom: 2px solid rgba(217, 56, 62, 0.55);
+}
+.ex-row-regime td.ex-reg-cold {
+  background: linear-gradient(180deg, rgba(43, 108, 176, 0.11) 0%, rgba(43, 108, 176, 0.05) 100%);
+  color: #1D4ED8;
+  border-bottom: 2px solid rgba(43, 108, 176, 0.42);
+}
+[data-theme="dark"] .ex-row-regime td.ex-reg-hot {
+  background: rgba(217, 56, 62, 0.22);
+  color: #FCA5A5;
+  border-bottom-color: rgba(248, 113, 113, 0.65);
+}
+[data-theme="dark"] .ex-row-regime td.ex-reg-cold {
+  background: rgba(43, 108, 176, 0.22);
+  color: #93C5FD;
+  border-bottom-color: rgba(96, 165, 250, 0.55);
+}
+
+/* Left Sticky Elevation Ruler Badges (Distinct Floor Stratification!) */
+.ex-h-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 2.5px 8px;
+  border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.6px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
-.ex-h-lbl.top-h {
-  color: var(--red);
-}
+.ex-h-6 { background: rgba(185, 28, 28, 0.14); color: #B91C1C; border: 1px solid rgba(185, 28, 28, 0.25); }
+.ex-h-5 { background: rgba(217, 56, 62, 0.13); color: #C82830; border: 1px solid rgba(217, 56, 62, 0.24); }
+.ex-h-4 { background: rgba(234, 88, 12, 0.12); color: #C2410C; border: 1px solid rgba(234, 88, 12, 0.22); }
+.ex-h-3 { background: rgba(201, 122, 22, 0.12); color: #A16207; border: 1px solid rgba(201, 122, 22, 0.22); }
+.ex-h-2 { background: rgba(43, 108, 176, 0.11); color: #1D4ED8; border: 1px solid rgba(43, 108, 176, 0.20); }
+.ex-h-1 { background: var(--muted); color: var(--ink-2); border: 1px solid var(--border); }
+[data-theme="dark"] .ex-h-6 { color: #FCA5A5; }
+[data-theme="dark"] .ex-h-5 { color: #FCA5A5; }
+[data-theme="dark"] .ex-h-4 { color: #FDBA74; }
+[data-theme="dark"] .ex-h-3 { color: #FCD34D; }
+[data-theme="dark"] .ex-h-2 { color: #93C5FD; }
+
+/* Atmospheric Floor Washes (Subtle Height-Graded Stratification!) */
 .ex-cell-empty {
   background: var(--card);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 10.2px;
 }
 .ex-cell-empty.ex-cur-col {
-  background: rgba(217, 56, 62, 0.025);
+  background: rgba(217, 56, 62, 0.02);
 }
 
-/* Signature Rose-Red Advancing Dragon Staircase Cell */
-.ex-cell-red {
-  background: #F4A3A6;
-  color: #2B090C;
-  font-weight: 800;
-  padding: 5px 5px !important;
-  transition: opacity 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+.ex-cell-tier {
+  vertical-align: top !important;
+  padding: 6px 6px !important;
+  transition: opacity 0.16s ease, box-shadow 0.16s ease;
 }
-.ex-cell-red.ex-peak {
-  background: #EC8489;
-  box-shadow: inset 0 0 0 1.5px #C82830;
+.ex-cell-tier.lv-6 {
+  background: linear-gradient(180deg, rgba(217, 56, 62, 0.16) 0%, rgba(217, 56, 62, 0.09) 100%);
 }
-[data-theme="dark"] .ex-cell-red {
-  background: rgba(217, 56, 62, 0.34);
-  color: #FFE4E6;
+.ex-cell-tier.lv-5 {
+  background: linear-gradient(180deg, rgba(217, 56, 62, 0.13) 0%, rgba(217, 56, 62, 0.07) 100%);
 }
-[data-theme="dark"] .ex-cell-red.ex-peak {
-  background: rgba(217, 56, 62, 0.50);
-  box-shadow: inset 0 0 0 1.5px #F87171;
+.ex-cell-tier.lv-4 {
+  background: linear-gradient(180deg, rgba(234, 88, 12, 0.11) 0%, rgba(234, 88, 12, 0.05) 100%);
 }
-.ex-cell-soft {
-  background: rgba(244, 163, 166, 0.24);
+.ex-cell-tier.lv-3 {
+  background: linear-gradient(180deg, rgba(201, 122, 22, 0.09) 0%, rgba(201, 122, 22, 0.04) 100%);
+}
+.ex-cell-tier.lv-2 {
+  background: rgba(43, 108, 176, 0.055);
+}
+.ex-cell-tier.lv-1 {
+  background: rgba(100, 116, 139, 0.045);
+}
+.ex-cell-tier.ex-peak {
+  box-shadow: inset 0 2.5px 0 0 #D9383E;
+}
+
+/* Elevated Floating Stock Micro-Pills inside Each Floor */
+.ex-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+.ex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 6.5px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
   color: var(--ink-1);
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
-[data-theme="dark"] .ex-cell-soft {
-  background: rgba(217, 56, 62, 0.12);
+.ex-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--red);
+  box-shadow: 0 3px 8px rgba(217, 56, 62, 0.14);
+}
+.ex-chip.is-core {
+  border-color: rgba(217, 56, 62, 0.32);
+  font-weight: 800;
+}
+.ex-chip.is-peak {
+  background: #D9383E;
+  border-color: #D9383E;
+  color: #FFFFFF;
+}
+.ex-chip.is-peak .ex-yz-dot {
+  background: #FEF08A;
+}
+.ex-yz-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #D9383E;
+  flex: none;
+}
+.ex-more-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  border: 1px dashed var(--border-strong);
+  background: var(--muted-2);
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.ex-more-pill:hover {
+  background: var(--blue);
+  color: #FFFFFF;
+  border-style: solid;
+  border-color: var(--blue);
 }
 
-/* Signature Emerald Green Vertical Break Waterfall Cell */
+/* Institutional Jade Glass Break Waterfall Column (断板绿柱) */
 .ex-cell-green {
-  background: #0EA855;
-  color: #FFFFFF;
-  font-weight: 800;
-  padding: 6px 5px !important;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(14, 159, 110, 0.06),
+      rgba(14, 159, 110, 0.06) 6px,
+      rgba(14, 159, 110, 0.015) 6px,
+      rgba(14, 159, 110, 0.015) 12px
+    ),
+    linear-gradient(180deg, rgba(14, 159, 110, 0.17) 0%, rgba(14, 159, 110, 0.08) 100%);
+  box-shadow: inset 0 3px 0 0 #0E9F6E;
+  color: #065F46;
+  padding: 8px 6px !important;
   vertical-align: middle !important;
-  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+  transition: opacity 0.16s ease, box-shadow 0.16s ease;
 }
 [data-theme="dark"] .ex-cell-green {
-  background: #0B7A40;
-  color: #E8FFF1;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(16, 185, 129, 0.10),
+      rgba(16, 185, 129, 0.10) 6px,
+      rgba(16, 185, 129, 0.03) 6px,
+      rgba(16, 185, 129, 0.03) 12px
+    ),
+    linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.10) 100%);
+  color: #A7F3D0;
+}
+.ex-break-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(14, 159, 110, 0.28);
+  backdrop-filter: blur(4px);
+}
+[data-theme="dark"] .ex-break-card {
+  background: rgba(6, 78, 59, 0.55);
+  border-color: rgba(52, 211, 153, 0.34);
 }
 .ex-break-title {
   font-size: 11px;
   font-weight: 800;
-  line-height: 1.35;
+  color: #065F46;
+  line-height: 1.25;
   cursor: pointer;
-  display: block;
 }
+[data-theme="dark"] .ex-break-title { color: #D1FAE5; }
 .ex-break-title:hover { text-decoration: underline; }
 .ex-break-sub {
-  display: inline-block;
-  margin-top: 3px;
   font-size: 9.6px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.18);
-  color: #FFFFFF;
-}
-
-/* Interactive Stock Chips inside Excel Cells */
-.ex-stk-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2.5px;
-  align-items: center;
-}
-.ex-stk {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  max-width: 100%;
-  padding: 1px 4px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 11.2px;
   font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background 0.12s ease, transform 0.12s ease;
-}
-.ex-stk:hover {
-  background: rgba(255, 255, 255, 0.45);
-  transform: scale(1.03);
-}
-[data-theme="dark"] .ex-stk:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-.ex-stk-tag {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 0 3px;
-  border-radius: 3px;
-  background: rgba(15, 23, 42, 0.14);
+  padding: 1.5px 6px;
+  border-radius: 99px;
+  background: #0E9F6E;
+  color: #FFFFFF;
   font-family: var(--font-mono);
-}
-.ex-more-cnt {
-  font-size: 9.6px;
-  font-weight: 700;
-  opacity: 0.72;
-  font-family: var(--font-mono);
-  cursor: pointer;
 }
 
-/* Diagonal Hover Spotlight across ALL columns */
-.ex-tbl.spotting .ex-cell-red,
-.ex-tbl.spotting .ex-cell-soft,
+/* Luminous Diagonal Hover Spotlight across ALL columns */
+.ex-tbl.spotting .ex-cell-tier,
 .ex-tbl.spotting .ex-cell-green {
-  opacity: 0.22;
+  opacity: 0.24;
 }
 .ex-tbl.spotting td.ex-spot-hit {
   opacity: 1 !important;
-  box-shadow: inset 0 0 0 2.5px #111827, 0 0 0 1px #111827;
+  box-shadow: inset 0 0 0 2px #D9383E, 0 4px 14px rgba(217, 56, 62, 0.16);
   position: relative;
-  z-index: 2;
+  z-index: 3;
 }
-[data-theme="dark"] .ex-tbl.spotting td.ex-spot-hit {
-  box-shadow: inset 0 0 0 2.5px #FBBF24, 0 0 0 1px #FBBF24;
+.ex-tbl.spotting .ex-chip.ex-chip-hit {
+  background: #D9383E !important;
+  border-color: #D9383E !important;
+  color: #FFFFFF !important;
+  transform: scale(1.04);
+}
+.ex-tbl.spotting .ex-chip.ex-chip-hit .ex-yz-dot {
+  background: #FEF08A;
 }
 
-/* Footer summary rows */
+/* Footer Summary Rows */
 .ex-row-emo td {
   background: var(--card);
   font-size: 10.6px;
   font-weight: 800;
+  padding: 6px 5px;
 }
 .ex-emo-pill {
   display: inline-block;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-size: 10.4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10.2px;
   font-weight: 800;
 }
-.ex-emo-hot { background: rgba(217, 56, 62, 0.14); color: var(--red); }
-.ex-emo-warm { background: rgba(201, 122, 22, 0.14); color: var(--amber); }
-.ex-emo-cold { background: rgba(43, 108, 176, 0.13); color: var(--blue); }
-.ex-emo-ice { background: rgba(14, 159, 110, 0.14); color: var(--green); }
+.ex-emo-hot { background: rgba(217, 56, 62, 0.12); color: var(--red); }
+.ex-emo-warm { background: rgba(201, 122, 22, 0.12); color: var(--amber); }
+.ex-emo-cold { background: rgba(43, 108, 176, 0.11); color: var(--blue); }
+.ex-emo-ice { background: rgba(14, 159, 110, 0.12); color: var(--green); }
 .ex-row-stats td {
   background: var(--muted-2);
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-2);
   font-weight: 600;
+  padding: 5px 5px;
 }
+
+/* Full-Tier Cell Expansion Modal/Popover (when clicking +N只) */
+.ex-pop-backdrop {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.ex-pop-card {
+  width: min(640px, 96vw);
+  max-height: 78vh;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.ex-pop-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--muted-2);
+}
+.ex-pop-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+}
+.ex-pop-item {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface, var(--card));
+  cursor: pointer;
+  display: flex; flex-direction: column; gap: 3px;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+.ex-pop-item:hover {
+  border-color: var(--red);
+  transform: translateY(-1px);
+}
+
 
 
