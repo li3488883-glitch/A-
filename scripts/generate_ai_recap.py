@@ -8,6 +8,7 @@ import os
 import re
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
+from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "data" / "daily_history.json"
 REPORTS = ROOT / "data" / "ai-recaps"
 BEIJING = timezone(timedelta(hours=8))
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.1-flash-lite"
 ENDPOINT = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
 METRIC_LABELS = {
     "ztTotal": "涨停家数",
@@ -133,8 +134,7 @@ def request_review(api_key, market_data):
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseJsonSchema": SCHEMA,
-            "thinkingConfig": {"thinkingLevel": "LOW"},
-            "maxOutputTokens": 4096,
+            "maxOutputTokens": 2600,
         },
     }
     request = Request(
@@ -143,13 +143,20 @@ def request_review(api_key, market_data):
         headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         method="POST",
     )
-    try:
-        with urlopen(request, timeout=45) as response:
-            data = json.load(response)
-    except HTTPError as error:
-        raise RecapError(f"Gemini request failed with HTTP {error.code}.") from None
-    except (URLError, OSError, ValueError):
-        raise RecapError("Gemini request could not be completed.") from None
+    for attempt in range(2):
+        try:
+            with urlopen(request, timeout=75) as response:
+                data = json.load(response)
+            break
+        except HTTPError as error:
+            if attempt or error.code not in (500, 502, 503, 504):
+                raise RecapError(f"Gemini request failed with HTTP {error.code}.") from None
+        except (URLError, OSError):
+            if attempt:
+                raise RecapError("Gemini could not respond within the retry window.") from None
+        except ValueError:
+            raise RecapError("Gemini returned an invalid API response.") from None
+        sleep(2)
 
     try:
         candidate = data["candidates"][0]
