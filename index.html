@@ -1344,6 +1344,20 @@
     .if-tbl-cell { max-width: 148px; font-size: 10.6px; line-height: 1.32; }
     .hd-tbl td { padding: 6px 8px; }
 
+    .ai-recap { scroll-margin-top: 76px; }
+    .ai-recap-entry { color: var(--blue); background: var(--blue-soft); text-decoration: none; white-space: nowrap; }
+    .ai-recap-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .ai-recap-head h2 { margin: 0; font-size: 16px; color: var(--ink-1); }
+    .ai-recap-status, .ai-recap-meta, .ai-recap-note { font-size: 12px; color: var(--ink-2); }
+    .ai-recap-status { margin: 8px 0 0; }
+    .ai-recap-body { margin-top: 10px; }
+    .ai-recap-summary { margin: 0 0 12px; color: var(--ink-1); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+    .ai-recap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .ai-recap-grid section { min-width: 0; border-top: 1px solid var(--border); padding-top: 8px; }
+    .ai-recap-grid h3 { margin: 0; font-size: 13px; color: var(--ink-1); }
+    .ai-recap-grid ul { margin: 5px 0 0; padding-inline-start: 1.2em; font-size: 13px; color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere; }
+    .ai-recap-note { margin: 12px 0 0; }
+    @media (max-width: 768px) { .ai-recap-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; } }
   </style>
 </head>
 <body>
@@ -1535,6 +1549,7 @@
               <div class="regime-bar" id="regimeRouterBar">
                 <div class="rr-left"><span class="badge b-blue">正在直连全市场涨跌家数、白黄线与昨连板(BK0816)...</span></div>
               </div>
+              <div><a class="zbtn ai-recap-entry" href="#aiRecap">AI 复盘 ↓</a></div>
 
               <!-- 100% FULL-WIDTH HERO CHART (Never Squeezed on Laptops!) -->
               <div id="heroChartHome">
@@ -1566,6 +1581,24 @@
                   </div>
                 </section>
               </div>
+
+              <section class="glass-card ai-recap" id="aiRecap" aria-labelledby="aiRecapTitle">
+                <div class="ai-recap-head">
+                  <h2 id="aiRecapTitle">AI 复盘</h2>
+                  <span class="ai-recap-meta" id="aiRecapDate"></span>
+                  <button class="zbtn" id="aiRecapRefresh" type="button" hidden>刷新复盘</button>
+                </div>
+                <p class="ai-recap-status" id="aiRecapStatus" role="status">正在等待复盘日期…</p>
+                <div class="ai-recap-body" id="aiRecapBody" hidden>
+                  <p class="ai-recap-summary" id="aiRecapSummary"></p>
+                  <div class="ai-recap-grid">
+                    <section><h3>盘面观察</h3><ul id="aiRecapObservations"></ul></section>
+                    <section><h3>风险与局限</h3><ul id="aiRecapRisks"></ul></section>
+                    <section><h3>下一交易日观察</h3><ul id="aiRecapWatch"></ul></section>
+                  </div>
+                  <p class="ai-recap-note" id="aiRecapSource"></p>
+                </div>
+              </section>
 
               <!-- v11.2 DEDICATED FULL-WIDTH EMOTION TEMPERATURE WAVE CURVE + 7-DAY CYCLE STRIP -->
               <section class="glass-card" id="emoTempWaveCard" style="min-width:0;display:flex;flex-direction:column;gap:10px;">
@@ -2976,6 +3009,7 @@
   function renderEverything() {
     const ymd = ST.selectedYmd, cur = ST.dayCache.get(ymd);
     if (!cur) return;
+    window.dispatchEvent(new CustomEvent("longmai:recap-date", { detail: ymd }));
     const sseIdx = ST.sseBars.findIndex(b => b.ymd === ymd);
     const sseB = ST.sseBars[sseIdx] || ST.sseBars[ST.sseBars.length - 1];
     const cybB = ST.cybBars.find(b => b.ymd === ymd) || ST.cybBars[ST.cybBars.length - 1];
@@ -6594,5 +6628,6 @@
 
 </script>
   <script src="./js/v9-engine.js?v=110"></script>
+  <script src="./js/ai-recap.js"></script>
 </body>
 </html>

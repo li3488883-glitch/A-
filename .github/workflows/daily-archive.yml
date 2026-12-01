@@ -6,9 +6,18 @@ on:
     - cron: '25 7 * * 1-5'
     - cron: '30 8 * * 1-5'
   workflow_dispatch:
+    inputs:
+      recap_date:
+        description: "Generate an AI recap for an archived date (YYYYMMDD or YYYY-MM-DD). Leave blank for the normal daily update."
+        type: string
+        required: false
 
 permissions:
   contents: write
+
+concurrency:
+  group: daily-a-share-archive-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   archive:
@@ -23,16 +32,30 @@ jobs:
           python-version: '3.12'
 
       - name: Fetch & update daily A-share limit-up history
+        if: github.event_name != 'workflow_dispatch' || inputs.recap_date == ''
         run: python3 scripts/update_history.py
 
-      - name: Commit & push updated history archive
+      - name: Generate Gemini closing recap
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 8 * * 1-5'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RECAP_DATE: ${{ inputs.recap_date }}
+        run: python3 scripts/generate_ai_recap.py --date "$RECAP_DATE"
+
+      - name: Commit & push updated history and recaps
         run: |
           git config user.name "LongMai Bot"
           git config user.email "bot@longmai-pro.github.io"
           git add data/daily_history.json docs/data/daily_history.json
+          shopt -s nullglob
+          recaps=(data/ai-recaps/*.json)
+          if (( ${#recaps[@]} )); then
+            git add -- "${recaps[@]}"
+          fi
           if git diff --cached --quiet; then
-            echo "No new trading day data to commit."
+            echo "No new trading day data or AI recap to commit."
           else
-            git commit -m "auto: daily A-share limit-up history archive ($(date -u +'%Y-%m-%d'))"
+            git commit -m "auto: update A-share archive and recaps ($(date -u +'%Y-%m-%d'))"
             git push
           fi
