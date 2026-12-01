@@ -303,6 +303,10 @@
       });
       injectReasonBadgesIntoCards();
       window.dispatchEvent(new CustomEvent("lm:reasons-ready"));
+      if (V9.p03Sub === "intraday") {
+        const bi = document.getElementById("p03SubIntraday");
+        if (bi) renderIntradayTimelineAndNews(bi);
+      }
     } catch {}
   }
 
@@ -1097,13 +1101,34 @@
   }
 
   async function renderIntradayTimelineAndNews(el) {
-    const zts = LM.ST.unifiedStocks.filter(s => s.isZT).sort((a, b) => a.fbt - b.fbt);
+    const allZts = LM.ST.unifiedStocks.filter(s => s.isZT).sort((a, b) => (a.fbt || 999999) - (b.fbt || 999999));
+    const cnt1B = allZts.filter(s => (s.lbc || 1) === 1).length;
+    const cntLB = allZts.length - cnt1B;
+    if (!V9.intraFilter) V9.intraFilter = "all";
+    if (V9.intraQuery == null) V9.intraQuery = "";
+    const q = String(V9.intraQuery || "").trim().toLowerCase();
+
+    const plateOf = (s) => {
+      const rObj = V9.reasonMap?.get(s.code);
+      return (rObj?.plate || "").trim() || s.sector || "其他";
+    };
+
+    const zts = allZts.filter(s => {
+      if (V9.intraFilter === "1b" && (s.lbc || 1) !== 1) return false;
+      if (V9.intraFilter === "2b" && (s.lbc || 1) < 2) return false;
+      if (q) {
+        const pl = plateOf(s).toLowerCase();
+        if (!s.name.toLowerCase().includes(q) && !s.code.includes(q) && !pl.includes(q) && !(s.sector || "").toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+
     const buckets = [
-      { lbl: "09:25 竞价一字定锚", list: zts.filter(s => s.fbt <= 92600) },
-      { lbl: "09:30–09:45 开盘黄金 15 分（真主线诞生区）", list: zts.filter(s => s.fbt > 92600 && s.fbt <= 94500) },
-      { lbl: "09:45–10:30 早盘发酵扩散", list: zts.filter(s => s.fbt > 94500 && s.fbt <= 103000) },
-      { lbl: "10:30–11:30 午盘前补涨", list: zts.filter(s => s.fbt > 103000 && s.fbt <= 113000) },
-      { lbl: "13:00–15:00 午后情绪与尾盘偷袭（防被动带板）", list: zts.filter(s => s.fbt > 113000) }
+      { cls: "bk-anchor", lbl: "09:25 竞价一字定锚", list: zts.filter(s => (s.fbt || 0) <= 92600) },
+      { cls: "bk-gold",   lbl: "09:30–09:45 开盘黄金 15 分（真主线诞生区）", list: zts.filter(s => s.fbt > 92600 && s.fbt <= 94500) },
+      { cls: "bk-spread", lbl: "09:45–10:30 早盘发酵扩散", list: zts.filter(s => s.fbt > 94500 && s.fbt <= 103000) },
+      { cls: "bk-mid",    lbl: "10:30–11:30 午盘前补涨", list: zts.filter(s => s.fbt > 103000 && s.fbt <= 113000) },
+      { cls: "bk-pm",     lbl: "13:00–15:00 午后情绪与尾盘偷袭（防被动带板）", list: zts.filter(s => s.fbt > 113000) }
     ];
 
     const resealRadar = LM.ST.unifiedStocks.filter(s => s.blewBoard && s.pct >= 4.5).sort((a, b) => b.pct - a.pct).slice(0, 8);
@@ -1118,23 +1143,49 @@
 
     el.innerHTML = `
       <div class="rj-grid">
-        <div class="glass-card" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="card-h" style="margin-bottom:0;">
-            <span>盘中题材发酵时间轴（精确到分钟还原先于龙 → 助攻 → 后排）</span>
-            <span class="badge b-dark">${zts.length} 涨停</span>
+        <div class="glass-card" style="display:flex;flex-direction:column;gap:11px;">
+          <div class="card-h" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+            <span>盘中题材发酵时间轴（100% 全量还原连板 + 首板 · 精确到分钟）</span>
+            <span class="badge b-dark">共 ${allZts.length} 涨停 · ${cntLB}连板 / ${cnt1B}首板</span>
           </div>
-          ${buckets.map(bk => `
-            <div style="border-left:2px solid var(--border-strong);padding-left:10px;">
-              <div style="font-size:11.5px;font-weight:700;color:var(--ink-1);margin-bottom:5px;">${bk.lbl} <span style="color:var(--ink-3);font-weight:500;">(${bk.list.length}只)</span></div>
-              <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                ${bk.list.slice(0, 14).map(s => `
-                  <button class="se-stock" data-open-code="${s.code}" type="button">
-                    <span style="color:var(--ink-3);font-family:var(--font-mono);font-size:9.8px;">${s.fbtStr}</span> ${s.name} <b>${s.lbc>=2?s.lbc+"B":s.sector.slice(0,3)}</b>
-                  </button>
-                `).join("") || `<span style="font-size:11px;color:var(--ink-3);">无</span>`}
-              </div>
+          <div class="tl-toolbar">
+            <div class="tl-filter-seg">
+              <button class="zbtn ${V9.intraFilter==="all"?"on":""}" data-tl-filter="all" type="button">全部涨停 (${allZts.length})</button>
+              <button class="zbtn ${V9.intraFilter==="2b"?"on":""}" data-tl-filter="2b" type="button" style="${V9.intraFilter==="2b"?"":"color:#C8232C;"}">🔴 仅看连板 (${cntLB})</button>
+              <button class="zbtn ${V9.intraFilter==="1b"?"on":""}" data-tl-filter="1b" type="button" style="${V9.intraFilter==="1b"?"":"color:#2563EB;"}">🔵 仅看首板 (${cnt1B})</button>
             </div>
-          `).join("")}
+            <input class="tl-search" id="tlSearchInput" type="text" value="${V9.intraQuery.replace(/"/g, "&quot;")}" placeholder="筛选股名/题材，如 西昌电力" />
+          </div>
+          ${buckets.map(bk => {
+            const nLb = bk.list.filter(s => (s.lbc || 1) >= 2).length;
+            const n1b = bk.list.length - nLb;
+            const thCnt = new Map();
+            bk.list.forEach(s => { const p = plateOf(s); thCnt.set(p, (thCnt.get(p) || 0) + 1); });
+            const topTh = [...thCnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+            return `
+            <div class="tl-bucket ${bk.cls}">
+              <div class="tl-bk-head">
+                <div style="font-size:11.6px;font-weight:800;color:var(--ink-1);">
+                  ${bk.lbl}
+                  <span style="color:var(--ink-3);font-weight:600;margin-left:4px;">(共 ${bk.list.length} 只 · <b style="color:#C8232C;">${nLb}连板</b> / <b style="color:#2563EB;">${n1b}首板</b>)</span>
+                </div>
+                ${topTh.length ? `<div class="tl-bk-themes">${topTh.map(([t, c]) => `<span class="badge b-blue" style="font-size:9.5px;padding:1px 6px;">${t}(${c})</span>`).join("")}</div>` : ""}
+              </div>
+              <div class="tl-chip-wrap">
+                ${bk.list.length ? bk.list.map(s => {
+                  const isLB = (s.lbc || 1) >= 2;
+                  const pl = plateOf(s);
+                  return `
+                  <button class="tl-chip ${isLB ? "tl-chip-lb" : "tl-chip-1b"}" data-open-code="${s.code}" type="button" title="${s.name} ${s.code} · 首封 ${s.fbtStr} · ${isLB ? s.spanTxt : "首板"} · ${pl}">
+                    <span class="tl-time">${s.fbtStr}</span>
+                    <span>${s.name}</span>
+                    <span class="tl-btag ${isLB ? "tl-btag-lb" : "tl-btag-1b"}">${isLB ? s.lbc + "B" : "首板"}</span>
+                    <span class="tl-plate">${pl.slice(0, 6)}</span>
+                  </button>`;
+                }).join("") : `<span style="font-size:11px;color:var(--ink-3);">该时段无匹配涨停</span>`}
+              </div>
+            </div>`;
+          }).join("")}
 
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;">
             <div class="drawer-panel">
@@ -1181,6 +1232,22 @@
         </div>
       </div>
     `;
+    el.querySelectorAll("[data-tl-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        V9.intraFilter = btn.dataset.tlFilter;
+        renderIntradayTimelineAndNews(el);
+      });
+    });
+    const sInp = el.querySelector("#tlSearchInput");
+    if (sInp) {
+      sInp.addEventListener("input", () => {
+        const pos = sInp.selectionStart;
+        V9.intraQuery = sInp.value;
+        renderIntradayTimelineAndNews(el);
+        const nextInp = el.querySelector("#tlSearchInput");
+        if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch {} }
+      });
+    }
     document.getElementById("btnReloadNews")?.addEventListener("click", () => { V9.newsList = []; renderIntradayTimelineAndNews(el); });
   }
 

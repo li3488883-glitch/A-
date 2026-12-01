@@ -1597,6 +1597,280 @@ html.dark .ex-more-pill {
   color: #FFE4E6;
 }
 
+/* =========================================================================
+   v15.1 TAB 04 SEMANTIC MULTI-COLOR CARD TINTS & COLOR LEGEND
+   ========================================================================= */
+.v15-anom-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.v15-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.v15-leg-sw {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid transparent;
+  display: inline-block;
+}
+
+/* Light-Mode Semantic Card Tints (High Scannability, Zero Clutter) */
+.anom-st-card.st-card-halt {
+  background: linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%);
+  border-color: rgba(185, 28, 28, 0.42);
+  border-left-color: #991B1B;
+}
+.anom-st-card.st-card-mon {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+  border-color: rgba(194, 65, 12, 0.42);
+  border-left-color: #C2410C;
+}
+.anom-st-card.st-card-lv2 {
+  background: linear-gradient(135deg, #FFF5F5 0%, #FFE8E5 100%);
+  border-color: rgba(220, 38, 38, 0.38);
+  border-left-color: #DC2626;
+}
+.anom-st-card.st-card-zt {
+  background: linear-gradient(135deg, #FFF5F6 0%, #FFEBEF 100%);
+  border-color: rgba(225, 29, 72, 0.36);
+  border-left-color: #E11D48;
+}
+.anom-st-card.st-card-up {
+  background: linear-gradient(135deg, #FFFDF2 0%, #FEF3C7 100%);
+  border-color: rgba(217, 119, 6, 0.36);
+  border-left-color: #D97706;
+}
+.anom-st-card.st-card-dn {
+  background: linear-gradient(135deg, #F0FDF7 0%, #DCFCE7 100%);
+  border-color: rgba(5, 150, 105, 0.36);
+  border-left-color: #059669;
+}
+.anom-st-card.st-card-ma5 {
+  background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+  border-color: rgba(2, 132, 199, 0.34);
+  border-left-color: #0284C7;
+}
+.anom-st-card.st-card-safe {
+  background: #F8FAFC;
+  border-color: rgba(100, 116, 139, 0.25);
+  border-left-color: #64748B;
+}
+
+/* Solid High-Contrast Alert Banner inside High-Risk Cards */
+.anom-st-ceil.ceil-halt {
+  background: #991B1B;
+  color: #FFFFFF;
+  font-weight: 800;
+}
+.anom-st-ceil.ceil-mon {
+  background: #C2410C;
+  color: #FFFFFF;
+  font-weight: 800;
+}
+.anom-st-ceil.ceil-lv2 {
+  background: #DC2626;
+  color: #FFFFFF;
+  font-weight: 800;
+}
+.anom-st-ceil.ceil-zt {
+  background: rgba(225, 29, 72, 0.12);
+  color: #9F1239;
+  font-weight: 700;
+}
+.anom-st-ceil.ceil-up {
+  background: rgba(217, 119, 6, 0.13);
+  color: #92400E;
+  font-weight: 700;
+}
+.anom-st-ceil.ceil-dn {
+  background: rgba(5, 150, 105, 0.13);
+  color: #065F46;
+  font-weight: 700;
+}
+.anom-st-ceil.ceil-ma5 {
+  background: rgba(2, 132, 199, 0.12);
+  color: #075985;
+  font-weight: 700;
+}
+
+/* Semantic State Pill */
+.st-state-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 9.6px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.st-state-pill.sp-zt  { background: #E11D48; color: #FFFFFF; }
+.st-state-pill.sp-up  { background: #D97706; color: #FFFFFF; }
+.st-state-pill.sp-dn  { background: #059669; color: #FFFFFF; }
+.st-state-pill.sp-nuke { background: #065F46; color: #FFFFFF; }
+.st-state-pill.sp-ma5 { background: #0284C7; color: #FFFFFF; }
+
+/* Dark-Mode Semantic Card Tints */
+html.dark .anom-st-card.st-card-halt {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.30) 0%, rgba(127, 29, 29, 0.22) 100%);
+  border-color: rgba(239, 68, 68, 0.48);
+}
+html.dark .anom-st-card.st-card-mon {
+  background: linear-gradient(135deg, rgba(194, 65, 12, 0.28) 0%, rgba(154, 52, 18, 0.20) 100%);
+  border-color: rgba(251, 146, 60, 0.45);
+}
+html.dark .anom-st-card.st-card-lv2 {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.24) 0%, rgba(185, 28, 28, 0.16) 100%);
+  border-color: rgba(248, 113, 113, 0.44);
+}
+html.dark .anom-st-card.st-card-zt {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.22) 0%, rgba(190, 18, 60, 0.14) 100%);
+  border-color: rgba(251, 113, 133, 0.42);
+}
+html.dark .anom-st-card.st-card-up {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.22) 0%, rgba(180, 83, 9, 0.14) 100%);
+  border-color: rgba(251, 191, 36, 0.40);
+}
+html.dark .anom-st-card.st-card-dn {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.22) 0%, rgba(4, 120, 87, 0.14) 100%);
+  border-color: rgba(52, 211, 153, 0.40);
+}
+html.dark .anom-st-card.st-card-ma5 {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.22) 0%, rgba(3, 105, 161, 0.14) 100%);
+  border-color: rgba(56, 189, 248, 0.40);
+}
+html.dark .anom-st-card.st-card-safe {
+  background: #1C1C22;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+html.dark .anom-st-ceil.ceil-zt { background: rgba(225, 29, 72, 0.26); color: #FDA4AF; }
+html.dark .anom-st-ceil.ceil-up { background: rgba(217, 119, 6, 0.26); color: #FDE68A; }
+html.dark .anom-st-ceil.ceil-dn { background: rgba(5, 150, 105, 0.26); color: #6EE7B7; }
+html.dark .anom-st-ceil.ceil-ma5 { background: rgba(2, 132, 199, 0.26); color: #7DD3FC; }
+
+/* =========================================================================
+   v15.1 TAB 03 INTRADAY FERMENTATION TIMELINE (100% 首板 + 连板 DUAL-COLOR CHIPS)
+   ========================================================================= */
+.tl-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tl-filter-seg {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tl-search {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface, var(--card));
+  color: var(--ink-1);
+  font-size: 11px;
+  width: 170px;
+}
+.tl-bucket {
+  border-left: 3px solid var(--border-strong);
+  padding: 2px 0 6px 11px;
+}
+.tl-bucket.bk-anchor { border-left-color: #A91B22; }
+.tl-bucket.bk-gold   { border-left-color: #DC2626; }
+.tl-bucket.bk-spread { border-left-color: #D97706; }
+.tl-bucket.bk-mid    { border-left-color: #0284C7; }
+.tl-bucket.bk-pm     { border-left-color: #64748B; }
+.tl-bk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.tl-bk-themes {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 10px;
+}
+.tl-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3.5px 7.5px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--ink-1);
+  cursor: pointer;
+  transition: transform 0.11s ease, box-shadow 0.12s ease;
+}
+.tl-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+.tl-chip-lb {
+  background: #FFF1F2;
+  border-color: rgba(225, 29, 72, 0.40);
+}
+.tl-chip-1b {
+  background: #EFF6FF;
+  border-color: rgba(59, 130, 246, 0.36);
+}
+.tl-time {
+  font-family: var(--font-mono);
+  font-size: 9.8px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.tl-btag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 0.5px 4.5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+}
+.tl-btag-lb { background: #C8232C; color: #FFFFFF; }
+.tl-btag-1b { background: #2563EB; color: #FFFFFF; }
+.tl-plate {
+  font-size: 9.8px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+html.dark .tl-chip-lb {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(251, 113, 133, 0.44);
+  color: #FFE4E6;
+}
+html.dark .tl-chip-1b {
+  background: rgba(37, 99, 235, 0.22);
+  border-color: rgba(96, 165, 250, 0.42);
+  color: #DBEAFE;
+}
+html.dark .tl-time,
+html.dark .tl-plate {
+  color: rgba(255, 255, 255, 0.70);
+}
+
 
 
 

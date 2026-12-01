@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v15.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v15.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=7">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=8">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -2140,7 +2140,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v15.0 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v15.1 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -6934,32 +6934,66 @@
         const theme = (rObj?.plate || "").trim() || s.sector || "";
         const p10 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w10.dev))));
         const p30 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w30.dev) / 2)));
-        const c10 = m.w10.hitToday ? "#A91B22" : m.w10.hitTomorrow ? "#D1262E" : (m.w10.dev >= 62 ? "#E34F56" : "#129A63");
-        const c30 = m.w30.hitToday ? "#A91B22" : m.w30.hitTomorrow ? "#D1262E" : (m.w30.dev >= 135 ? "#C97A16" : "#2563EB");
-        const pxCol = s.pct >= 0 ? "#C8232C" : "#129A63";
+        const c10 = m.w10.hitToday ? "#991B1B" : m.w10.hitTomorrow ? "#DC2626" : (m.w10.dev >= 62 ? "#E11D48" : "#059669");
+        const c30 = m.w30.hitToday ? "#991B1B" : m.w30.hitTomorrow ? "#DC2626" : (m.w30.dev >= 135 ? "#D97706" : "#2563EB");
+        const pxCol = s.pct >= 0 ? "#C8232C" : "#059669";
         const ceilList = [m.w10.trigPrice, m.w30.trigPrice].filter(v => Number.isFinite(v) && v > 0);
         const ceilPx = ceilList.length ? Math.min(...ceilList) : 0;
         const remMin = Math.min(m.w10.remBoards ?? 9, m.w30.remBoards ?? 9);
         const sdCnt = m.sameDirCount || 0, sdLim = m.limitSameDir || 4;
+
+        // Multi-color semantic card tint & live state pill
+        let cardCls = "st-card-safe", ceilCls = "", statePill = "";
+        if (suspended || m.tierLv === 1) {
+          cardCls = "st-card-halt"; ceilCls = "ceil-halt";
+        } else if ((m.monitorRemDays || 0) > 0) {
+          cardCls = "st-card-mon"; ceilCls = "ceil-mon";
+        } else if (m.tierLv === 2) {
+          cardCls = "st-card-lv2"; ceilCls = "ceil-lv2";
+        } else if (m.tierLv === 3) {
+          if (s.isZT) {
+            cardCls = "st-card-zt"; ceilCls = "ceil-zt";
+            statePill = `<span class="st-state-pill sp-zt">${m.is20 ? "20cm封板" : "涨停连板"}</span>`;
+          } else if (s.pct >= 0) {
+            cardCls = "st-card-up"; ceilCls = "ceil-up";
+            statePill = `<span class="st-state-pill sp-up">断板红盘</span>`;
+          } else {
+            cardCls = "st-card-dn"; ceilCls = "ceil-dn";
+            statePill = s.pct <= -8
+              ? `<span class="st-state-pill sp-nuke">大面/跌停</span>`
+              : `<span class="st-state-pill sp-dn">收绿控异动</span>`;
+          }
+        } else {
+          if (Math.abs(m.ma5Bias) <= 5) {
+            cardCls = "st-card-ma5"; ceilCls = "ceil-ma5";
+            statePill = `<span class="st-state-pill sp-ma5">贴MA5低吸</span>`;
+          } else if (s.isZT) {
+            cardCls = "st-card-zt"; ceilCls = "ceil-zt";
+            statePill = `<span class="st-state-pill sp-zt">涨停</span>`;
+          } else if (s.pct < 0) {
+            cardCls = "st-card-dn"; ceilCls = "ceil-dn";
+          }
+        }
+
         const statusLine = suspended
-          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>⛔ 停牌核查（${tradingDateLabel(tradingEntry.since)}起）</span><span>收 ${m.lastC.toFixed(2)}</span></div>`
+          ? `<div class="anom-st-ceil ${ceilCls}"><span>⛔ 停牌核查（${tradingDateLabel(tradingEntry.since)}起）</span><span>收 ${m.lastC.toFixed(2)}</span></div>`
           : m.tierLv === 1
-          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>🚨 已触发严重异动红线</span><span>${m.monitorRemDays>0?`🔒监控剩${m.monitorRemDays}日`:"严禁追高"}</span></div>`
-          : m.tierLv === 2
-          ? `<div class="anom-st-ceil" style="color:#D1262E;font-weight:800;"><span>🔥 压异动封顶 ≤ ${ceilPx > 0 ? ceilPx.toFixed(2) + "元" : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
+          ? `<div class="anom-st-ceil ${ceilCls}"><span>🚨 已触发严重异动红线</span><span>${m.monitorRemDays>0?`🔒监控剩${m.monitorRemDays}日`:"严禁追高"}</span></div>`
           : (m.monitorRemDays || 0) > 0
-          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>🔒 10日重点监控锁定（剩${m.monitorRemDays}日）</span><span>1分&gt;1000万预警</span></div>`
+          ? `<div class="anom-st-ceil ${ceilCls}"><span>🔒 10日重点监控锁定（剩${m.monitorRemDays}日）</span><span>1分&gt;1000万预警</span></div>`
+          : m.tierLv === 2
+          ? `<div class="anom-st-ceil ${ceilCls}"><span>🔥 压异动封顶 ≤ ${ceilPx > 0 ? ceilPx.toFixed(2) + "元" : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
           : m.tierLv === 3
-          ? `<div class="anom-st-ceil"><span>距红线 <b style="color:#D1262E;">剩 ${remMin} 板</b> · 触 ${ceilPx > 0 ? ceilPx.toFixed(2) : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
-          : `<div class="anom-st-ceil"><span>MA5 <b>${m.ma5.toFixed(2)}元</b></span><span style="color:${Math.abs(m.ma5Bias)<=5?"#129A63":m.ma5Bias>=18?"#C97A16":"var(--ink-2)"};font-weight:700;">乖离 ${m.ma5Bias>=0?"+":""}${m.ma5Bias}%</span></div>`;
+          ? `<div class="anom-st-ceil ${ceilCls}"><span>距红线 <b>剩 ${remMin} 板</b> · 触 ${ceilPx > 0 ? ceilPx.toFixed(2) : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
+          : `<div class="anom-st-ceil ${ceilCls}"><span>MA5 <b>${m.ma5.toFixed(2)}元</b></span><span>乖离 ${m.ma5Bias>=0?"+":""}${m.ma5Bias}%</span></div>`;
         return `
-          <div class="anom-st-card ${suspended?"trade-halted-row":""}" style="--st-col:${stCol};" data-open-code="${s.code}">
+          <div class="anom-st-card ${cardCls} ${suspended?"trade-halted-row":""}" style="--st-col:${stCol};" data-open-code="${s.code}">
             <div class="anom-st-head">
               <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
                 <span class="anom-st-name">${s.name}</span>
                 <span style="font-family:var(--font-mono);font-size:10.2px;color:var(--ink-3);">${s.code}</span>
                 <span class="badge b-dark">${s.spanTxt}</span>
-                ${s.isNonZtStrong ? `<span class="badge b-warn" style="font-size:9.4px;padding:0.5px 5px;">${s.role.replace("⚡ ","")}</span>` : ""}
+                ${statePill}
               </div>
               <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
                 <span style="font-family:var(--font-mono);font-size:11.8px;font-weight:800;color:${suspended?"var(--ink-2)":pxCol};">${m.lastC.toFixed(2)} ${suspended?"":`<small>(${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</small>`}</span>
@@ -7002,18 +7036,29 @@
         {
           id: "f3", cls: "fl-lv3", pCls: "p-lv3", col: "#E34F56",
           title: "剩1~2板警戒", badge: "短线接力主战场",
-          desc: "按当前板高倒序 · 空间尚存 1~2 板，重点核对同身位竞价强度与 MA5 承接",
+          desc: "按当前板高倒序 · 卡片色区分「粉红=涨停连板 / 琥珀=断板红盘 / 翡翠绿=收绿控异动」",
           items: f3, showCatchup: true
         },
         {
           id: "f4", cls: "fl-lv4", pCls: "p-lv4", col: "#475569",
           title: "安全缓冲 ≥3板", badge: "断板回踩五日线",
-          desc: "优先展示回踩 MA5（±6%内）与断板强趋势牛股 · 其余安全趋势股可按需展开",
+          desc: "天蓝卡=贴MA5（±5%内）黄金低吸观察 · 其余安全趋势股可按需展开",
           items: f4, showCatchup: false, isSafe: true
         }
       ].filter(fl => fl.items.length > 0 || (ST.anomFilter === "all" && fl.id !== "f4"));
 
-      grid.innerHTML = `<div class="v15-stairs">${floors.map(fl => {
+      const legendHtml = `
+        <div class="v15-anom-legend">
+          <span style="color:var(--ink-3);">卡片色阶速判：</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#FFE4E6;border-color:#991B1B;"></i>深红=停牌/已触线</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#FFEDD5;border-color:#C2410C;"></i>深橙=10日重点监控</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#FFEBEF;border-color:#E11D48;"></i>粉红=涨停连板晋级</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#FEF3C7;border-color:#D97706;"></i>琥珀=断板红盘强趋势</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#DCFCE7;border-color:#059669;"></i>翡翠绿=收绿控异动/大面</span>
+          <span class="v15-leg-item"><i class="v15-leg-sw" style="background:#E0F2FE;border-color:#0284C7;"></i>天蓝=回踩MA5低吸</span>
+        </div>`;
+
+      grid.innerHTML = `${legendHtml}<div class="v15-stairs" style="margin-top:9px;">${floors.map(fl => {
         let bodyHtml = "";
         if (!fl.items.length) {
           bodyHtml = `<div style="padding:12px 6px;font-size:11.6px;color:var(--ink-3);font-weight:600;">当前该层级暂无高标，全市场处于安全监管水位。</div>`;
@@ -8572,7 +8617,7 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=114"></script>
+  <script src="./js/v9-engine.js?v=115"></script>
   <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
