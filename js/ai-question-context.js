@@ -120,7 +120,10 @@
     if (!app?.ST || !app.beijingMarketClock) return { stock_requested: STOCK_INTENT.test(question) };
     const market = marketAt(app.ST, date);
     const { stock, requested } = await findStock(app, date, question);
-    const context = { ...(market ? { market } : {}), stock_requested: requested };
+    const context = {
+      ...(market ? { market } : {}), stock_requested: requested,
+      muzi: window.LongMaiMuziUI?.questionEvidence(date, stock?.code),
+    };
     if (!stock) return context;
 
     const session = app.beijingMarketClock();

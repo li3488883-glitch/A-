@@ -846,7 +846,7 @@
       .mobile-bottom-nav {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
         height: 58px; background: var(--surface); border-top: 1px solid var(--border);
-        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+        display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
         padding: 4px 4px env(safe-area-inset-bottom, 4px) 4px;
       }
       .mb-btn {
@@ -1395,6 +1395,7 @@
   <link rel="stylesheet" href="./css/limit-monitor.css?v=1">
   <link rel="stylesheet" href="./css/disclosures-monitor.css?v=1">
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=1">
+  <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1478,6 +1479,16 @@
         </button>
       </div>
 
+      <div class="sb-group">
+        <button class="sb-nav-btn" data-tab-go="p08" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 10 2 2 4-4m-6 8h8"/></svg>
+          <span class="sb-nav-meta">
+            <span class="sb-nav-title">木子规则</span>
+            <span class="sb-nav-sub">周期 · 点 1 · 竞价 · 红线</span>
+          </span>
+        </button>
+      </div>
+
       <!-- Pinned Watchlist Monitor -->
       <div class="sb-watch">
         <div class="sb-group-lbl" style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;">
@@ -1497,10 +1508,9 @@
         </div>
         <div class="pos-card">
           <div class="pos-head">
-            <span>体系建议仓位</span>
+            <span>周期仓位约束</span>
             <span id="posTxt" style="font-weight:700;">--</span>
           </div>
-          <div class="pos-segs" id="posSegs"></div>
         </div>
         <div class="sb-ctrl-row">
           <select class="lsel" id="intSel" title="盘中自动刷新频率" style="flex:1;">
@@ -1719,7 +1729,7 @@
                 <section class="glass-card gauge-card" id="emotionGaugeCard">
                   <div class="card-h" style="margin-bottom:0;padding-bottom:8px;">
                     <span>情绪周期温度 &amp; 点1九要素</span>
-                    <span class="badge b-blue" id="p1ScoreBadge">-- / 9</span>
+                    <span class="muzi-tag" id="p1ScoreBadge">待核</span>
                   </div>
                   <div class="semi-gauge-wrap" id="semiGaugeSvg"></div>
                   <div class="relay-mini-grid" id="relayMiniGrid"></div>
@@ -1729,6 +1739,7 @@
                       <span id="p1VerdictTxt" style="font-size:11px;">--</span>
                     </div>
                     <div class="p1-list" id="p1FactorList" style="margin-top:7px;"></div>
+                    <button class="zbtn" data-muzi-go="point" type="button" style="margin-top:8px;">打开点 1 逐项核查</button>
                   </div>
                 </section>
 
@@ -1744,11 +1755,11 @@
             <div class="tab-panel" id="panel-p02">
               <div class="sec-h" id="sec02">
                 <div class="sec-t"><span class="sec-n">02</span><span>明日预期推演 × 全梯队 2板+ &amp; 主线中军 IF-THEN 精细化作战矩阵</span></div>
-                <span class="sec-sub">严格按 24 课规则拆解每只 2B+ 标的的「合理预期 · IF可买条件 → THEN买点 · ELSE低于预期禁买红线」</span>
+                <span class="sec-sub">按股池生成观察预案，竞价与早盘确认可在木子规则工作台核查。</span>
               </div>
               <div class="sub-seg-nav" id="p02SubNav">
                 <button class="sub-seg-btn active" data-p02-sub="cards" type="button">2B+ IF-THEN 精细作战卡</button>
-                <button class="sub-seg-btn" data-p02-sub="auction" type="button">9:15–9:25 竞价封单与抢筹雷达</button>
+                <button class="sub-seg-btn" data-p02-sub="auction" type="button">竞价验真</button>
                 <button class="sub-seg-btn" data-p02-sub="pk" type="button">同身位 2–3 龙并排 PK 台 <span class="badge b-blue" id="pkCntBadge" style="padding:0 5px;">3</span></button>
               </div>
               <section class="plan-wrap" id="tomorrowPlanGrid"></section>
@@ -1979,7 +1990,7 @@
             <div class="tab-panel" id="panel-p06">
               <div class="sec-h">
                 <div class="sec-t"><span class="sec-n">06</span><span>单笔风控分仓计算器 × 30 样本实战回测台账</span></div>
-                <span class="sec-sub">落地 v3.0 体系硬红线：单笔风险严控 0.5%–1% · 单一模式未满 30 样本绝不上重仓 · 一键导出 Markdown 存入木子/AI保存</span>
+                <span class="sec-sub">风险预算、当前持仓与周期上限同时约束测算，可按同模式台账复核重仓条件。</span>
               </div>
               <div class="rj-grid">
                 <!-- Left: Single-Trade Risk Budget Calculator -->
@@ -1991,13 +2002,21 @@
                   <div class="calc-grid">
                     <div class="fg"><label>账户总资金（万元）</label><input class="fi" id="cCap" type="number" value="50" step="5" min="1" /></div>
                     <div class="fg"><label>单笔最大风险（%）</label>
-                      <select class="fs" id="cRisk"><option value="0.5">0.5%（保守/新手）</option><option value="1" selected>1.0%（标准铁律）</option><option value="1.5">1.5%（高胜率主升）</option></select>
+                      <select class="fs" id="cRisk"><option value="0.5">0.5%（保守/新手）</option><option value="1" selected>1.0%</option></select>
                     </div>
                     <div class="fg"><label>计划买入价（元）</label><input class="fi" id="cBuy" type="number" value="10.00" step="0.05" min="0.1" /></div>
-                    <div class="fg"><label>预设止损价 / MA5（元）</label><input class="fi" id="cStop" type="number" value="9.50" step="0.05" min="0.1" /></div>
+                    <div class="fg"><label for="cStop">预设失效价（元）</label><input class="fi" id="cStop" type="number" value="9.50" step="0.01" min="0.001" /></div>
+                    <div class="fg"><label for="cPolicyCap">已确认的总仓上限（%）</label><input class="fi" id="cPolicyCap" type="number" min="0" max="100" step="0.1" placeholder="待填写" /></div>
+                    <div class="fg"><label for="cExposure">已有持仓（%）</label><input class="fi" id="cExposure" type="number" value="0" min="0" max="100" step="0.1" /></div>
+                    <div class="fg"><label for="cCode">标的代码</label><input class="fi" id="cCode" type="text" inputmode="numeric" maxlength="6" placeholder="六位 A 股代码" /></div>
+                    <div class="fg"><label for="cMode">同模式样本</label><select class="fs" id="cMode"><option value="">选择交易模式</option></select></div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <label><input id="cHeavy" type="checkbox"> 按重仓计划核验 30 个同模式样本</label>
+                    <button class="zbtn" type="button" data-muzi-go="market">复核市场阶段</button>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="calcQuickPicks">
-                    <span style="font-size:10.8px;color:var(--ink-3);font-weight:600;">快捷填入核心股现价 &amp; MA5：</span>
+                    <span style="font-size:10.8px;color:var(--ink-3);font-weight:600;">填入核心股参考价格：</span>
                   </div>
                   <div class="calc-res-grid" id="calcOutput"></div>
                   <div id="calcAdvice" style="padding:8px 11px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.2px;color:var(--ink-2);line-height:1.5;"></div>
@@ -2069,6 +2088,9 @@
               <div class="market-monitor-content" id="disclosuresMonitor" hidden></div>
               <div class="market-monitor-content" id="overseasMonitor" hidden></div>
             </div>
+            <div class="tab-panel" id="panel-p08">
+              <section id="muziWorkbench" class="muzi-workbench" aria-label="木子规则工作台"></section>
+            </div>
           </main>
         </div>
 
@@ -2105,6 +2127,10 @@
     <button class="mb-btn" data-tab-go="p07" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M6 13h3l2-5 3 8 2-3h2"/></svg>
       <span>监控</span>
+    </button>
+    <button class="mb-btn" data-tab-go="p08" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 10 2 2 4-4m-6 8h8"/></svg>
+      <span>规则</span>
     </button>
   </nav>
 
@@ -2267,6 +2293,10 @@
   </aside>
 
   <script src="./js/chart-interaction.js?v=1"></script>
+  <script src="./js/muzi-cycle.js?v=1"></script>
+  <script src="./js/muzi-auction.js?v=1"></script>
+  <script src="./js/muzi-risk.js?v=1"></script>
+  <script src="./js/muzi-rules-ui.js?v=1"></script>
   <script>
   // =========================================================================
   // 0. TACTILE LIQUID-GLASS RIPPLE ENGINE
@@ -3330,21 +3360,24 @@
 
     renderDateChips();
 
-    let qCls="probe", qNode="结构震荡 · 轮动期", qVal="中性 · 去弱留强", pos=3, posT="均衡 3–4 成";
+    let qCls = "probe", qNode = "盘面观察 · 周期待核";
     if (cur.zt.total >= 150 && cur.dt.total <= 5 && cybB?.pct >= 2.5) {
-      qCls="relax"; qNode="周期 1→3 · 主升总攻"; qVal="左半区 · 条件放松"; pos=4; posT="进攻 5–7 成";
+      qCls = "relax"; qNode = "涨停活跃 · 周期待核";
     } else if (cur.blowRate >= 48) {
-      qCls="strict"; qNode="周期 6→7 · 炸板强分歧"; qVal="右半区 · 条件严苛"; pos=1; posT="防守 ≤1 成";
+      qCls = "strict"; qNode = "炸板偏多 · 周期待核";
     } else if (cur.dt.total >= 25 || sseB.pct <= -1.5) {
-      qCls="ice"; qNode="周期 8 · 二次冰点出清"; qVal="极致严苛 · 盯穿越"; pos=1; posT="空仓/极轻观察";
+      qCls = "ice"; qNode = "盘面承压 · 周期待核";
     } else if (cur.dt.total <= 12 && prevEntry && prevEntry.dt.total >= 25) {
-      qCls="eve"; qNode="周期 9→1 · 节点1前夜"; qVal="卖盘枯竭 · 磨刀备战"; pos=3; posT="备战 2–4 成";
+      qCls = "eve"; qNode = "跌停收敛 · 周期待核";
     }
+    const verifiedPhase = window.LongMaiMuziUI.phase(ymd);
+    const conclusiveRetreat = verifiedPhase?.system === "emotion" && ["6-7", "8-9"].includes(verifiedPhase.stage);
+    const qVal = verifiedPhase ? window.LongMaiMuziUI.phaseName(verifiedPhase) + " · 人工复核" : "行情统计";
+    const posT = conclusiveRetreat ? "0% · 已复核退潮" : "待确认";
     const qp = document.getElementById("quadPill"); qp.className = `quad-pill ${qCls}`;
     document.getElementById("quadNode").textContent = qNode;
     document.getElementById("quadVal").textContent = qVal;
     const pCol = { relax:"#C83A33", eve:"#166D58", probe:"#BC7E1D", strict:"#22517A", ice:"#166D58" }[qCls];
-    document.getElementById("posSegs").innerHTML = [0,1,2,3,4].map(i=>`<span class="pos-seg" style="background:${i<pos?pCol:"rgba(180,172,158,0.35)"};"></span>`).join("");
     const pt = document.getElementById("posTxt"); pt.textContent = posT; pt.style.color = pCol;
     document.getElementById("heroCurBadge").textContent = `聚焦 ${sseB.full} · S型温度 ${cur.emoScore}° · 最高 ${cur.maxB}板(${cur.topName})`;
 
@@ -3387,9 +3420,9 @@
     hydrateAnomalyRadar();
     const relayM = computeRelayMetrics(cur, prevEntry);
     renderCompactTicker(cur, sseB, cybB, amt2, relayM);
-    renderEmotionGaugeAndPoint1(cur, sseB, cybB, prevEntry, qNode, posT, relayM);
+    renderEmotionGaugeAndPoint1(cur, relayM);
     renderSidebarWatchlist();
-    refreshCalcQuickPicks(posT);
+    refreshCalcQuickPicks();
     if (window.V9?.onDataRendered) window.V9.onDataRendered();
   }
 
@@ -4327,49 +4360,6 @@
     };
   }
 
-  function evaluateAuctionVerdict(s, c, simMode) {
-    // Evaluate live/simulated opening vs IF-THEN expectation rules
-    const now = new Date();
-    const bjtH = (now.getUTCHours() + 8) % 24;
-    const bjtM = now.getUTCMinutes();
-    const isAuctionTime = ST.followLatest && ST.selectedYmd === beijingMarketClock().ymd && ((bjtH === 9 && bjtM >= 15) || (bjtH >= 10 && bjtH < 15));
-
-    // When user turns on "模拟竞价验真" or during real trading hours, run exact threshold check
-    if (!simMode && !isAuctionTime) {
-      return { cls: "bv-wait", label: "待9:15竞价验真", status: "wait" };
-    }
-    // In simulation mode, simulate realistic next-morning auction gaps deterministically from code+fund+redScore
-    const hash = s.code.split("").reduce((a, ch) => a + ch.charCodeAt(0), 0);
-    const simPct = simMode
-      ? (s.hasHardRed ? +((hash % 5) - 3.8).toFixed(1)
-        : c.cat === "yizi" ? ((hash % 4 === 0) ? +(3.2 + (hash % 4)).toFixed(1) : 10.0)
-        : c.cat === "trend" ? +(1.5 + (hash % 5) * 0.8).toFixed(1)
-        : +((hash % 9) - 1.2).toFixed(1))
-      : (window.V9?.openPctMap?.get(s.code)?.openPct ?? s.pct);
-
-    if (c.cat === "avoid") {
-      return simPct < 3
-        ? { cls: "bv-fail", label: `低于预期 (${simPct>=0?"+":""}${simPct}%) · 禁买`, status: "fail" }
-        : { cls: "bv-wait", label: `强开 (${simPct>=0?"+":""}${simPct}%) · 仅观察`, status: "wait" };
-    }
-    if (c.cat === "yizi") {
-      return simPct >= 9.6
-        ? { cls: "bv-pass", label: `符合预期 · 一字顶死 (+${simPct}%)`, status: "pass" }
-        : { cls: "bv-fail", label: `低于预期 · 未开一字 (${simPct>=0?"+":""}${simPct}%)`, status: "fail" };
-    }
-    if (c.cat === "trend") {
-      if (simPct >= -1 && simPct <= 5.5) return { cls: "bv-pass", label: `符合低吸窗口 (${simPct>=0?"+":""}${simPct}%)`, status: "pass" };
-      if (simPct >= 10) return { cls: "bv-fail", label: `高开透支 (+${simPct}%) · 禁追`, status: "fail" };
-      return { cls: "bv-wait", label: `观察承接 (${simPct>=0?"+":""}${simPct}%)`, status: "wait" };
-    }
-    if (c.cls === "turn") {
-      if (simPct >= 3 && simPct <= 9.9) return { cls: "bv-pass", label: `符合弱转强 (+${simPct}%)`, status: "pass" };
-      return { cls: "bv-fail", label: `弱转强不及预期 (${simPct>=0?"+":""}${simPct}%)`, status: "fail" };
-    }
-    if (simPct >= 2 && simPct <= 8.5) return { cls: "bv-pass", label: `符合晋级窗口 (+${simPct}%)`, status: "pass" };
-    return { cls: "bv-fail", label: `竞价偏弱 (${simPct>=0?"+":""}${simPct}%) · 防卡位`, status: "fail" };
-  }
-
   function renderTomorrowPlan(cur, sseB, cybB, qNode, posT) {
     _lastPlanArgs = [cur, sseB, cybB, qNode, posT];
     const isClimax = cur.zt.total >= 150 && cur.dt.total <= 5;
@@ -4383,29 +4373,15 @@
     const topSecNames = topSecs.slice(0, 4).map(x => x[0]);
     const topSecStr = topSecs.slice(0, 4).map(([k, v]) => `<b>${k}</b>(${v}涨)`).join(" · ");
 
-    const headline = isClimax
-      ? "明日总纲：高潮次日「早盘分歧淘汰 → 主线前排一字定锚 / 强承接者晋级」，绝不接低于预期杂毛"
-      : isRetreat ? "明日总纲：右半区【条件严苛】· 刚性空仓 0%，管住手防核按钮，紧盯点1九要素何时齐全"
-      : isEve ? "明日总纲：卖盘枯竭（节点1前夜）· 紧盯明日 9:15–9:40 放量共振与首只超预期一字主线"
-      : "明日总纲：结构震荡轮动 · 严守「买主线先于龙/高标活口，卖先砍后排跟风与被动高标」";
-
-    const branchA = isClimax
-      ? "【分支 A · 超预期延续】9:25 主线小盘前排全部大单一字顶死 + 开盘 30 分钟两市维持万亿放量 + 20cm 中军回踩均价线强承接 → 顺势围绕主线容量核心低吸或做 3B/4B 唯一弱转强胜出者，总仓上限 5–7 成。"
-      : isRetreat ? "【分支 A · 节点1右侧重启（唯一解禁条件）】同时满足：跌停骤降至个位数 + 昨日连板跳空高开 + 出现超预期大单一字新主线 + 指数上穿 5 日线且前 10 分钟放量 ≥10% → 才允许右侧试错 2–3 成。"
-      : "【分支 A · 放量共振进攻】大盘放量站稳 MA5 且 2板+ 晋级率 ≥50% + 主线板块扩散 → 围绕当日最强主线前排核心（一字开板回封 / 真弱转强）接力，仓位 3–5 成。";
-
-    const branchB = isClimax
-      ? "【分支 B · 低于预期强分歧（必防）】主线小盘核心该一字却未开一字（低于预期）或开盘后炸板率飙升 >40% + 老周期最高板触发核按钮 → 严禁追高接盘，先砍后排跟风与不及预期标的，退守分时均价线/5日线二次确认。"
-      : isRetreat ? "【分支 B · 退潮延续】跌停继续扩大或高标继续核按钮 → 无条件 0% 刚性空仓，绝不因连续杀跌伸手抄底。"
-      : "【分支 B · 缩量回落】冲高无量承接、中位 3B 集中断板 → 迅速压降仓位至 ≤2 成，仅留红线 100 分水上核心。";
-
-    const bidChecklist = isClimax
-      ? `<div><b>① 主线一字定锚检验：</b>今日最强主线为 ${topSecStr}；主线小盘前排（早盘秒封/一字身位股）<b>明日必须开大单一字</b>，不开一字即低于预期。</div>
-         <div><b>② 同身位 PK 顺序：</b>买点优先级 <b>主线先于龙 > 主线连板龙 > 主线空间龙 > 市场最高板</b>；卖出严格相反，先砍被动高标与跟风。</div>
-         <div><b>③ 盘中生命线：</b>任何买入标的跌破<b>分时均价线 (VWAP) 且反抽不过</b>即视为失效，单笔最大亏损严控 ≤ 账户 <b>0.5%–1%</b>。</div>`
-      : `<div><b>① 9:15–9:25 竞价验真：</b>核对昨日涨停/连板是否跳空红开，紧盯最强主线 ${topSecStr} 封单是否全场最大。</div>
-         <div><b>② 9:30–9:40 开盘确认：</b>核对大盘是否站稳 MA5、预估放量 ≥10%，以及 2B+ 同身位谁率先主动封板扩散。</div>
-         <div><b>③ 严禁盘中扩池：</b>只做盘前写死 IF-THEN 预案的标的，破分时均价线反抽不过无条件执行止损。</div>`;
+    const headline = isClimax ? "核对高热度盘面能否延续"
+      : isRetreat ? "核对分歧压力、跌停反馈和点 1 条件"
+      : isEve ? "观察跌停收敛后的共振证据" : "比较题材延续与轮动";
+    const branchA = "延续预案 · 记录主线前排的竞价、同梯队比较、开盘承接和板块响应。";
+    const branchB = "失效预案 · 若承接转弱、同身位被卡或板块无扩散，更新核查状态。";
+    const bidChecklist = '<div><b>前一交易日</b> · 核对个股板态、主线地位与正式披露。</div>' +
+      '<div><b>09:25</b> · 取真实撮合成交并比较同口径量能。</div>' +
+      '<div><b>开盘后</b> · 核对均价线承接、同梯队与板块扩散。</div>' +
+      (topSecStr ? '<div><b>当前股池行业分布</b> · ' + topSecStr + '</div>' : '');
 
     const ctx = { isClimax, isRetreat, isIce, isEve, qNode, posT, secCounts, topSecNames, dtTotal: cur.dt.total, blowRate: cur.blowRate };
     const pool2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2);
@@ -4418,13 +4394,10 @@
       const p = buildStockIfThenPlan(s, ctx);
       p.tag = p.tag.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "").trim();
       const kv = extractStructuredParams(p, s);
-      const verdict = evaluateAuctionVerdict(s, p, !!ST.simAuction);
+      const halted = stockTradingStatus(s.code)?.status === "halted";
+      const verdict = halted ? { cls: "bv-fail", label: "停牌 · 暂停推演" } : { cls: "bv-wait", label: "下一交易日待核" };
       return { s, ...p, kv, verdict };
     }).sort((a, b) => b.priority - a.priority || b.s.lbc - a.s.lbc || b.s.fund - a.s.fund);
-
-    const vPass = allPlans.filter(x => x.verdict.status === "pass").length;
-    const vFail = allPlans.filter(x => x.verdict.status === "fail").length;
-    const vWait = allPlans.filter(x => x.verdict.status === "wait").length;
 
     const cnts = {
       all: allPlans.length,
@@ -4463,7 +4436,7 @@
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
               <span class="badge ${isRetreat?"b-err":"b-dark"}">${qNode}</span>
-              <span style="font-size:11.5px;font-weight:700;color:var(--red);">明日仓位硬上限：${posT}</span>
+              <span style="font-size:11.5px;font-weight:700;color:var(--red);">周期仓位 ${posT}</span>
             </div>
             <div style="font-size:15.5px;font-weight:700;color:var(--ink-1);line-height:1.42;letter-spacing:-0.01em;">${headline}</div>
           </div>
@@ -4482,17 +4455,9 @@
         </div>
       </div>
 
-      <!-- 09:15-09:25 LIVE AUCTION EXPECTATION VERIFIER BAR -->
       <div class="bid-bar">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.8px;font-weight:600;">
-          <span style="color:var(--ink-1);font-weight:700;">9:15–9:25 竞价预期验真器</span>
-          <span class="bid-verdict bv-pass"><span class='sdot sdot-green'></span>符合/超预期 ${vPass} 只</span>
-          <span class="bid-verdict bv-fail"><span class='sdot sdot-red'></span>低于预期禁买 ${vFail} 只</span>
-          <span class="bid-verdict bv-wait"><span class='sdot sdot-muted'></span>待竞价 ${vWait} 只</span>
-        </div>
-        <button class="zbtn ${ST.simAuction?"on":""}" id="btnToggleSimBid" type="button">
-          ${ST.simAuction ? "● 盘后竞价演练中（点击切回实盘）" : "演练：模拟明日 9:25 竞价验真"}
-        </button>
+        <span>盘前预案 · 核实 9:25 撮合与早盘承接后更新结论</span>
+        <button class="zbtn" data-muzi-go="auction" type="button">打开竞价验证台</button>
       </div>
 
       <div class="if-toolbar">
@@ -4547,12 +4512,12 @@
                     <div style="font-family:var(--font-mono);font-size:10.6px;color:var(--ink-2);white-space:nowrap;">
                       <b style="color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</b> · 首封${s.fbtStr} · <span style="color:var(--red);">封${s.fund}亿</span> · 换${s.turn}%
                     </div>
-                    <div class="v11-reason-line v11-reason-slot" data-reason-code="${s.code}" title="${rTxt}">${rTxt ? `<span style="color:var(--blue);font-weight:700;">逻辑:</span> ${rTxt}` : `<span style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">红线 ${s.redScore}分 · 成交${s.amt}亿</span>`}</div>
+                    <div class="v11-reason-line v11-reason-slot" data-reason-code="${s.code}" title="${rTxt}">${rTxt ? `<span style="color:var(--blue);font-weight:700;">逻辑:</span> ${rTxt}` : `<span style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">行情评分 ${s.redScore} · 成交${s.amt}亿</span>`}</div>
                   </td>
                   <td class="if-tbl-cell" style="font-weight:700;color:var(--ink-1);">${c.kv.bid}</td>
                   <td class="if-tbl-cell" style="font-weight:700;color:var(--green);">${c.kv.buy}</td>
                   <td class="if-tbl-cell" style="color:var(--red);font-weight:600;">${c.kv.ban}</td>
-                  <td style="white-space:nowrap;"><span class="bid-verdict ${c.verdict.cls}">${c.verdict.label}</span></td>
+                  <td style="white-space:nowrap;"><span class="bid-verdict ${c.verdict.cls}">${c.verdict.label}</span> <button type="button" class="zbtn" data-muzi-go="auction" data-muzi-code="${s.code}">核查</button></td>
                   <td style="text-align:right;white-space:nowrap;">
                     <button class="tsort" data-add-pk="${s.code}" type="button" title="加入PK">+PK</button>
                     <button class="star-btn ${starred?"starred":""}" data-star-code="${s.code}" type="button" style="width:22px;height:22px;margin-left:3px;">${starred?"★":"☆"}</button>
@@ -4589,9 +4554,10 @@
                   <span>${s.sector}(${scCnt}涨)</span><span>首封 <b>${s.fbtStr}</b></span>
                   <span style="color:var(--red);">封 <b>${s.fund>0?s.fund+"亿":"--"}</b></span>
                   <span>额 <b>${s.amt}亿</b></span><span>换 <b>${s.turn}%</b></span>
-                  <span style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">红线 <b>${s.redScore}分</b></span>
+                  <span style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">行情评分 <b>${s.redScore}</b></span>
                 </div>
                 <span class="bid-verdict ${c.verdict.cls}">${c.verdict.label}</span>
+                <button type="button" class="zbtn" data-muzi-go="auction" data-muzi-code="${s.code}">核查</button>
               </div>
               <div class="if-kv-grid">
                 <div class="if-kv"><div class="kl">明日竞价门槛</div><div class="kv">${c.kv.bid}</div></div>
@@ -4625,11 +4591,6 @@
         ST.planExpand = false;
         if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
       });
-    });
-    const simBtn = document.getElementById("btnToggleSimBid");
-    if (simBtn) simBtn.addEventListener("click", () => {
-      ST.simAuction = !ST.simAuction;
-      if (_lastPlanArgs) renderTomorrowPlan(..._lastPlanArgs);
     });
     ["btnPlanExpand", "btnPlanExpandBottom"].forEach(id => {
       const el = document.getElementById(id);
@@ -4787,7 +4748,7 @@
                 <td>${sparkCell}</td>
                 <td>
                   <div style="font-size:10.4px;font-weight:700;color:${s.hasHardRed?"var(--red)":"var(--green)"};">
-                    ${s.hasHardRed ? `⚠ ${s.flags[0].t.slice(0,22)}` : `✓ 红线 ${s.redScore}分`}
+                    ${s.hasHardRed ? `⚠ ${s.flags[0].t.slice(0,22)}` : `行情评分 ${s.redScore}`}
                   </div>
                   <div class="v11-reason-line v11-reason-slot" data-reason-code="${s.code}" title="${rTxt}">${rTxt || "点击行查看 10日/30日异动与龙虎榜"}</div>
                 </td>
@@ -4821,7 +4782,7 @@
         return `<div class="d-card ${cls} ${sel}" data-open-code="${s.code}">
           <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:${tagBg};color:#FFF;">${tagTxt}</span></div>
           <div class="dc-meta"><span>${s.spanTxt} · ${s.sector}</span><span style="color:#DC2626;">封${s.fund}亿</span></div>
-          ${s.hasHardRed ? `<div class="dc-warn">⚠ ${s.flags[0].t.slice(0,20)}</div>` : `<div class="dc-meta" style="color:#059669;"><span>换手 ${s.turn}%</span><span>✓红线${s.redScore}分</span></div>`}
+          ${s.hasHardRed ? `<div class="dc-warn">⚠ ${s.flags[0].t.slice(0,20)}</div>` : `<div class="dc-meta" style="color:#059669;"><span>换手 ${s.turn}%</span><span>行情评分 ${s.redScore}</span></div>`}
           ${renderSparkHtml(s.secid)}
         </div>`;
       }).join("")}</div>`;
@@ -5923,7 +5884,7 @@
     tb.innerHTML = list.slice(0, 120).map(s => {
       const pCol = s.pct >= 0 ? "#C83A33" : "#166D58", sel = s.code === ST.wbCode ? "selected" : "";
       const bCls = s.lbc >= 4 ? "b-err" : s.lbc >= 2 ? "b-dark" : (s.is20 ? "b-ok" : "b-blue");
-      const rBadge = s.hasHardRed ? `<span class="badge b-err">${s.redScore}分⚠</span>` : `<span class="badge b-ok">${s.redScore}分✓</span>`;
+      const rBadge = `<span class="badge ${s.hasHardRed?"b-warn":"b-blue"}">行情评分 ${s.redScore}</span>`;
       return `<tr class="${sel}" data-wb-code="${s.code}">
         <td><b style="font-size:12.6px;">${s.name}</b> <span style="font-family:var(--font-mono);font-size:10.2px;color:var(--ink-3);">${s.code}</span><div style="font-size:10px;color:#6B7280;font-weight:700;">${s.sector} · ${s.is20?"20cm":"10cm"}</div></td>
         <td><span class="badge ${bCls}">${s.spanTxt}</span></td>
@@ -5953,7 +5914,7 @@
     document.getElementById("wbScores").innerHTML = s.dims.map(d => `<div class="sb"><div class="sb-t"><span>${d.k}</span><span style="color:${d.c};font-family:var(--font-mono);">${d.v}</span></div><div class="sb-tr"><div class="sb-f" style="width:${d.v}%;background:${d.c};"></div></div></div>`).join("");
     document.getElementById("wbFlags").innerHTML = s.flags.length
       ? s.flags.map(f => `<span class="badge ${f.lv==="err"?"b-err":"b-warn"}" style="padding:3.5px 9px;">${f.t}</span>`).join("")
-      : `<span class="badge b-ok" style="padding:3.5px 9px;">✓ 10 条伪龙红线全通过 · 首封 ${s.fbtStr} · 封单 ${s.fund} 亿</span>`;
+      : `<span class="badge b-blue" style="padding:3.5px 9px;">首封 ${s.fbtStr} · 封单 ${s.fund} 亿</span> <button class="zbtn" type="button" data-muzi-go="risk" data-muzi-code="${s.code}">核查红线</button>`;
     try {
       const det = await apiStockDetailCached(s.secid, 160);
       if (myTok !== _wbTok) return;
@@ -6073,7 +6034,7 @@
     if (!renderDrawerHaltedMinute(s)) {
       setDrawerChartState("dVwapSvg", "vwapTip", "dMinuteState", "正在加载分时…");
     }
-    document.getElementById("dRole").textContent = s.role;
+    document.getElementById("dRole").textContent = "候选 · " + s.role;
     document.getElementById("dRole").className = `badge ${s.hasHardRed ? "b-err" : "b-dark"}`;
     document.getElementById("dTitle").textContent = `${s.name} (${s.code}) · ${s.spanTxt} · ${s.sector}`;
     const px = document.getElementById("dPx");
@@ -6081,9 +6042,12 @@
     px.style.color = s.pct >= 0 ? "#C83A33" : "#166D58";
     renderDrawerTradingStatus(s);
     document.getElementById("dScores").innerHTML = s.dims.map(d => `<div class="sb"><div class="sb-t"><span>${d.k}</span><span style="color:${d.c};font-family:var(--font-mono);">${d.v}</span></div><div class="sb-tr"><div class="sb-f" style="width:${d.v}%;background:${d.c};"></div></div></div>`).join("");
-    document.getElementById("dFlags").innerHTML = s.flags.length
-      ? s.flags.map(f => `<span class="badge ${f.lv==="err"?"b-err":"b-warn"}" style="padding:3.5px 9px;">${f.t}</span>`).join("")
-      : `<span class="badge b-ok" style="padding:3.5px 9px;">✓ 10 条伪龙红线全通过 · 首封 ${s.fbtStr} · 封单 ${s.fund} 亿</span>`;
+    const ruleReview = window.LongMaiMuziUI.risk(window.LongMaiMuziUI.sessionDate(), s.code);
+    const checked = ruleReview.counts.verified + ruleReview.counts.violated;
+    document.getElementById("dFlags").innerHTML =
+      `<span class="muzi-tag" data-state="${ruleReview.blocked ? "violated" : "unknown"}">木子红线 已核查 ${checked}/10 · 待核 ${ruleReview.counts.unknown}</span>
+      <button class="zbtn" type="button" data-muzi-go="risk" data-muzi-code="${s.code}">逐条核查</button>` +
+      s.flags.map(f => `<span class="badge b-warn" style="padding:3.5px 9px;">行情提醒 · ${f.t}</span>`).join("");
 
     const forCurrent = () => myTok === _inspTok;
     const selectedDay = ST.customStock && ST.followLatest ? "" : ST.selectedYmd;
@@ -6439,7 +6403,7 @@
   // =========================================================================
   // 7. EQUAL-WIDTH HORIZONTAL-SLIDE TAB ENGINE + GLOBAL EVENTS + TIMER
   // =========================================================================
-  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p06", "p07"];
+  const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p06", "p07", "p08"];
   function switchTab(tabId) {
     if (!TAB_ORDER.includes(tabId) || tabId === ST.activeTab) return;
     const oldIdx = TAB_ORDER.indexOf(ST.activeTab);
@@ -6454,7 +6418,7 @@
     if (nextPanel) {
       nextPanel.classList.add("active", slideCls);
     }
-    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p06: "风控分仓与 30 样本台账", p07: "监控工作台" };
+    const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p06: "风控分仓与 30 样本台账", p07: "监控工作台", p08: "木子规则" };
     const ac = document.getElementById("appContent"); if (ac) ac.classList.toggle("compact-kpi", tabId !== "p01");
     const crumb = document.getElementById("pageCrumb");
     if (crumb && TAB_TITLES[tabId]) crumb.textContent = TAB_TITLES[tabId];
@@ -6470,6 +6434,8 @@
       refreshTradingStatus();
     }
     if (tabId === "p07") window.LongMaiMarketMonitor?.open();
+    if (tabId === "p08") window.LongMaiMuziUI?.open();
+    if (tabId === "p06") updateRiskCalc();
     if (window.innerWidth <= 768) {
       if (tabId === "p01") {
         const sc = document.getElementById("heroSCurveSvg")?.closest(".svg-scroll");
@@ -6482,6 +6448,21 @@
   }
 
   document.addEventListener("click", (e) => {
+    const ruleLink = e.target.closest("[data-muzi-go]");
+    if (ruleLink) {
+      e.preventDefault();
+      if (drawerEl.classList.contains("open")) closeDrawer();
+      window.LongMaiMuziUI?.openFor(ruleLink.dataset.muziGo, ruleLink.dataset.muziCode, ruleLink.dataset.muziSetup);
+      return;
+    }
+    const sizeLink = e.target.closest("[data-muzi-size]");
+    if (sizeLink) {
+      e.preventDefault();
+      document.getElementById("cCode").value = sizeLink.dataset.muziSize;
+      switchTab("p06");
+      updateRiskCalc();
+      return;
+    }
     const tabBtn = e.target.closest("[data-tab-go]");
     if (tabBtn) { e.preventDefault(); switchTab(tabBtn.dataset.tabGo); return; }
     const wbRow = e.target.closest("[data-wb-code]");
@@ -6813,7 +6794,7 @@
     `;
   }
 
-  function renderEmotionGaugeAndPoint1(cur, sseB, cybB, prevEntry, qNode, posT, relayM) {
+  function renderEmotionGaugeAndPoint1(cur, relayM) {
     const gaugeEl = document.getElementById("semiGaugeSvg");
     const miniEl = document.getElementById("relayMiniGrid");
     const listEl = document.getElementById("p1FactorList");
@@ -6825,7 +6806,7 @@
     const arcLen = Math.PI * 86; // r=86 semicircle length ~270.18
     const dashOff = (arcLen * (1 - sc / 100)).toFixed(1);
     const gCol = sc >= 72 ? "var(--red)" : sc >= 42 ? "var(--blue)" : "var(--green)";
-    const gLbl = sc >= 75 ? "情绪高潮 · 防次日分化" : sc >= 55 ? "主升发酵 · 条件放松" : sc >= 35 ? "震荡博弈 · 去弱留强" : "冰点出清 · 盯点1共振";
+    const gLbl = "股池强弱温度";
 
     gaugeEl.innerHTML = `
       <svg viewBox="0 0 220 136" aria-label="情绪温度半圆仪表盘">
@@ -6846,41 +6827,7 @@
       <div class="relay-mini"><div class="rm-l">炸板修复率</div><div class="rm-v" style="color:${relayM.zbFixRate>=50?"var(--green)":"var(--gold)"};">${relayM.zbFixRate}%</div></div>
     `;
 
-    // Real Point-1 9-Factor Calculation (E1-E4 Pre-check + E5-E9 Confirmation)
-    const idx = ST.sseBars.findIndex(b => b.ymd === cur.ymd);
-    const win20 = idx >= 0 ? ST.sseBars.slice(Math.max(0, idx - 19), idx + 1) : ST.sseBars.slice(-20);
-    const prevB = idx > 0 ? ST.sseBars[idx - 1] : null;
-    const avgAmt20 = win20.reduce((a, b) => a + b.amt, 0) / Math.max(1, win20.length);
-    const minLow20 = Math.min(...win20.map(b => b.l));
-    const hasMorningYizi = (cur.zt.pool || []).some(x => (x.fbt || 150000) <= 92600 && (x.fund || 0) >= 1e8);
-    const hasHighPromo = (cur.zt.pool || []).some(x => (x.lbc || 1) >= 3);
-    const volUp = prevB ? sseB.amt >= prevB.amt * 1.08 : sseB.amt >= avgAmt20;
-
-    const factors = [
-      { id: "E1", name: "箱底支撑", pass: sseB.c >= minLow20 * 0.99 && (!sseB.ma5 || sseB.c >= sseB.ma5 * 0.985) },
-      { id: "E2", name: "前期缩量", pass: (prevB ? prevB.amt <= avgAmt20 * 1.02 : false) || sseB.amt <= avgAmt20 * 0.92 },
-      { id: "E3", name: "低溢价区", pass: prevEntry ? (prevEntry.emoScore <= 58 || prevEntry.dt.total >= 5) : true },
-      { id: "E4", name: "老龙止跌", pass: cur.dt.total <= 10 },
-      { id: "E5", name: "情绪转强", pass: relayM.lbPrem >= 0 && cur.blowRate < 42 },
-      { id: "E6", name: "高标弱转强", pass: hasHighPromo && cur.blowRate < 38 },
-      { id: "E7", name: "超预期一字", pass: hasMorningYizi },
-      { id: "E8", name: "题材反包", pass: cur.zt.total >= 55 && relayM.zbFixRate >= 45 },
-      { id: "E9", name: "站MA5放量", pass: (!sseB.ma5 || sseB.c >= sseB.ma5) && volUp }
-    ];
-
-    const passCnt = factors.filter(f => f.pass).length;
-    scoreBadge.textContent = `${passCnt} / 9 达标`;
-    scoreBadge.className = `badge ${passCnt >= 7 ? "b-ok" : passCnt >= 5 ? "b-warn" : "b-err"}`;
-    verdictEl.textContent = passCnt >= 7 ? "共振达标 · 允许右侧进攻" : passCnt >= 5 ? "局部修复 · 控仓去弱留强" : "未达点1 · 严守空仓防飞刀";
-    verdictEl.style.color = passCnt >= 7 ? "var(--green)" : passCnt >= 5 ? "var(--gold)" : "var(--red)";
-
-    listEl.innerHTML = factors.map(f => `
-      <div class="p1-item ${f.pass ? "pass" : "fail"}" title="${f.id} ${f.name}：${f.pass ? "达标" : "未达标"}">
-        <span class="sdot ${f.pass ? "sdot-green" : "sdot-muted"}" style="margin-right:1px;"></span>
-        <span class="p1-code">${f.id}</span>
-        <span>${f.name}</span>
-      </div>
-    `).join("");
+    window.LongMaiMuziUI?.renderMini(cur.ymd);
   }
 
   // --- WATCHLIST ENGINE (localStorage + Live Anomaly / VWAP / MA5 Alerts) ---
@@ -6967,54 +6914,91 @@
   function getJournal() {
     try { return JSON.parse(localStorage.getItem(JOURNAL_KEY) || "[]"); } catch { return []; }
   }
-  function saveJournal(arr) { localStorage.setItem(JOURNAL_KEY, JSON.stringify(arr)); if (window.V9?.onJournalChanged) window.V9.onJournalChanged(); }
-
-  function updateRiskCalc() {
-    const cap = Math.max(0.1, parseFloat(document.getElementById("cCap")?.value) || 50) * 10000;
-    const riskPct = Math.max(0.1, parseFloat(document.getElementById("cRisk")?.value) || 1);
-    const buy = Math.max(0.01, parseFloat(document.getElementById("cBuy")?.value) || 10);
-    const stop = Math.max(0.01, parseFloat(document.getElementById("cStop")?.value) || 9.5);
-
-    const riskAmt = cap * (riskPct / 100);
-    const stopDrop = Math.max(0.005, (buy - stop) / buy);
-    const rawPosAmt = riskAmt / stopDrop;
-    const cappedPosAmt = Math.min(cap, rawPosAmt);
-    const posRatio = (cappedPosAmt / cap) * 100;
-    const shares = Math.floor(cappedPosAmt / buy / 100) * 100;
-    const realAmt = shares * buy;
-
-    const out = document.getElementById("calcOutput");
-    const adv = document.getElementById("calcAdvice");
-    if (!out) return;
-    out.innerHTML = `
-      <div class="calc-res-tile"><div class="crl">最大可买金额</div><div class="crv" style="color:var(--blue);">${(realAmt/10000).toFixed(2)} 万</div></div>
-      <div class="calc-res-tile"><div class="crl">建议仓位占比</div><div class="crv" style="color:${posRatio>35?"var(--gold)":"var(--green)"};">${posRatio.toFixed(1)}%</div></div>
-      <div class="calc-res-tile"><div class="crl">建议买入股数（整手）</div><div class="crv">${shares.toLocaleString()} 股</div></div>
-      <div class="calc-res-tile"><div class="crl">止损跌幅 / 最大亏损</div><div class="crv" style="color:var(--red);">-${(stopDrop*100).toFixed(1)}% / ${(riskAmt/10000).toFixed(2)}万</div></div>
-    `;
-    if (adv) {
-      adv.innerHTML = buy <= stop
-        ? `<span style="color:var(--red);font-weight:700;">止损价必须低于计划买入价</span>，请重新核对 MA5 五日线支撑或分时均价线。`
-        : `按公式 <code>总资金 × ${riskPct}% ÷ 止损跌幅 ${(stopDrop*100).toFixed(1)}%</code> 测算：严守止损时单笔最大回撤锁定在 <b>${Math.round(riskAmt).toLocaleString()} 元</b> 以内；若跌破预设位且反抽不过，无条件止损，严禁亏损加仓。`;
-    }
+  function saveJournal(arr) {
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(arr));
+    updateRiskCalc();
+    window.V9?.onJournalChanged?.();
   }
 
-  function refreshCalcQuickPicks(posT) {
+  function updateRiskCalc() {
+    const out = document.getElementById("calcOutput");
+    const adv = document.getElementById("calcAdvice");
+    if (!out || !adv || !window.LongMaiMuziRisk) return;
+    const read = id => {
+      const value = document.getElementById(id).value.trim();
+      return value === "" ? undefined : Number(value);
+    };
+    const code = document.getElementById("cCode").value.trim();
+    const date = window.LongMaiMuziUI.sessionDate();
+    const reviewed = window.LongMaiMuziUI.phase(date);
+    const assessment = window.LongMaiMuziUI.risk(date, code);
+    const mode = document.getElementById("cMode").value;
+    const exposure = read("cExposure");
+    const result = window.LongMaiMuziRisk.size({
+      capital: read("cCap") * 10000, riskPercent: read("cRisk"), buyPrice: read("cBuy"),
+      stopPrice: read("cStop"), userCapPercent: exposure === undefined ? undefined : read("cPolicyCap"),
+      currentExposurePercent: exposure, phase: reviewed,
+      sampleCount: mode ? getJournal().filter(item => item.mode === mode && Number.isFinite(item.pnl)).length : undefined,
+      heavyAllocation: document.getElementById("cHeavy").checked,
+      suspended: stockTradingStatus(code)?.status === "halted",
+      ruleBlocked: assessment.blockReason === "rule-violation",
+    });
     const lim = document.getElementById("calcCycleLimit");
-    if (lim && posT) lim.textContent = `当前周期上限：${posT}`;
+    lim.textContent = result.capPercent === null ? "上限待输入或复核" : "总仓上限 " + result.capPercent + "%";
+    const tiles = [
+      ["新增仓位上限", result.positionPercent === null ? "—" : result.positionPercent.toFixed(1) + "%"],
+      ["新增敞口（万元）", result.amount === null ? "—" : (result.amount / 10000).toFixed(2)],
+      ["测算股数（100 股整手）", result.shares === null ? "—" : result.shares.toLocaleString() + " 股"],
+      ["预设失效价差", result.stopDistancePercent === null ? "—" : result.stopDistancePercent.toFixed(2) + "%"],
+    ];
+    out.replaceChildren(...tiles.map(([label, value]) => {
+      const tile = document.createElement("div");
+      tile.className = "calc-res-tile";
+      const title = document.createElement("div");
+      title.className = "crl";
+      title.textContent = label;
+      const text = document.createElement("div");
+      text.className = "crv";
+      text.textContent = value;
+      tile.append(title, text);
+      return tile;
+    }));
+    const messages = {
+      suspended: "已确认停牌，新增仓位为 0。", retreat: "已复核为情绪退潮段，新增仓位为 0。",
+      "rule-violation": "当日核查已命中红线，暂停新增仓位。",
+      "missing-cap": "请填写总仓上限和已有持仓，再测算新增仓位。",
+      "invalid-stop": "预设失效价必须低于计划买入价。",
+      "invalid-cap": "仓位与持仓比例须在 0% 至 100% 之间。",
+      "invalid-risk-input": "请填写有效资金和单笔风险。",
+      "missing-samples": "请选择计划使用的交易模式以核对样本。",
+      "sample-minimum": "同模式记录少于 30 个，重仓计划暂停。",
+      "exposure-limit": "已有持仓达到总仓上限，新增仓位为 0。",
+      "below-lot": "剩余风险或仓位不足一手。",
+    };
+    const budget = result.riskBudget === null ? "" : "单笔风险预算 " + Math.round(result.riskBudget).toLocaleString() + " 元。";
+    const samples = result.sampleCount === null ? "" : "同模式台账 " + result.sampleCount + " / 30。";
+    adv.textContent = (messages[result.reason] || "已按风险预算和剩余总仓容量共同测算。") + budget + samples;
+  }
+
+  function refreshCalcQuickPicks() {
     const box = document.getElementById("calcQuickPicks");
     if (!box) return;
-    const picks = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2 && !s.hasHardRed).slice(0, 5);
-    box.innerHTML = `<span style="font-size:10.8px;color:var(--ink-3);font-weight:600;">快捷填入核心股现价 &amp; 估算止损：</span>` +
-      picks.map(s => `<button class="tsort" type="button" data-qfill-buy="${s.price.toFixed(2)}" data-qfill-stop="${(s.price * 0.94).toFixed(2)}" data-qfill-name="${s.name}">${s.name} ${s.price.toFixed(2)}</button>`).join("");
-    box.querySelectorAll("[data-qfill-buy]").forEach(b => {
-      b.addEventListener("click", () => {
-        document.getElementById("cBuy").value = b.dataset.qfillBuy;
-        document.getElementById("cStop").value = b.dataset.qfillStop;
-        document.getElementById("jStock").value = b.dataset.qfillName;
+    const hint = document.createTextNode("填入核心股参考价格：");
+    const picks = ST.unifiedStocks.filter(stock => stock.isZT && stock.lbc >= 2 && Number.isFinite(stock.price) && stock.price > 0).slice(0, 5);
+    box.replaceChildren(hint, ...picks.map(stock => {
+      const button = document.createElement("button");
+      button.className = "tsort";
+      button.type = "button";
+      button.textContent = stock.name + " " + stock.price.toFixed(2);
+      button.addEventListener("click", () => {
+        document.getElementById("cBuy").value = stock.price.toFixed(2);
+        document.getElementById("cStop").value = "";
+        document.getElementById("cCode").value = stock.code;
+        document.getElementById("jStock").value = stock.name;
         updateRiskCalc();
       });
-    });
+      return button;
+    }));
     updateRiskCalc();
   }
 
@@ -7078,7 +7062,21 @@
     });
   }
 
-  ["cCap", "cRisk", "cBuy", "cStop"].forEach(id => {
+  for (const option of document.getElementById("jMode").options) {
+    document.getElementById("cMode").append(option.cloneNode(true));
+  }
+  window.addEventListener("longmai:muzi-review", event => {
+    if (event.detail === ST.selectedYmd) {
+      window.LongMaiMuziUI.renderMini(event.detail);
+      const phase = window.LongMaiMuziUI.phase(event.detail);
+      document.getElementById("quadVal").textContent = phase ? window.LongMaiMuziUI.phaseName(phase) + " · 人工复核" : "行情统计";
+      document.getElementById("posTxt").textContent = phase?.system === "emotion" && ["6-7", "8-9"].includes(phase.stage)
+        ? "0% · 已复核退潮" : "待确认";
+    }
+    updateRiskCalc();
+  });
+  window.addEventListener("longmai:trading-status", updateRiskCalc);
+  ["cCap", "cRisk", "cBuy", "cStop", "cPolicyCap", "cExposure", "cCode", "cMode", "cHeavy"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("input", updateRiskCalc);
   });
@@ -7139,8 +7137,8 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=112"></script>
-  <script src="./js/ai-question-context.js?v=2"></script>
+  <script src="./js/v9-engine.js?v=113"></script>
+  <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=1"></script>

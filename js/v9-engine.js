@@ -595,92 +595,11 @@
   }
 
   function renderAuctionRadar(el) {
-    const stocks = LM.ST.unifiedStocks.filter(s => s.isZT || (s.is20 && s.pct >= 8));
-    const bySeal = [...stocks].filter(s => s.fund > 0).sort((a, b) => b.fund - a.fund).slice(0, 12);
-    const withOpen = stocks.map(s => {
-      const snap = V9.openPctMap.get(s.code);
-      const openPct = snap ? snap.openPct : (s.isYizi ? 10.0 : +(s.pct * 0.45).toFixed(1));
-      const fmv = snap?.fmvYi || Math.max(15, +(s.amt / Math.max(0.01, s.turn / 100)).toFixed(1));
-      const trap = s.lbc >= 2 && !s.isYizi && openPct < 2 && s.amt < 4 && s.fbt > 103000;
-      return { s, openPct, fmv, trap };
-    });
-    const byOpen = [...withOpen].sort((a, b) => b.openPct - a.openPct).slice(0, 12);
-    const secMap = {};
-    withOpen.filter(x => x.openPct >= 3 || x.s.isYizi).forEach(x => {
-      const k = x.s.sector || "其他";
-      if (!secMap[k]) secMap[k] = { cnt: 0, seal: 0, yizi: 0 };
-      secMap[k].cnt++; secMap[k].seal += x.s.fund; if (x.openPct >= 9.5 || x.s.isYizi) secMap[k].yizi++;
-    });
-    const topSecAuc = Object.entries(secMap).sort((a, b) => b[1].seal - a[1].seal || b[1].cnt - a[1].cnt).slice(0, 8);
-
-    el.innerHTML = `
-      <div class="glass-card">
-        <div class="card-h">
-          <span>9:15–9:25 竞价板块共识排序（封单共识 × 一字家数）</span>
-          <span class="badge b-blue">真实今开价 f17 验真 (${V9.openPctMap.size} 只)</span>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          ${topSecAuc.map(([name, d], idx) => `
-            <div class="chip-tile" style="min-width:150px;flex:1;">
-              <div class="cl">#${idx+1} ${name}</div>
-              <div class="cv" style="color:var(--red);">${d.seal.toFixed(1)} 亿封单</div>
-              <div class="cs">强开 ${d.cnt} 只 · 一字 ${d.yizi} 只</div>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="rj-grid">
-        <div class="glass-card" style="padding:13px;">
-          <div class="card-h"><span>全场封单强度天梯 Top 12（封单额 × 封流比）</span><span class="badge b-err">资金最大共识</span></div>
-          <div class="tbl-wrap" style="max-height:420px;">
-            <table>
-              <thead><tr><th>标的</th><th>高度</th><th>封单额</th><th>封流比</th><th>首封</th><th>操作</th></tr></thead>
-              <tbody>
-                ${bySeal.map(s => {
-                  const snap = V9.openPctMap.get(s.code);
-                  const fmv = snap?.fmvYi || Math.max(15, +(s.amt / Math.max(0.01, s.turn / 100)).toFixed(1));
-                  const sr = ((s.fund / Math.max(5, fmv)) * 100).toFixed(2);
-                  return `<tr data-open-code="${s.code}">
-                    <td><b>${s.name}</b> <span style="color:var(--ink-3);font-size:10px;">${s.sector}</span></td>
-                    <td><span class="badge b-dark">${s.spanTxt}</span></td>
-                    <td style="font-family:var(--font-mono);font-weight:700;color:var(--red);">${s.fund}亿</td>
-                    <td style="font-family:var(--font-mono);">${sr}%</td>
-                    <td style="font-family:var(--font-mono);">${s.fbtStr}</td>
-                    <td><button class="star-btn ${LM.isWatchlisted(s.code)?"starred":""}" data-star-code="${s.code}" type="button">${LM.isWatchlisted(s.code)?"★":"☆"}</button></td>
-                  </tr>`;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="glass-card" style="padding:13px;">
-          <div class="card-h"><span>9:25 真实开盘抢筹 &amp; 撤单/骗炮检验榜</span><span class="badge b-ok">今开价 f17 实测</span></div>
-          <div class="tbl-wrap" style="max-height:420px;">
-            <table>
-              <thead><tr><th>标的</th><th>9:25今开</th><th>最新涨幅</th><th>换手</th><th>竞价定性</th></tr></thead>
-              <tbody>
-                ${byOpen.map(x => {
-                  const s = x.s;
-                  const tag = x.openPct >= 9.6 ? `<span class="badge b-err">一字顶死</span>`
-                    : x.openPct >= 3 ? `<span class="badge b-ok">竞价抢筹</span>`
-                    : x.trap ? `<span class="badge b-warn">防9:20撤单/弱开</span>`
-                    : `<span class="badge b-blue">换手承接</span>`;
-                  return `<tr data-open-code="${s.code}">
-                    <td><b>${s.name}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${s.spanTxt}</span></td>
-                    <td style="font-family:var(--font-mono);font-weight:700;color:${x.openPct>=0?"var(--red)":"var(--green)"};">${x.openPct>=0?"+":""}${x.openPct}%</td>
-                    <td style="font-family:var(--font-mono);">${s.pct>=0?"+":""}${s.pct.toFixed(1)}%</td>
-                    <td style="font-family:var(--font-mono);">${s.turn}%</td>
-                    <td>${tag}</td>
-                  </tr>`;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    `;
+    el.innerHTML = '<section class="glass-card" style="padding:14px;">' +
+      '<div class="card-h"><span>真实竞价与早盘验证</span></div>' +
+      '<p>按交易日、9:25 撮合、同口径成交额和开盘后证据逐项核实。</p>' +
+      '<button class="zbtn on" type="button" data-muzi-go="auction">打开木子竞价验证台</button>' +
+      '</section>';
   }
 
   function togglePkCode(code) {
@@ -728,7 +647,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--border);">
                 <div>
                   <div style="font-size:16px;font-weight:800;color:var(--ink-1);">${s.name} <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);">${s.code}</span></div>
-                  <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${s.sector} · ${s.spanTxt} · <b>${s.role}</b></div>
+                  <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${s.sector} · ${s.spanTxt} · <b>候选 ${s.role}</b></div>
                 </div>
                 <div style="text-align:right;">
                   <div style="font-family:var(--font-mono);font-size:15px;font-weight:800;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.price.toFixed(2)}</div>
@@ -741,16 +660,17 @@
                 <div class="spark-cell" style="min-height:54px;"><span class="spark-lbl">近期日K</span>${LM.renderMiniKlineSvg(det)}</div>
               </div>
               <div class="pk-kv-list">
-                <div class="pk-kv"><span>9:25 真实今开</span><b style="color:var(--red);">${snap ? (snap.openPct>=0?"+":"")+snap.openPct+"%" : (s.isYizi?"+10.0%":"--")}</b></div>
+                <div class="pk-kv"><span>行情今开涨幅</span><b>${LM.ST.followLatest && LM.ST.selectedYmd === LM.beijingMarketClock().ymd && Number.isFinite(snap?.openPct) ? (snap.openPct>=0?"+":"")+snap.openPct+"%" : "待核"}</b></div>
                 <div class="pk-kv"><span>首封时间 / 炸板</span><b>${s.fbtStr} / ${s.zbc}次</b></div>
                 <div class="pk-kv"><span>封单 / 成交额</span><b style="color:var(--red);">${s.fund}亿 / ${s.amt}亿</b></div>
-                <div class="pk-kv"><span>换手率 / 红线分</span><b style="color:${s.hasHardRed?"var(--red)":"var(--green)"};">${s.turn}% / ${s.redScore}分</b></div>
+                <div class="pk-kv"><span>换手率</span><b>${s.turn}%</b></div>
                 <div class="pk-kv"><span>10日100% 剩余空间</span><b style="color:${anom?.level==="danger"?"var(--red)":"var(--blue)"};">${rem10}</b></div>
-                <div class="pk-kv"><span>MA5 五日生命线</span><b>${ma5Txt}</b></div>
+                <div class="pk-kv"><span>MA5 五日均线</span><b>${ma5Txt}</b></div>
                 <div class="pk-kv"><span>历史股性基因</span><span>${gene.badgeHtml}</span></div>
               </div>
               <div style="display:flex;gap:6px;margin-top:8px;">
-                <button class="zbtn on" style="flex:1;" data-open-code="${s.code}" type="button">打开龙头异动抽屉</button>
+                <button class="zbtn on" style="flex:1;" data-open-code="${s.code}" type="button">打开个股窗口</button>
+                <button class="zbtn" type="button" data-muzi-go="auction" data-muzi-code="${s.code}">核查竞价</button>
                 <button class="star-btn ${LM.isWatchlisted(s.code)?"starred":""}" data-star-code="${s.code}" type="button">${LM.isWatchlisted(s.code)?"★":"☆"}</button>
               </div>
             </div>
@@ -1269,7 +1189,8 @@
     const prevEntry = sseIdx > 0 ? LM.ST.dayCache.get(LM.ST.sseBars[sseIdx - 1].ymd) : null;
     const todayZtCodes = new Set((cur?.zt?.pool || []).map(x => x.c));
     const prevDragons = (prevEntry?.zt?.pool || []).filter(x => (x.lbc || 1) >= 2 && !todayZtCodes.has(x.c));
-    const isRetreat = (cur?.dt?.total || 0) >= 20 || (cur?.blowRate || 0) >= 45;
+    const phase = window.LongMaiMuziUI?.phase(LM.ST.selectedYmd);
+    const isRetreat = phase?.system === "emotion" && ["6-7", "8-9"].includes(phase.stage);
     const dtPool = cur?.dt?.pool || [];
     const bigLoss = LM.ST.unifiedStocks.filter(s => s.blewBoard || s.pct <= -5).sort((a, b) => a.pct - b.pct).slice(0, 14);
 
@@ -1278,23 +1199,23 @@
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-red"></span>今日跌停核按钮</div><div class="ak-v" style="color:var(--green);">${dtPool.length} 只</div><div class="ak-s">${dtPool.length<=3?"核按钮清零，环境安全":"警惕老高标核按钮传染"}</div></div>
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-gold"></span>昨日高标今日断板</div><div class="ak-v" style="color:var(--gold);">${prevDragons.length} 只</div><div class="ak-s">追踪首阴 / 龙回头信号</div></div>
         <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-red"></span>当日炸板/大面样本</div><div class="ak-v" style="color:var(--red);">${cur?.zb?.total || 0} 只</div><div class="ak-s">炸板率 ${cur?.blowRate || 0}%</div></div>
-        <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-blue"></span>龙回头四禁状态</div><div class="ak-v" style="color:${isRetreat?"var(--red)":"var(--green)"};font-size:15px;">${isRetreat?"退潮期禁用龙回头":"可筛主线合规候选"}</div><div class="ak-s">纯情绪/二次分歧/A杀一律禁用</div></div>
+        <div class="anom-kpi"><div class="ak-l"><span class="sdot sdot-blue"></span>龙回头观察</div><div class="ak-v" style="color:${isRetreat?"var(--red)":"var(--ink-2)"};font-size:15px;">${isRetreat?"已复核退潮 · 暂停":"等待核对主线和首分歧"}</div><div class="ak-s">个股条件在木子红线页核对</div></div>
       </div>
       <div class="rj-grid">
         <div class="glass-card" style="padding:14px;">
-          <div class="card-h"><span>昨日断板高标 × 合规龙回头四禁审计（第 22 课）</span><span class="badge b-blue">${prevDragons.length} 只断板</span></div>
+          <div class="card-h"><span>昨日断板高标观察（第 22 课）</span><span class="badge b-blue">${prevDragons.length} 只断板</span></div>
           <div class="tbl-wrap" style="max-height:380px;">
             <table>
-              <thead><tr><th>前高标</th><th>昨日高度</th><th>板块</th><th>龙回头四禁审计</th></tr></thead>
+              <thead><tr><th>前高标</th><th>昨日高度</th><th>板块</th><th>龙回头核查</th></tr></thead>
               <tbody>
                 ${prevDragons.length ? prevDragons.map(x => {
-                  const ban = isRetreat ? "禁用（退潮右半区）" : (x.lbc >= 5 ? "谨慎（纯情绪高标防A杀）" : "观察回踩 MA5/MA10 承接");
-                  const cls = isRetreat || x.lbc >= 5 ? "b-err" : "b-ok";
+                  const ban = isRetreat ? "退潮暂停" : "待核主线和首分歧";
+                  const cls = isRetreat ? "b-err" : "b-warn";
                   return `<tr data-custom-stock="${x.c}|${x.n}">
                     <td><b>${x.n}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${x.c}</span></td>
                     <td><span class="badge b-dark">昨 ${x.lbc}B</span></td>
                     <td>${x.hybk || "--"}</td>
-                    <td><span class="badge ${cls}">${ban}</span></td>
+                    <td><span class="badge ${cls}">${ban}</span> <button type="button" class="zbtn" data-muzi-go="risk" data-muzi-code="${x.c}" data-muzi-setup="dragon-return">核查</button></td>
                   </tr>`;
                 }).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:18px;">昨日高标晋级顺畅或暂无前日缓存数据</td></tr>`}
               </tbody>
