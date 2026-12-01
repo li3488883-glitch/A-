@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v16.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v17.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=9">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=10">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1527,9 +1527,16 @@
         <div class="sb-group-lbl" style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;">
           <span>自选盯盘</span>
           <span style="display:inline-flex;align-items:center;gap:6px;">
-            <button id="btnWatchExportEbk" type="button" style="background:none;border:none;color:var(--blue);font-size:10px;font-weight:700;cursor:pointer;padding:0;" title="一键导出通达信 .ebk / 同花顺自选">导出.ebk</button>
+            <button id="btnCopyBriefing" type="button" style="background:none;border:none;color:var(--red);font-size:10px;font-weight:700;cursor:pointer;padding:0;" title="一键复制今日结构化复盘简报">复制简报</button>
+            <button id="btnWatchExportEbk" type="button" style="background:none;border:none;color:var(--blue);font-size:10px;font-weight:700;cursor:pointer;padding:0;" title="一键导出通达信 .ebk / 同花顺自选">.ebk</button>
             <span id="watchCount" style="font-family:var(--font-mono);font-size:10px;">0 只</span>
           </span>
+        </div>
+        <div class="sb-w-groups" id="sbWatchGroups">
+          <button class="sb-wg-btn active" data-wg="all" type="button">全部</button>
+          <button class="sb-wg-btn" data-wg="core" type="button">锚定</button>
+          <button class="sb-wg-btn" data-wg="plan" type="button">打板</button>
+          <button class="sb-wg-btn" data-wg="dip" type="button">低吸</button>
         </div>
         <div class="sb-watch-list" id="sbWatchList">
           <div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ★ 加入自选盯盘</div>
@@ -1789,16 +1796,13 @@
 
             <!-- WORKSPACE 03: DRAGON LADDER + KANPANBA PRO + 5-DAY RELAY + SECTOR ECHELONS + INTRADAY & BROKEN POOLS -->
             <div class="tab-panel" id="panel-p03">
-              <div class="market-monitor-nav">
-                <button class="zbtn" type="button" data-monitor-go="limit">打开竞价、涨停与板块轮动</button>
-              </div>
               <div class="sub-seg-nav" id="p03SubNav">
-                <button class="sub-seg-btn active" data-p03-sub="ladder" type="button">周期龙再龙 · 连板天梯</button>
-                <button class="sub-seg-btn" data-p03-sub="kanpan" type="button">晋级与断板天梯 · 看盘吧Pro</button>
-                <button class="sub-seg-btn" data-p03-sub="heatmap" type="button">10日轮动热力矩阵 &amp; 可转债T+0套利</button>
-                <button class="sub-seg-btn" data-p03-sub="intraday" type="button">盘中发酵时间轴 · 7×24电报 · 回封雷达</button>
-                <button class="sub-seg-btn" data-p03-sub="broken" type="button">昨日断板龙回头 &amp; 跌停核按钮池</button>
-                <button class="sub-seg-btn" data-p03-sub="youzi" type="button">游资龙虎榜雷达 · 拉萨警示</button>
+                <button class="sub-seg-btn active" data-p03-sub="ladder" type="button">周期龙再龙</button>
+                <button class="sub-seg-btn" data-p03-sub="kanpan" type="button">看盘吧Pro天梯</button>
+                <button class="sub-seg-btn" data-p03-sub="heatmap" type="button">10日轮动 · 转债</button>
+                <button class="sub-seg-btn" data-p03-sub="intraday" type="button">发酵时间轴 · 电报</button>
+                <button class="sub-seg-btn" data-p03-sub="broken" type="button">断板核按钮</button>
+                <button class="sub-seg-btn" data-p03-sub="youzi" type="button">游资龙虎榜</button>
               </div>
               <div id="p03SubKanpan" style="display:none;flex-direction:column;gap:12px;"></div>
               <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
@@ -1858,12 +1862,9 @@
 
             <!-- WORKSPACE 04: DEDICATED REGULATORY ANOMALY RADAR (2026 LATEST RULES) -->
             <div class="tab-panel" id="panel-p04">
-              <div class="market-monitor-nav">
-                <button class="zbtn" type="button" data-monitor-go="disclosures">查看龙虎榜和交易所披露</button>
-              </div>
               <div class="sec-h" id="secAnom">
                 <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管雷达 · 2026 新规</span></div>
-                <span class="sec-sub">监管安全空间阶梯塔 · 0板禁区 → &lt;1板高压压异动 → 剩1~2板主战场 → 安全缓冲与MA5回踩</span>
+                <span class="sec-sub">监管安全空间阶梯塔 · 0板禁区 → &lt;1板高压压异动涨幅红线 → 剩1~2板警戒与3日滚出释放日历</span>
               </div>
               <details class="glass-card" style="padding:10px 14px;margin-bottom:2px;">
                 <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--ink-1);">
@@ -2036,7 +2037,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v16.0 · 职业超短线全链路作战终端 · 周期龙再龙 · 看盘吧Pro晋级天梯 · 2026监管红线</span>
+          <span>龙脉 LongMai v17.0 · 职业超短线全链路作战终端 · 周期龙再龙 · 看盘吧Pro · 2026监管异动日历</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2398,7 +2399,8 @@
       let done = false;
       const finish = (val) => {
         if (done) return; done = true; clearTimeout(t);
-        try { delete window[cb]; } catch { window[cb] = undefined; }
+        window[cb] = () => {};
+        setTimeout(() => { try { delete window[cb]; } catch { window[cb] = undefined; } }, 15000);
         s.remove(); resolve(val);
       };
       const t = setTimeout(() => finish(null), timeoutMs);
@@ -2461,44 +2463,50 @@
     return null;
   }
 
-  async function fetchTencentKline(secid, lmt = 160) {
+  function fetchTencentKline(secid, lmt = 160, timeoutMs = 4500) {
     const sym = secidToQqSym(secid);
-    if (!sym) return [];
-    if ((ST._qqWafUntil || 0) > Date.now()) return [];
+    if (!sym) return Promise.resolve([]);
+    if ((ST._qqWafUntil || 0) > Date.now()) return Promise.resolve([]);
     const code = String(secid || "").split(".")[1] || "";
-    const isIdx = code === "000001" && sym.startsWith("sh") || code.startsWith("399");
+    const isIdx = (code === "000001" && sym.startsWith("sh")) || code.startsWith("399");
     const isStar = code.startsWith("688");
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 4500);
-      const r = await fetch(`https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=${sym},day,,,${lmt},qfq`, { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!r.ok) { ST._qqWafUntil = Date.now() + 90000; return []; }
-      const txt = await r.text();
-      if (txt.includes("waf.tencent.com") || txt.trim().startsWith("<")) {
-        ST._qqWafUntil = Date.now() + 90000;
-        return [];
-      }
-      const j = JSON.parse(txt);
-      const node = j?.data?.[sym];
-      const arr = node?.qfqday || node?.day || [];
-      let prevC = 0;
-      const rows = arr.map(p => {
-        const full = p[0], o = +p[1], c = +p[2], h = +p[3], l = +p[4], vol = +p[5] || 0;
-        const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
-        prevC = c;
-        const amt = isIdx
-          ? Math.round(vol / 4.2e5)
-          : isStar
-            ? +((vol * c) / 1e8).toFixed(2)
-            : +((vol * c * 100) / 1e8).toFixed(2);
-        return {
-          full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
-          o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
-        };
-      });
-      return attachMAs(rows);
-    } catch { return []; }
+    return new Promise((resolve) => {
+      const varName = `__lm_tk_${sym}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;
+      const s = document.createElement("script");
+      let done = false;
+      const finish = (rows) => {
+        if (done) return; done = true; clearTimeout(t);
+        setTimeout(() => { try { delete window[varName]; } catch { window[varName] = undefined; } }, 4000);
+        s.remove(); resolve(rows);
+      };
+      const t = setTimeout(() => finish([]), timeoutMs);
+      s.onload = () => {
+        try {
+          const j = window[varName];
+          const node = j?.data?.[sym];
+          const arr = node?.qfqday || node?.day || [];
+          let prevC = 0;
+          const rows = arr.map(p => {
+            const full = p[0], o = +p[1], c = +p[2], h = +p[3], l = +p[4], vol = +p[5] || 0;
+            const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
+            prevC = c;
+            const amt = isIdx
+              ? Math.round(vol / 4.2e5)
+              : isStar
+                ? +((vol * c) / 1e8).toFixed(2)
+                : +((vol * c * 100) / 1e8).toFixed(2);
+            return {
+              full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
+              o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0
+            };
+          });
+          finish(attachMAs(rows));
+        } catch { finish([]); }
+      };
+      s.onerror = () => finish([]);
+      s.src = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${varName}&param=${sym},day,,,${lmt},qfq`;
+      document.head.appendChild(s);
+    });
   }
 
   function fetchSinaKlineJsonp(secid, lmt = 65, timeoutMs = 5000) {
@@ -3377,20 +3385,23 @@
 
     renderDateChips();
 
-    let qCls = "probe", qNode = "盘面观察 · 周期待核";
-    if (cur.zt.total >= 150 && cur.dt.total <= 5 && cybB?.pct >= 2.5) {
-      qCls = "relax"; qNode = "涨停活跃 · 周期待核";
+    const emo = Math.round(cur.emoScore ?? 50);
+    let qCls = "probe", qNode = "震荡轮动 · 控仓聚焦前排", autoVal = `温度 ${emo}° · 震荡轮动`, autoPos = "≤30% 聚焦核心";
+    if (cur.zt.total >= 150 && cur.dt.total <= 5 && cybB?.pct >= 2.0) {
+      qCls = "relax"; qNode = "普涨高潮 · 去弱留强"; autoVal = `温度 ${emo}° · 情绪高潮`; autoPos = "50–70% 去弱留强";
     } else if (cur.blowRate >= 48) {
-      qCls = "strict"; qNode = "炸板偏多 · 周期待核";
-    } else if (cur.dt.total >= 25 || sseB.pct <= -1.5) {
-      qCls = "ice"; qNode = "盘面承压 · 周期待核";
+      qCls = "strict"; qNode = "高炸板分歧 · 严控接力"; autoVal = `温度 ${emo}° · 分歧兑现`; autoPos = "≤20% 只做前排";
+    } else if (cur.dt.total >= 25 || emo <= 28 || sseB.pct <= -1.5) {
+      qCls = "ice"; qNode = "退潮冰点 · 防守盯点1"; autoVal = `温度 ${emo}° · 冰点防守`; autoPos = "0–10% 等点1共振";
     } else if (cur.dt.total <= 12 && prevEntry && prevEntry.dt.total >= 25) {
-      qCls = "eve"; qNode = "跌停收敛 · 周期待核";
+      qCls = "eve"; qNode = "跌停收敛 · 冰点修复"; autoVal = `温度 ${emo}° · 修复试错`; autoPos = "20–40% 试错点1";
+    } else if (emo >= 62 && cur.dt.total <= 8) {
+      qCls = "relax"; qNode = "主升共振 · 积极接力"; autoVal = `温度 ${emo}° · 主升周期`; autoPos = "50–70% 围绕主线";
     }
     const verifiedPhase = window.LongMaiMuziUI.phase(ymd);
     const conclusiveRetreat = verifiedPhase?.system === "emotion" && ["6-7", "8-9"].includes(verifiedPhase.stage);
-    const qVal = verifiedPhase ? window.LongMaiMuziUI.phaseName(verifiedPhase) + " · 人工复核" : "行情统计";
-    const posT = conclusiveRetreat ? "0% · 已复核退潮" : "待确认";
+    const qVal = verifiedPhase ? window.LongMaiMuziUI.phaseName(verifiedPhase) + " · 人工复核" : autoVal;
+    const posT = conclusiveRetreat ? "0% · 已复核退潮" : (verifiedPhase ? `${autoPos} (已核)` : autoPos);
     const qp = document.getElementById("quadPill"); qp.className = `quad-pill ${qCls}`;
     document.getElementById("quadNode").textContent = qNode;
     document.getElementById("quadVal").textContent = qVal;
@@ -3412,7 +3423,7 @@
     // Live tab subtitles
     const n2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2).length;
     document.getElementById("tabSub01").textContent = `温度 ${cur.emoScore}° · 160日归档`;
-    document.getElementById("tabSub02").textContent = `${n2Plus}只2B+ · IF-THEN规则`;
+    document.getElementById("tabSub02").textContent = `${n2Plus}只2B+ · 含全量首板`;
     document.getElementById("tabSub03").textContent = `${cur.maxB}板最高 · ${cur.zt.total}涨停`;
     document.getElementById("tabSub05").textContent = `全池 ${ST.unifiedStocks.length}只 · 含压力支撑`;
 
@@ -3433,8 +3444,10 @@
     renderMaToggleBar("wbMaToggles", ST.wbView, () => renderStockKlineChart("wbKlineSvg", "wbHud", "wbStkTip", ST.wbView, 780, 300, getWbChartCtx()));
     renderScreenerTable();
     refreshTradingStatus();
-    if (ST.activeTab === "p04") renderRadarTradingStatus();
-    hydrateAnomalyRadar();
+    if (ST.activeTab === "p04") {
+      renderRadarTradingStatus();
+      hydrateAnomalyRadar();
+    }
     const relayM = computeRelayMetrics(cur, prevEntry);
     renderCompactTicker(cur, sseB, cybB, amt2, relayM);
     renderEmotionGaugeAndPoint1(cur, relayM);
@@ -3442,6 +3455,7 @@
     refreshCalcQuickPicks();
     if (window.V9?.onDataRendered) window.V9.onDataRendered();
     if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
+    if (window.LM13?.renderTab01OverseasStrip) window.LM13.renderTab01OverseasStrip(false);
   }
 
   // =========================================================================
@@ -4802,11 +4816,12 @@
 
   let _sparkTok = 0;
   async function hydrateVisibleSparks(secids) {
+    if (!secids?.length || ST.activeTab !== "p03" || ST.ladderView === "excel") return;
     const myTok = ++_sparkTok;
-    const missing = [...new Set(secids)].filter(id => !ST.sparkCache.has(id) || !ST.sparkCache.get(id)?.trends?.length).slice(0, 60);
-    for (let i = 0; i < missing.length; i += 10) {
-      if (myTok !== _sparkTok) return;
-      const batch = missing.slice(i, i + 10);
+    const missing = [...new Set(secids)].filter(id => !ST.sparkCache.has(id) || !ST.sparkCache.get(id)?.trends?.length).slice(0, 30);
+    for (let i = 0; i < missing.length; i += 4) {
+      if (myTok !== _sparkTok || ST.activeTab !== "p03") return;
+      const batch = missing.slice(i, i + 4);
       await Promise.allSettled(batch.map(id => apiSpark(id)));
       if (myTok !== _sparkTok) return;
       batch.forEach(id => {
@@ -4814,6 +4829,7 @@
         document.querySelectorAll(`[data-spark-m="${id}"]`).forEach(el => { el.innerHTML = renderMiniIntradaySvg(det); });
         document.querySelectorAll(`[data-spark-k="${id}"]`).forEach(el => { el.innerHTML = renderMiniKlineSvg(det); });
       });
+      await new Promise(r => setTimeout(r, 80));
     }
   }
 
@@ -5089,7 +5105,7 @@
       const missingDays = days.filter(d => !d.entry).map(d => d.ymd).reverse();
       if (!window._exLoadingSet) window._exLoadingSet = new Set();
       if (!window._exFailedSet) window._exFailedSet = new Set();
-      const needFetch = missingDays.filter(y => !window._exLoadingSet.has(y) && !window._exFailedSet.has(y));
+      const needFetch = ST.activeTab === "p03" ? missingDays.filter(y => !window._exLoadingSet.has(y) && !window._exFailedSet.has(y)) : [];
       if (needFetch.length) {
         needFetch.forEach(y => window._exLoadingSet.add(y));
         (async () => {
@@ -6466,12 +6482,24 @@
         : `距离监管线仅剩约 ${Math.min(w10.remBoards, w30.remBoards).toFixed(1)} 个涨停板，进入主力控异动博弈期；回踩 MA5 (${ma5.toFixed(2)}元) 才是健康承接点。`;
     }
 
+    // v17.0: 未来 3 日 10 日异动窗口滚出释放日历（测算 T+1 / T+2 / T+3 将被踢出10日窗口的大阳线）
+    const rollDrops = [1, 2, 3].map(d => {
+      const dropBar = allKlines[n - 11 + d]; // T+1 rolls out base k=10 (n-10)
+      return { day: `T+${d}`, pct: dropBar ? +(+dropBar.pct || 0).toFixed(1) : 0, date: dropBar?.d || "" };
+    });
+    const bigDrop = rollDrops.find(x => x.pct >= 7.0) || null;
+    const rollMaxDrop = rollDrops.reduce((best, x) => x.pct > best.pct ? x : best, rollDrops[0]);
+    const rollRelease = bigDrop
+      ? { free: true, text: `📅 ${bigDrop.day}滚出 +${bigDrop.pct}% 阳线 · 空间释放`, sub: rollDrops.map(x => `${x.day}:${x.pct>=0?"+":""}${x.pct}%`).join(" ") }
+      : { free: false, text: `🔒 未来3日无大阳滚出 (最大+${Math.max(0, rollMaxDrop?.pct || 0)}%)`, sub: rollDrops.map(x => `${x.day}:${x.pct>=0?"+":""}${x.pct}%`).join(" ") };
+
     const urgency = (tierLv === 1 ? 650 : tierLv === 2 ? 420 : tierLv === 3 ? 210 : 0)
       + (suspRisk ? 100 : 0) + (monitorRemDays > 0 ? 40 : 0)
       + Math.max(w10.dev, w30.dev / 2) + (stockObj.lbc || 0) * 6;
     return {
       s: stockObj, is20, isStar, limitPct, benchName, lastC: last.c, ma5, ma5Bias,
       w3, w10, w30, sameDirCount, limitSameDir, hitSameDir, monitorRemDays, suspRisk,
+      rollDrops, rollRelease,
       level, tierLv, tierLabel, badgeTxt, badgeCls, verdict, urgency
     };
   }
@@ -6657,6 +6685,7 @@
     }
     if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
     if (window.LM13?.injectDrawerSynergy) window.LM13.injectDrawerSynergy();
+    renderSidebarWatchlist();
   }
 
   function renderAnomalyProgress(loading, count) {
@@ -6765,30 +6794,33 @@
 
     // Source 4: User Watchlist stocks
     try {
-      const wl = JSON.parse(localStorage.getItem("lm_watchlist_v8") || "[]");
+      const wl = JSON.parse(localStorage.getItem("longmai_watchlist_v8") || "[]");
       wl.forEach(code => {
         if (seen.has(code) || /^[489]/.test(code)) return;
         const ex = uMap.get(code);
-        if (ex) pushTarget(ex, 60);
+        if (ex) pushTarget(ex, 65);
         else {
           const obj = buildNonZtStrongObj(code, code.startsWith("6") ? 1 : 0, code, "自选盯盘", 0, 0, 0, 0, 0, 0, "★ 自选监测");
           nextExtraMap.set(code, obj);
-          pushTarget(obj, 60);
+          pushTarget(obj, 65);
         }
       });
     } catch {}
 
     ST.anomExtraMap = nextExtraMap;
     targets.sort((a, b) => (b._anomPrio || 0) - (a._anomPrio || 0) || b.lbc - a.lbc || b.amt - a.amt);
+    const scanTargets = targets.slice(0, 80);
 
     const nextList = [];
-    if (statEl) statEl.textContent = `正在三源并发测算全市场 ${targets.length} 只高标（2026最新监管全规则）...`;
-    if (!prevKeep.length) { ST.anomList = []; renderAnomalyProgress(true, targets.length); }
+    const phase1Limit = Math.min(30, scanTargets.length);
+    if (statEl) statEl.textContent = `极速优先扫描前 ${phase1Limit} 只核心连板与高危强势股（共 ${scanTargets.length} 只高优标的）...`;
+    if (!prevKeep.length) { ST.anomList = []; renderAnomalyProgress(true, scanTargets.length); }
 
-    for (let i = 0; i < targets.length; ) {
+    for (let i = 0; i < scanTargets.length; ) {
       if (myTok !== _anomTok) return;
-      const step = ST.activeTab === "p04" ? 8 : 3;
-      const batch = targets.slice(i, i + step);
+      const inPhase1 = i < phase1Limit;
+      const step = inPhase1 ? 6 : 4;
+      const batch = scanTargets.slice(i, i + step);
       i += step;
       await Promise.allSettled(batch.map(async (s) => {
         const klines = await apiStockKlineOnly(s.secid, 65);
@@ -6804,9 +6836,9 @@
       if (nextList.length) {
         nextList.sort((a, b) => b.urgency - a.urgency);
         ST.anomList = [...nextList];
-        renderAnomalyProgress(i < targets.length, targets.length);
+        renderAnomalyProgress(i < scanTargets.length, scanTargets.length);
       }
-      if (ST.activeTab !== "p04") await new Promise(r => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, inPhase1 ? 60 : 180));
     }
 
     if (myTok !== _anomTok) return;
@@ -6920,7 +6952,7 @@
         const tradingEntry = trading.get(s.code);
         const starred = isWatchlisted(s.code);
         const rObj = window.V9?.reasonMap?.get(s.code);
-        const theme = (rObj?.plate || "").trim() || s.sector || "";
+        const theme = window.V9?.cleanPlate ? window.V9.cleanPlate(s.code, s.sector) : ((rObj?.plate || "").trim() || s.sector || "");
         const p10 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w10.dev))));
         const p30 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w30.dev) / 2)));
         const c10 = m.w10.hitToday ? "#991B1B" : m.w10.hitTomorrow ? "#DC2626" : (m.w10.dev >= 62 ? "#E11D48" : "#059669");
@@ -6932,6 +6964,9 @@
         const maxRiseTag = maxRisePct == null ? "" : (maxRisePct <= 0 ? `明日平盘即触` : `涨幅禁超 +${maxRisePct}%`);
         const remMin = Math.min(m.w10.remBoards ?? 9, m.w30.remBoards ?? 9);
         const sdCnt = m.sameDirCount || 0, sdLim = m.limitSameDir || 4;
+        const rollHtml = (!suspended && m.tierLv <= 3 && m.rollRelease)
+          ? `<div class="anom-roll-bar ${m.rollRelease.free ? "roll-free" : "roll-tight"}" title="未来3日10日窗口每日滚出涨幅：${m.rollRelease.sub}"><span>${m.rollRelease.text}</span></div>`
+          : "";
 
         // Multi-color semantic card tint & live state pill
         let cardCls = "st-card-safe", ceilCls = "", statePill = "";
@@ -7002,6 +7037,7 @@
                 <div class="hd-pbar-track"><div class="hd-pbar-fill" style="width:${p30}%;background:${c30};"></div></div>
               </div>
             </div>
+            ${rollHtml}
             <div class="anom-st-foot">
               <span style="color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${theme} · MA5 ${m.ma5.toFixed(2)} (${m.ma5Bias>=0?"+":""}${m.ma5Bias}%)</span>
               <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -7896,6 +7932,7 @@
       renderTomorrowPlan(..._lastPlanArgs);
     }
     if (tabId === "p03") {
+      if (ST.ladderView === "excel" && _lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const w = document.getElementById("exScrollWrap");
         if (w && window._exNeedsSnapRight !== false) {
@@ -7907,6 +7944,7 @@
     if (tabId === "p04") {
       renderRadarTradingStatus();
       renderAnomalyRadar(!!_anomScanDate && !ST.anomList.length, ST.anomList.length);
+      hydrateAnomalyRadar();
       refreshTradingStatus();
     }
     if (tabId === "p07") window.LongMaiMarketMonitor?.open();
@@ -7949,6 +7987,8 @@
       }
       return;
     }
+    const wGrpBtn = e.target.closest("[data-wgroup-code]");
+    if (wGrpBtn) { e.stopPropagation(); e.preventDefault(); cycleWatchGroup(wGrpBtn.dataset.wgroupCode); return; }
     const starBtn = e.target.closest("[data-star-code]");
     if (starBtn) { e.stopPropagation(); e.preventDefault(); toggleWatchlist(starBtn.dataset.starCode); return; }
     const target = e.target.closest("[data-open-code]");
@@ -8307,17 +8347,50 @@
     window.LongMaiMuziUI?.renderMini(cur.ymd);
   }
 
-  // --- WATCHLIST ENGINE (localStorage + Live Anomaly / VWAP / MA5 Alerts) ---
+  // --- WATCHLIST ENGINE (localStorage + 3-Group Combat Pool + Live Anomaly / MA5 Alerts) ---
   const WATCH_KEY = "longmai_watchlist_v8";
+  const WATCH_GRP_KEY = "longmai_watch_groups_v17";
+  const WATCH_GROUPS = {
+    core: { label: "锚", cls: "g-core", name: "锚定核心" },
+    plan: { label: "板", cls: "g-plan", name: "打板预案" },
+    dip:  { label: "吸", cls: "g-dip",  name: "低吸埋伏" }
+  };
+  const WATCH_GRP_ORDER = ["core", "plan", "dip"];
+  let _activeWatchGroup = "all";
+
   function getWatchlist() {
     try { return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); } catch { return []; }
+  }
+  function getWatchGroups() {
+    try { return JSON.parse(localStorage.getItem(WATCH_GRP_KEY) || "{}") || {}; } catch { return {}; }
+  }
+  function getStockWatchGroup(code) {
+    const g = getWatchGroups()[code];
+    return WATCH_GROUPS[g] ? g : "core";
+  }
+  function cycleWatchGroup(code) {
+    if (!code) return;
+    const map = getWatchGroups();
+    const cur = WATCH_GROUPS[map[code]] ? map[code] : "core";
+    const next = WATCH_GRP_ORDER[(WATCH_GRP_ORDER.indexOf(cur) + 1) % WATCH_GRP_ORDER.length];
+    map[code] = next;
+    try { localStorage.setItem(WATCH_GRP_KEY, JSON.stringify(map)); } catch {}
+    renderSidebarWatchlist();
   }
   function isWatchlisted(code) { return getWatchlist().includes(code); }
   function toggleWatchlist(code) {
     if (!code) return;
     let list = getWatchlist();
-    if (list.includes(code)) list = list.filter(x => x !== code);
-    else list = [code, ...list].slice(0, 12);
+    if (list.includes(code)) {
+      list = list.filter(x => x !== code);
+    } else {
+      list = [code, ...list].slice(0, 24);
+      const map = getWatchGroups();
+      if (!WATCH_GROUPS[map[code]]) {
+        map[code] = _activeWatchGroup !== "all" && WATCH_GROUPS[_activeWatchGroup] ? _activeWatchGroup : "core";
+        try { localStorage.setItem(WATCH_GRP_KEY, JSON.stringify(map)); } catch {}
+      }
+    }
     localStorage.setItem(WATCH_KEY, JSON.stringify(list));
     document.querySelectorAll(`.star-btn[data-star-code="${code}"]`).forEach(b => {
       const on = list.includes(code);
@@ -8333,32 +8406,64 @@
     renderSidebarWatchlist();
   }
 
+  document.getElementById("sbWatchGroups")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".sb-wg-btn");
+    if (!btn) return;
+    _activeWatchGroup = btn.dataset.wg || "all";
+    document.querySelectorAll("#sbWatchGroups .sb-wg-btn").forEach(b => b.classList.toggle("active", b === btn));
+    renderSidebarWatchlist();
+  });
+
   function renderSidebarWatchlist() {
     const listEl = document.getElementById("sbWatchList");
     const cntEl = document.getElementById("watchCount");
     if (!listEl) return;
-    const codes = getWatchlist();
-    if (cntEl) cntEl.textContent = `${codes.length} 只`;
-    if (!codes.length) {
-      listEl.innerHTML = `<div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ☆ 加入自选盯盘</div>`;
+    const allCodes = getWatchlist();
+    const grpMap = getWatchGroups();
+    if (cntEl) cntEl.textContent = `${allCodes.length} 只`;
+    if (!allCodes.length) {
+      listEl.innerHTML = `<div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ☆ 加入自选盯盘（可分锚/板/吸三组）</div>`;
       return;
     }
-    const uMap = new Map(ST.unifiedStocks.map(x => [x.code, x]));
+    const codes = _activeWatchGroup === "all"
+      ? allCodes
+      : allCodes.filter(c => (WATCH_GROUPS[grpMap[c]] ? grpMap[c] : "core") === _activeWatchGroup);
+    if (!codes.length) {
+      const gName = WATCH_GROUPS[_activeWatchGroup]?.name || "当前分组";
+      listEl.innerHTML = `<div style="font-size:10.2px;color:var(--ink-3);padding:4px 6px;">「${gName}」暂无标的，点击股票左侧标签切换分组</div>`;
+      return;
+    }
+    const uMap = new Map((ST.unifiedStocks || []).map(x => [x.code, x]));
+    const anomMap = new Map((ST.anomList || []).map(a => [a.s?.code, a]));
     listEl.innerHTML = codes.map(code => {
-      const s = uMap.get(code);
-      const anom = ST.anomCache?.get(code);
-      let alertTxt = "";
-      if (anom && anom.level === "danger") alertTxt = "触异动";
-      else if (anom && anom.level === "warn") alertTxt = "近异动";
-      else if (s && s.hasHardRed) alertTxt = "红线";
+      const anom = anomMap.get(code);
+      const s = uMap.get(code) || ST.anomExtraMap?.get(code) || anom?.s;
+      const gKey = WATCH_GROUPS[grpMap[code]] ? grpMap[code] : "core";
+      const gMeta = WATCH_GROUPS[gKey];
+      const minRem = anom ? Math.min(anom.w10?.remPct ?? 999, anom.w30?.remPct ?? 999) : 999;
+      let alertHtml = "";
+      if (anom && anom.tierLv === 1) {
+        alertHtml = `<span class="sb-w-alert" title="已触严重异动/停牌高危">已触异动</span>`;
+      } else if (anom && isFinite(minRem) && minRem <= (anom.limitPct || 10.2)) {
+        alertHtml = `<span class="sb-w-alert" title="明日涨幅超过+${Math.max(0, minRem).toFixed(1)}%即触发严重异动">禁超+${Math.max(0, minRem).toFixed(1)}%</span>`;
+      } else if (anom && anom.tierLv === 2) {
+        alertHtml = `<span class="sb-w-alert" title="接近异动监管红线">压异动</span>`;
+      } else if (anom && typeof anom.ma5Bias === "number" && Math.abs(anom.ma5Bias) <= 2.5) {
+        alertHtml = `<span class="sb-w-alert al-ma5" title="距离MA5仅${anom.ma5Bias >= 0 ? "+" : ""}${anom.ma5Bias}%">贴MA5</span>`;
+      } else if (s && s.hasHardRed) {
+        alertHtml = `<span class="sb-w-alert">红线</span>`;
+      }
       return `
         <div class="sb-w-item" data-open-code="${code}">
-          <div style="min-width:0;overflow:hidden;">
-            <div style="font-weight:700;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s ? s.name : code}</div>
-            <div style="font-family:var(--font-mono);font-size:9.6px;color:var(--ink-3);">${code}${s ? " · " + s.spanTxt : ""}</div>
+          <div style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;">
+            <button type="button" class="sb-w-gtag ${gMeta.cls}" data-wgroup-code="${code}" title="${gMeta.name}（点击切换：锚→板→吸）">${gMeta.label}</button>
+            <div style="min-width:0;overflow:hidden;">
+              <div style="font-weight:700;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s ? s.name : code}</div>
+              <div style="font-family:var(--font-mono);font-size:9.4px;color:var(--ink-3);">${code}${s ? " · " + s.spanTxt : ""}</div>
+            </div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-            ${alertTxt ? `<span class="sb-w-alert">${alertTxt}</span>` : ""}
+            ${alertHtml}
             ${s ? `<span style="font-family:var(--font-mono);font-weight:700;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.pct>=0?"+":""}${s.pct.toFixed(1)}%</span>` : ""}
             <button type="button" data-star-code="${code}" style="border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:11px;padding:0 2px;" title="移除">✕</button>
           </div>
@@ -8546,10 +8651,7 @@
   window.addEventListener("longmai:muzi-review", event => {
     if (event.detail === ST.selectedYmd) {
       window.LongMaiMuziUI.renderMini(event.detail);
-      const phase = window.LongMaiMuziUI.phase(event.detail);
-      document.getElementById("quadVal").textContent = phase ? window.LongMaiMuziUI.phaseName(phase) + " · 人工复核" : "行情统计";
-      document.getElementById("posTxt").textContent = phase?.system === "emotion" && ["6-7", "8-9"].includes(phase.stage)
-        ? "0% · 已复核退潮" : "待确认";
+      renderEverything();
     }
     updateRiskCalc();
   });
@@ -8603,7 +8705,7 @@
 
   window.LM = {
     ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock,
-    toggleWatchlist, isWatchlisted, renderSidebarWatchlist,
+    toggleWatchlist, isWatchlisted, renderSidebarWatchlist, getWatchGroups, cycleWatchGroup,
     getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
     getDaySummary, renderTomorrowPlan, bootOrRefresh, ensureDayPools,
     apiGlobalSearch, apiStockKlineOnly, apiQuestionStockQuote, apiQuestionStockHistory, beijingMarketClock,
@@ -8613,7 +8715,7 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=116"></script>
+  <script src="./js/v9-engine.js?v=117"></script>
   <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
@@ -8621,6 +8723,6 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=8"></script>
+  <script src="./js/longmai-v13.js?v=9"></script>
 </body>
 </html>

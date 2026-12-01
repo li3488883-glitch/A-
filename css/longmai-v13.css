@@ -2079,6 +2079,213 @@ html.dark .kp-card.kp-fail .kp-theme { color: #52525B; }
   .kp-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 
+/* =========================================================================
+   v17.0 PRO TERMINAL UPGRADES:
+   - Single-row Tab 03 Sub-Nav
+   - Tab 01 Live Overseas US/ADR Pre-Market Mapping Bar
+   - Tab 04 3-Day Roll-Out Release Calendar Chip
+   - KanpanbaPro Theme Spotlight & Loss-Effect Thermometer
+   - Auction 9:25 Sector Race Strip & Watchlist Group Tags
+   ========================================================================= */
+#p03SubNav {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+}
+#p03SubNav::-webkit-scrollbar { display: none; }
+#p03SubNav .sub-seg-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 11.8px;
+}
+
+/* Tab 01 Overseas US/ADR Pre-Market Strip */
+.v17-overseas-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.v17-os-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.v17-os-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--muted-2);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.v17-os-pill.os-up { border-color: rgba(200, 35, 44, 0.30); background: rgba(200, 35, 44, 0.06); }
+.v17-os-pill.os-dn { border-color: rgba(5, 150, 105, 0.30); background: rgba(5, 150, 105, 0.06); }
+.v17-os-map {
+  font-size: 9.6px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+/* Tab 04 3-Day Roll-Out Release Calendar Tag */
+.anom-roll-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3.5px 7px;
+  border-radius: 6px;
+  font-size: 10.2px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+.anom-roll-bar.roll-free {
+  background: rgba(2, 132, 199, 0.11);
+  color: #0369A1;
+  border: 1px solid rgba(2, 132, 199, 0.25);
+}
+.anom-roll-bar.roll-tight {
+  background: rgba(100, 116, 139, 0.09);
+  color: var(--ink-2);
+  border: 1px dashed var(--border);
+}
+html.dark .anom-roll-bar.roll-free {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7DD3FC;
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+/* KanpanbaPro Theme Spotlight & Loss Thermometer */
+.kp-theme-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.kp-theme-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.kp-th-pill {
+  padding: 2.5px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--muted-2);
+  color: var(--ink-2);
+  font-size: 10.8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.kp-th-pill:hover { border-color: #C8232C; color: #C8232C; }
+.kp-th-pill.active {
+  background: #C8232C;
+  border-color: #C8232C;
+  color: #FFFFFF;
+}
+.kp-floors.kp-spotting .kp-card {
+  opacity: 0.18;
+  filter: grayscale(0.6);
+}
+.kp-floors.kp-spotting .kp-card.kp-hit {
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: 0 0 0 2px #C8232C, 0 5px 14px rgba(200, 35, 44, 0.16);
+  transform: translateY(-1px);
+}
+.kp-loss-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Auction 9:25 Sector Race Strip */
+.auc-sec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 7px;
+}
+.auc-sec-card {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--muted-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.auc-sec-card.top1 {
+  background: rgba(200, 35, 44, 0.08);
+  border-color: rgba(200, 35, 44, 0.36);
+}
+
+/* Upgraded Watchlist Group Pills & Mini Tags */
+.sb-w-groups {
+  display: flex;
+  gap: 3px;
+  padding: 2px 2px 5px;
+}
+.sb-wg-btn {
+  flex: 1;
+  padding: 2px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 9.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sb-wg-btn.active {
+  background: var(--ink-1);
+  color: var(--card);
+  border-color: var(--ink-1);
+}
+.sb-w-gtag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  flex-shrink: 0;
+}
+.sb-w-gtag.g-core { background: rgba(200, 35, 44, 0.15); color: #C8232C; }
+.sb-w-gtag.g-plan { background: rgba(37, 99, 235, 0.15); color: #2563EB; }
+.sb-w-gtag.g-dip  { background: rgba(5, 150, 105, 0.15); color: #059669; }
+.sb-w-alert.al-ma5 { background: rgba(2, 132, 199, 0.14); color: #0284C7; }
+html.dark .v17-overseas-strip,
+html.dark .kp-theme-bar { background: #141418; border-color: rgba(255, 255, 255, 0.12); }
+html.dark .v17-os-pill { background: #1C1C22; border-color: rgba(255, 255, 255, 0.10); }
+html.dark .auc-sec-card { background: #1C1C22; border-color: rgba(255, 255, 255, 0.10); }
+html.dark .auc-sec-card.top1 { background: rgba(220, 38, 38, 0.20); border-color: rgba(248, 113, 113, 0.45); }
+
 
 
 

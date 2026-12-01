@@ -32,30 +32,35 @@
   // 1. JSONP + SAFE FETCH + AUDIO CHIME + TOAST
   // =========================================================================
   let _jpSeq = 0;
-  function fetchJsonp(url, timeoutMs = 8000) {
+  function fetchJsonp(url, timeoutMs = 8000, cbParam = "callback") {
     return new Promise((resolve, reject) => {
       const cb = "__lm_jp_" + (++_jpSeq) + "_" + Date.now();
       const s = document.createElement("script");
       const sep = url.includes("?") ? "&" : "?";
       let done = false;
-      const timer = setTimeout(() => {
-        if (done) return;
-        done = true; cleanup(); reject(new Error("JSONP timeout"));
-      }, timeoutMs);
-      function cleanup() {
+      function cleanup(isTimeout) {
         clearTimeout(timer);
-        try { delete window[cb]; } catch { window[cb] = undefined; }
+        if (isTimeout) {
+          window[cb] = () => {};
+          setTimeout(() => { try { delete window[cb]; } catch { window[cb] = undefined; } }, 15000);
+        } else {
+          try { delete window[cb]; } catch { window[cb] = undefined; }
+        }
         if (s.parentNode) s.parentNode.removeChild(s);
       }
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true; cleanup(true); reject(new Error("JSONP timeout"));
+      }, timeoutMs);
       window[cb] = (data) => {
         if (done) return;
-        done = true; cleanup(); resolve(data);
+        done = true; cleanup(false); resolve(data);
       };
       s.onerror = () => {
         if (done) return;
-        done = true; cleanup(); reject(new Error("JSONP error"));
+        done = true; cleanup(false); reject(new Error("JSONP error"));
       };
-      s.src = `${url}${sep}callback=${cb}`;
+      s.src = `${url}${sep}${cbParam}=${cb}`;
       document.head.appendChild(s);
     });
   }
@@ -71,6 +76,38 @@
       clearTimeout(t);
     }
   }
+
+  async function fetchTencentText(syms, timeoutMs = 5000) {
+    if (!syms.length) return "";
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const r = await fetch(`https://qt.gtimg.cn/q=${syms.join(",")}`, { signal: ctrl.signal });
+      if (!r.ok) return "";
+      const buf = await r.arrayBuffer();
+      try { return new TextDecoder("gbk").decode(buf); } catch { return new TextDecoder("utf-8").decode(buf); }
+    } catch { return ""; } finally { clearTimeout(t); }
+  }
+
+  const NOISY_PLATES = /^(其他|ST|ST板块|ST摘帽|次新股|注册制次新|昨日涨停|昨日连板|连板|首板|微盘股|百元股|高价股|融资融券|深股通|沪股通|MSCI|标普道琼斯|业绩预增|高股息|破净股|超跌反弹)$/i;
+  function pickCleanPlate(relatedPlates, fallbackSector = "") {
+    if (Array.isArray(relatedPlates)) {
+      for (const p of relatedPlates) {
+        const nm = String(p?.plate_name || "").trim();
+        if (nm && !NOISY_PLATES.test(nm)) return nm;
+      }
+    }
+    const fb = String(fallbackSector || "").trim();
+    if (fb && !NOISY_PLATES.test(fb)) return fb;
+    return Array.isArray(relatedPlates) && relatedPlates[0]?.plate_name ? String(relatedPlates[0].plate_name).trim() : (fb || "其他");
+  }
+  V9.cleanPlate = function (code, fallbackSector = "") {
+    const r = V9.reasonMap.get(String(code || ""));
+    if (r?.plate && !NOISY_PLATES.test(r.plate)) return r.plate;
+    const fb = String(fallbackSector || "").trim();
+    if (fb && !NOISY_PLATES.test(fb)) return fb;
+    return r?.plate || fb || "其他";
+  };
 
   function playChime(type = "info") {
     try {
@@ -112,26 +149,69 @@
   V9.showToast = showToast;
 
   // =========================================================================
-  // 2. REAL BREADTH + WHITE/YELLOW LINE + OFFICIAL BK0815/BK0816 + 5m OVERLAY
+  // 2. REAL BREADTH + WHITE/YELLOW LINE + YESTERDAY ZT/LB PREMIUM (100% CORS-FREE!)
   // =========================================================================
   async function fetchBreadthAndRegime() {
     try {
-      const url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=1.000001,0.399001,1.000300,1.000852,90.BK0815,90.BK0816&fields=f2,f3,f6,f12,f14,f104,f105,f106";
-      const j = await fetchJsonSafe(url);
-      const diff = j?.data?.diff || [];
-      const byCode = new Map(diff.map(x => [x.f12, x]));
-      const sh = byCode.get("000001") || {}, sz = byCode.get("399001") || {};
-      const hs300 = byCode.get("000300") || {}, zz1000 = byCode.get("000852") || {};
-      const bk815 = byCode.get("BK0815") || {}, bk816 = byCode.get("BK0816") || {};
+      const [xgbLine, qqIdx] = await Promise.all([
+        fetchJsonSafe("https://flash-api.xuangubao.cn/api/market_indicator/line?fields=market_temperature,rise_count,fall_count,limit_up_count,limit_down_count,limit_up_broken_ratio", 6000).catch(() => null),
+        fetchTencentText(["sh000300", "sh000852", "sz399006"], 4500)
+      ]);
 
-      const up = (+sh.f104 || 0) + (+sz.f104 || 0);
-      const down = (+sh.f105 || 0) + (+sz.f105 || 0);
-      const flat = (+sh.f106 || 0) + (+sz.f106 || 0);
-      const hs300Pct = +hs300.f3 || 0;
-      const zz1000Pct = +zz1000.f3 || 0;
-      const bk815Pct = +bk815.f3 || 0;
-      const bk816Pct = +bk816.f3 || 0;
+      const pts = Array.isArray(xgbLine?.data) ? xgbLine.data : [];
+      const lastPt = pts.length ? pts[pts.length - 1] : null;
+      const up = +(lastPt?.rise_count || 0);
+      const down = +(lastPt?.fall_count || 0);
+      const flat = Math.max(0, 5150 - up - down);
+
+      const idxPct = {};
+      qqIdx.split(";").forEach(line => {
+        const m = line.match(/v_(sh\d{6}|sz\d{6})="([^"]+)"/);
+        if (!m) return;
+        const p = m[2].split("~");
+        idxPct[m[1]] = +p[32] || 0;
+      });
+      const hs300Pct = +(idxPct.sh000300 || 0);
+      const zz1000Pct = +(idxPct.sh000852 || 0);
       const wyGap = +(zz1000Pct - hs300Pct).toFixed(2);
+
+      // Compute TRUE Yesterday ZT (bk815) & Yesterday 2B+ (bk816) average premium via Tencent qt.gtimg.cn
+      let bk815Pct = 0, bk816Pct = 0;
+      const bars = LM.ST.sseBars || [];
+      const curIdx = bars.findIndex(b => b.ymd === (LM.ST.selectedYmd || LM.ST.latestYmd));
+      const prevYmd = curIdx > 0 ? bars[curIdx - 1]?.ymd : "";
+      const prevPool = prevYmd ? (LM.ST.dayCache.get(prevYmd)?.zt?.pool || []) : [];
+      if (prevPool.length) {
+        const uniqMap = new Map();
+        prevPool.forEach(x => {
+          const c = String(x.c || "");
+          if (!c) return;
+          const ex = uniqMap.get(c);
+          if (!ex || (+x.lbc || 1) > (+ex.lbc || 1)) uniqMap.set(c, x);
+        });
+        const uniq = Array.from(uniqMap.values());
+        const lbOnly = uniq.filter(x => (+x.lbc || 1) >= 2);
+        const fbOnly = uniq.filter(x => (+x.lbc || 1) < 2);
+        const sample = [...lbOnly.slice(0, 45), ...fbOnly.slice(0, 45)];
+        const syms = sample.map(x => `${String(x.c).startsWith("6") ? "sh" : "sz"}${x.c}`);
+        const chunks = [];
+        for (let i = 0; i < syms.length; i += 45) chunks.push(syms.slice(i, i + 45));
+        const raws = await Promise.all(chunks.map(ch => fetchTencentText(ch, 4500)));
+        const qMap = new Map();
+        raws.join(";").split(";").forEach(line => {
+          const m = line.match(/v_(?:sh|sz)(\d{6})="([^"]+)"/);
+          if (m) qMap.set(m[1], +m[2].split("~")[32] || 0);
+        });
+        let sAll = 0, nAll = 0, sLB = 0, nLB = 0;
+        sample.forEach(x => {
+          const pct = qMap.get(String(x.c));
+          if (pct == null) return;
+          sAll += pct; nAll++;
+          if ((+x.lbc || 1) >= 2) { sLB += pct; nLB++; }
+        });
+        if (nAll) bk815Pct = +(sAll / nAll).toFixed(2);
+        if (nLB) bk816Pct = +(sLB / nLB).toFixed(2);
+      }
 
       const cur = LM.ST.dayCache.get(LM.ST.selectedYmd);
       const dtCnt = cur?.dt?.total || 0;
@@ -139,9 +219,9 @@
       const blow = cur?.blowRate || 0;
 
       let route = "经典情绪利润区 · 1–9周期系统", routeCls = "b-ok", routeNote = "昨日连板/涨停强溢价，聚焦主线连板与题材扩散";
-      if (dtCnt >= 25 || (up > 0 && up < 1000 && bk816Pct < -1.5)) {
-        route = "退潮冰点区 · 刚性 0% 空仓"; routeCls = "b-err";
-        routeNote = `全市场仅 ${up} 家红盘 / 跌停 ${dtCnt} 家，严禁抄底接飞刀`;
+      if (dtCnt >= 25 || (up > 0 && up < 1100 && bk816Pct < -1.0)) {
+        route = "退潮冰点区 · 严控仓位/防守"; routeCls = "b-err";
+        routeNote = `全市场仅 ${up} 家红盘 / 跌停 ${dtCnt} 家，严禁盲目抄底接飞刀`;
       } else if (hs300Pct > 0.6 && wyGap < -0.9 && bk816Pct < 0.5) {
         route = "非经典① 权重拉指数坑小票 · 切趋势/空仓"; routeCls = "b-warn";
         routeNote = `白线(沪深300)强于黄线 ${Math.abs(wyGap)}%，严禁看指数红盘追连板`;
@@ -151,9 +231,12 @@
       } else if (wyGap < -0.5 && hs300Pct > 0.3 && ztCnt < 60) {
         route = "大市值趋势利润区 · 切趋势 A–C 系统"; routeCls = "b-blue";
         routeNote = "权重与容量中军领涨，停止死盯纯情绪小票连板";
-      } else if (bk816Pct >= 2.0 && up >= 2800 && blow < 35) {
+      } else if (bk816Pct >= 2.0 && up >= 2600 && blow < 38) {
         route = "经典情绪主升区 · 情绪 1–9 条件放松"; routeCls = "b-ok";
-        routeNote = `昨连板(BK0816) +${bk816Pct}% · 全市场 ${up} 涨/${down} 跌，积极围绕主线核心`;
+        routeNote = `昨连板 +${bk816Pct}% · 全市场 ${up} 涨/${down} 跌，积极围绕主线核心`;
+      } else if (up > 0 && up < 1800) {
+        route = "震荡分化退潮期 · 聚焦活口与点1"; routeCls = "b-warn";
+        routeNote = `全市场 ${up} 涨 / ${down} 跌，亏钱效应扩散，仅盯最高龙与点1共振`;
       }
 
       V9.breadth = { up, down, flat, hs300Pct, zz1000Pct, wyGap, bk815Pct, bk816Pct, route, routeCls, routeNote };
@@ -165,26 +248,27 @@
   async function fetchYellowWhiteIntraday() {
     try {
       const [rW, rY] = await Promise.all([
-        fetchJsonSafe("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000300&klt=5&fqt=1&end=20500101&lmt=48&fields1=f1,f2,f3&fields2=f51,f52,f53,f56"),
-        fetchJsonSafe("https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.000852&klt=5&fqt=1&end=20500101&lmt=48&fields1=f1,f2,f3&fields2=f51,f52,f53,f56")
+        fetchJsonSafe("https://ifzq.gtimg.cn/appstock/app/minute/query?code=sh000300", 5500),
+        fetchJsonSafe("https://ifzq.gtimg.cn/appstock/app/minute/query?code=sh000852", 5500)
       ]);
-      const kw = rW?.data?.klines || [], ky = rY?.data?.klines || [];
-      if (kw.length < 4 || ky.length < 4) return;
-      const lastDay = kw[kw.length - 1].split(" ")[0];
-      const fw = kw.filter(x => x.startsWith(lastDay));
-      const fy = ky.filter(x => x.startsWith(lastDay));
-      const len = Math.min(fw.length, fy.length);
-      if (len < 2) return;
-      const baseW = parseFloat(fw[0].split(",")[1]) || 1;
-      const baseY = parseFloat(fy[0].split(",")[1]) || 1;
+      const dW = rW?.data?.sh000300, dY = rY?.data?.sh000852;
+      const arrW = dW?.data?.data || [], arrY = dY?.data?.data || [];
+      if (arrW.length < 4 || arrY.length < 4) return;
+      const baseW = parseFloat(dW?.qt?.sh000300?.[4]) || parseFloat(arrW[0].split(" ")[1]) || 1;
+      const baseY = parseFloat(dY?.qt?.sh000852?.[4]) || parseFloat(arrY[0].split(" ")[1]) || 1;
+      const step = Math.max(1, Math.floor(Math.min(arrW.length, arrY.length) / 48));
       const white = [], yellow = [], times = [];
-      for (let i = 0; i < len; i++) {
-        const pw = fw[i].split(","), py = fy[i].split(",");
-        times.push((pw[0].split(" ")[1] || "").slice(0, 5));
-        white.push(+(((parseFloat(pw[2]) - baseW) / baseW) * 100).toFixed(2));
-        yellow.push(+(((parseFloat(py[2]) - baseY) / baseY) * 100).toFixed(2));
+      const len = Math.min(arrW.length, arrY.length);
+      for (let i = 0; i < len; i += step) {
+        const pw = arrW[i].split(" "), py = arrY[i].split(" ");
+        const hhmm = String(pw[0] || "").padStart(4, "0");
+        times.push(`${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`);
+        white.push(+(((parseFloat(pw[1]) - baseW) / baseW) * 100).toFixed(2));
+        yellow.push(+(((parseFloat(py[1]) - baseY) / baseY) * 100).toFixed(2));
       }
-      V9.wyIntraday = { times, white, yellow, dateLbl: lastDay };
+      const rawDate = String(dW?.data?.date || "");
+      const dateLbl = rawDate.length === 8 ? `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}` : (LM.ST.selectedYmd || "").replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+      V9.wyIntraday = { times, white, yellow, dateLbl };
       renderYellowWhiteCard();
     } catch {}
   }
@@ -292,7 +376,7 @@
         const code = (item.symbol || "").slice(0, 6);
         const sr = item.surge_reason || {};
         if (code && (sr.stock_reason || sr.related_plates?.length)) {
-          const plate = sr.related_plates?.[0]?.plate_name || "";
+          const plate = pickCleanPlate(sr.related_plates);
           const plateReason = sr.related_plates?.[0]?.plate_reason || "";
           V9.reasonMap.set(code, {
             reason: (sr.stock_reason || plateReason || "").slice(0, 68),
@@ -377,16 +461,18 @@
   async function fetchRealOpenSnapshots() {
     const targets = LM.ST.unifiedStocks.filter(s => (s.isZT && s.lbc >= 2) || (s.is20 && s.pct >= 9)).slice(0, 45);
     if (!targets.length) return;
-    const secids = targets.map(s => s.secid).join(",");
     try {
-      const j = await fetchJsonSafe(`https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=${secids}&fields=f2,f3,f6,f8,f12,f14,f15,f16,f17,f18,f20,f21`);
-      const diff = j?.data?.diff || [];
-      diff.forEach(d => {
-        const open = +d.f17 || 0, prev = +d.f18 || 0, curPx = +d.f2 || 0;
+      const syms = targets.map(s => `${String(s.code).startsWith("6") ? "sh" : "sz"}${s.code}`);
+      const raw = await fetchTencentText(syms, 4500);
+      raw.split(";").forEach(line => {
+        const m = line.match(/v_(?:sh|sz)(\d{6})="([^"]+)"/);
+        if (!m) return;
+        const p = m[2].split("~");
+        const curPx = +p[3] || 0, prev = +p[4] || 0, open = +p[5] || 0;
+        const curPct = +p[32] || 0, fmvYi = +(+p[44] || 0).toFixed(1);
         if (open > 0 && prev > 0) {
           const openPct = +(((open - prev) / prev) * 100).toFixed(2);
-          const fmvYi = +((+d.f21 || 0) / 1e8).toFixed(1);
-          V9.openPctMap.set(d.f12, { open, prev, openPct, curPx, fmvYi, curPct: +d.f3 || 0 });
+          V9.openPctMap.set(m[1], { open, prev, openPct, curPx, fmvYi, curPct });
         }
       });
       renderP02SubContent();
@@ -959,47 +1045,43 @@
   }
 
   async function fetchSectorMainForceFlow() {
-    // Try live Eastmoney f62 first; fallback cleanly to live ZT/LargeCap capital concentration if pre-market reset
-    try {
-      const [rIn, rOut] = await Promise.all([
-        fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=12&po=1&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2+f:!50&fields=f2,f3,f12,f14,f62,f184"),
-        fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=12&po=0&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2+f:!50&fields=f2,f3,f12,f14,f62,f184")
-      ]);
-      const ins = (rIn?.data?.diff || []).filter(x => typeof x.f62 === "number" && x.f62 > 0).slice(0, 8);
-      const outs = (rOut?.data?.diff || []).filter(x => typeof x.f62 === "number" && x.f62 < 0).slice(0, 8);
-      if (ins.length >= 3) {
-        V9.sectorFlows = { mode: "live", ins, outs };
-        return;
-      }
-    } catch {}
-    // 24x7 Real Fallback: compute real Sector Seal + Net Strength from live unifiedStocks
     const map = {};
     LM.ST.unifiedStocks.forEach(s => {
-      const k = s.sector || "其他";
+      const k = V9.cleanPlate(s.code, s.sector);
       if (!map[k]) map[k] = { f14: k, amt: 0, seal: 0, zt: 0, zb: 0 };
       map[k].amt += s.amt;
       if (s.isZT) { map[k].zt++; map[k].seal += s.fund; }
       if (s.blewBoard) map[k].zb++;
     });
     const arr = Object.values(map);
-    const ins = [...arr].sort((a, b) => (b.seal * 3 + b.amt * 0.2) - (a.seal * 3 + a.amt * 0.2)).slice(0, 8);
+    const ins = [...arr].sort((a, b) => (b.seal * 3 + b.zt * 4 + b.amt * 0.2) - (a.seal * 3 + a.zt * 4 + a.amt * 0.2)).slice(0, 8);
     const outs = [...arr].filter(x => x.zb > 0).sort((a, b) => b.zb - a.zb || b.amt - a.amt).slice(0, 8);
     V9.sectorFlows = { mode: "pool", ins, outs };
   }
 
   async function renderSectorHeatmapAndBonds(el) {
-    // Trigger 10-day backfill + sector flow + convertible bonds
     const needBackfill = (LM.ST.sseBars || []).slice(-10).some(b => !LM.ST.dayCache.get(b.ymd)?.zt?.pool?.length);
     if (needBackfill && !V9.heatmapBackfilling) {
       backfill10DaysForHeatmap().then(() => {
         if (V9.p03Sub === "heatmap") renderSectorHeatmapAndBonds(el);
       });
     }
-    if (!V9.sectorFlows?.ins?.length) await fetchSectorMainForceFlow();
+    await fetchSectorMainForceFlow();
     if (!V9.convBonds.length) {
       try {
-        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=20&po=1&np=1&fltt=2&invt=2&fid=f3&fs=b:MK0354&fields=f2,f3,f6,f8,f12,f14,f232,f234");
-        V9.convBonds = j?.data?.diff || [];
+        const arr = await fetchJsonSafe("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=20&sort=changepercent&asc=0&node=hskzz_z", 6000);
+        if (Array.isArray(arr)) {
+          V9.convBonds = arr.map(b => ({
+            f12: String(b.code || ""),
+            f14: String(b.name || ""),
+            f2: +b.trade || 0,
+            f3: +b.changepercent || 0,
+            f6: +b.amount || 0,
+            f8: +b.turnoverratio || 0,
+            f232: "",
+            f234: String(b.name || "").replace(/转债|转\d+/g, "")
+          }));
+        }
       } catch {}
     }
 
@@ -1011,8 +1093,13 @@
     const secTotals = {};
     const dayMaps = days.map(([ymd, entry]) => {
       const m = {};
+      const seenC = new Set();
       entry.zt.pool.forEach(x => {
-        const k = x.hybk || "其他";
+        const code = String(x.c || "");
+        if (code && seenC.has(code)) return;
+        if (code) seenC.add(code);
+        const k = ymd === LM.ST.selectedYmd ? V9.cleanPlate(code, x.hybk) : (x.hybk || "其他");
+        if (!k || k === "其他") return;
         m[k] = (m[k] || 0) + 1;
         secTotals[k] = (secTotals[k] || 0) + 1;
       });
@@ -1020,11 +1107,13 @@
     });
     const topSecs = Object.entries(secTotals).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
 
-    const ztMap = new Map(LM.ST.unifiedStocks.filter(s => s.isZT).map(s => [s.code, s]));
+    const ztList = LM.ST.unifiedStocks.filter(s => s.isZT);
+    const ztMap = new Map(ztList.map(s => [s.code, s]));
     const linkedBonds = V9.convBonds.map(b => {
       const stockCode = (b.f232 || "").slice(-6);
-      const hit = ztMap.get(stockCode);
-      return { ...b, stockCode, hit };
+      const prefix = String(b.f234 || "").slice(0, 2);
+      const hit = (stockCode && ztMap.get(stockCode)) || (prefix.length >= 2 ? ztList.find(s => s.name.startsWith(prefix)) : null);
+      return { ...b, stockCode: hit?.code || stockCode, hit };
     });
     const sf = V9.sectorFlows || { mode: "pool", ins: [], outs: [] };
 
@@ -1065,25 +1154,25 @@
       <!-- SECTOR MAIN-FORCE NET INFLOW / OUTFLOW -->
       <div class="rj-grid">
         <div class="glass-card" style="padding:13px;">
-          <div class="card-h"><span>主力资金净流入 Top 8（${sf.mode==="live"?"实时大单 f62":"资金封单+成交主攻"}）</span><span class="badge b-err">资金进攻前兆</span></div>
+          <div class="card-h"><span>主力封单与资金进攻主线 Top 8</span><span class="badge b-err">资金进攻前兆</span></div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
             ${sf.ins.map((x, idx) => `
               <div class="chip-tile">
                 <div class="cl">#${idx+1} ${x.f14}</div>
-                <div class="cv" style="color:var(--red);">${sf.mode==="live" ? `+${(x.f62/1e8).toFixed(1)}亿` : `封 ${x.seal.toFixed(1)}亿`}</div>
-                <div class="cs">${sf.mode==="live" ? `涨幅 +${(+x.f3||0).toFixed(2)}%` : `${x.zt}涨停 · 成交 ${x.amt.toFixed(0)}亿`}</div>
+                <div class="cv" style="color:var(--red);">封 ${x.seal.toFixed(1)}亿</div>
+                <div class="cs">${x.zt}涨停 · 成交 ${x.amt.toFixed(0)}亿</div>
               </div>
             `).join("")}
           </div>
         </div>
         <div class="glass-card" style="padding:13px;">
-          <div class="card-h"><span>主力净流出 / 炸板分歧 Top 8</span><span class="badge b-ok">避坑兑现区</span></div>
+          <div class="card-h"><span>炸板分歧与资金兑现 Top 8</span><span class="badge b-ok">避坑兑现区</span></div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
             ${sf.outs.length ? sf.outs.map((x, idx) => `
               <div class="chip-tile">
                 <div class="cl">#${idx+1} ${x.f14}</div>
-                <div class="cv" style="color:var(--green);">${sf.mode==="live" ? `${(x.f62/1e8).toFixed(1)}亿` : `炸板 ${x.zb}只`}</div>
-                <div class="cs">${sf.mode==="live" ? `涨幅 ${(+x.f3||0).toFixed(2)}%` : `涨停 ${x.zt} · 成交 ${x.amt.toFixed(0)}亿`}</div>
+                <div class="cv" style="color:var(--green);">炸板 ${x.zb}只</div>
+                <div class="cs">涨停 ${x.zt} · 成交 ${x.amt.toFixed(0)}亿</div>
               </div>
             `).join("") : `<div style="grid-column:span 2;color:var(--ink-3);font-size:11.5px;padding:12px;">当前全市场分歧极小，无明显砸盘流出板块</div>`}
           </div>
@@ -1092,23 +1181,23 @@
 
       <div class="glass-card" style="padding:14px;">
         <div class="card-h">
-          <span>可转债 T+0 弹性套利榜 × 正股涨停联动</span>
-          <span class="badge b-warn">T+0 · 无涨跌停限制</span>
+          <span>可转债 T+0 弹性套利榜 × 正股涨停联动（新浪实时 Top 20）</span>
+          <span class="badge b-warn">T+0 · ${linkedBonds.length} 只活跃转债</span>
         </div>
-        <div class="tbl-wrap" style="max-height:340px;">
+        <div class="tbl-wrap" style="max-height:360px;">
           <table>
             <thead><tr><th>可转债</th><th>现价</th><th>涨跌幅</th><th>成交额</th><th>换手率</th><th>对应正股联动</th></tr></thead>
             <tbody>
-              ${linkedBonds.slice(0, 15).map(b => `
+              ${linkedBonds.length ? linkedBonds.slice(0, 18).map(b => `
                 <tr ${b.hit ? `data-open-code="${b.hit.code}"` : (b.stockCode ? `data-custom-stock="${b.stockCode}|${b.f234||b.stockCode}"` : "")}>
                   <td><b>${b.f14}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${b.f12}</span></td>
                   <td style="font-family:var(--font-mono);font-weight:700;">${(+b.f2||0).toFixed(2)}</td>
                   <td style="font-family:var(--font-mono);font-weight:700;color:${(+b.f3||0)>=0?"var(--red)":"var(--green)"};">${(+b.f3||0)>=0?"+":""}${(+b.f3||0).toFixed(2)}%</td>
                   <td style="font-family:var(--font-mono);">${((+b.f6||0)/1e8).toFixed(2)}亿</td>
                   <td style="font-family:var(--font-mono);">${(+b.f8||0).toFixed(1)}%</td>
-                  <td>${b.hit ? `<span class="badge b-err">正股涨停：${b.hit.name} (${b.hit.spanTxt})</span>` : `<span style="color:var(--blue);cursor:pointer;">${b.f234 || b.stockCode || "--"} ↗</span>`}</td>
+                  <td>${b.hit ? `<span class="badge b-err">正股涨停：${b.hit.name} (${b.hit.spanTxt})</span>` : `<span style="color:var(--ink-3);">${b.f234 || "--"}</span>`}</td>
                 </tr>
-              `).join("")}
+              `).join("") : `<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--ink-3);">暂无可转债实时数据</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1124,10 +1213,7 @@
     if (V9.intraQuery == null) V9.intraQuery = "";
     const q = String(V9.intraQuery || "").trim().toLowerCase();
 
-    const plateOf = (s) => {
-      const rObj = V9.reasonMap?.get(s.code);
-      return (rObj?.plate || "").trim() || s.sector || "其他";
-    };
+    const plateOf = (s) => V9.cleanPlate(s.code, s.sector);
 
     const zts = allZts.filter(s => {
       if (V9.intraFilter === "1b" && (s.lbc || 1) !== 1) return false;
@@ -1152,9 +1238,22 @@
 
     if (!V9.newsList.length) {
       try {
-        const j = await fetchJsonp("https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=14&req_trace=1", 6500);
+        const j = await fetchJsonp(`https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=16&req_trace=${Date.now()}`, 5500, "callback");
         V9.newsList = j?.data?.fastNewsList || [];
       } catch {}
+      if (!V9.newsList.length) {
+        try {
+          const sj = await fetchJsonp("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=16&zhibo_id=152&tag_id=0&dire=f&dpc=1", 5500, "callback");
+          const sList = sj?.result?.data?.feed?.list || [];
+          V9.newsList = sList.map(x => ({
+            code: "",
+            title: String(x.rich_text || "").replace(/<[^>]+>/g, "").slice(0, 120),
+            summary: String(x.rich_text || "").replace(/<[^>]+>/g, ""),
+            showTime: x.create_time || "",
+            stockList: []
+          })).filter(x => x.title);
+        } catch {}
+      }
     }
 
     el.innerHTML = `
@@ -1353,19 +1452,34 @@
 
   async function renderTrendACRadar(el) {
     if (!V9.trendCaps.length) {
-      el.innerHTML = `<div class="glass-card" style="text-align:center;padding:24px;color:var(--ink-3);">正在直连东方财富拉取全市场大容量趋势中军...</div>`;
+      el.innerHTML = `<div class="glass-card" style="text-align:center;padding:24px;color:var(--ink-3);">正在直连新浪行情拉取全市场成交额 Top 40 大容量趋势中军...</div>`;
       try {
-        const j = await fetchJsonSafe("https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=40&po=1&np=1&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23&fields=f2,f3,f5,f6,f8,f12,f14,f15,f16,f17,f18,f20,f21,f100", 5000);
-        V9.trendCaps = (j?.data?.diff || []).filter(x => (+x.f6 || 0) >= 20e8);
+        const arr = await fetchJsonSafe("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=40&sort=amount&asc=0&node=hs_a", 6000);
+        if (Array.isArray(arr)) {
+          const uMap = new Map((LM.ST.unifiedStocks || []).map(s => [s.code, s]));
+          V9.trendCaps = arr.filter(x => (+x.amount || 0) >= 18e8).map(x => {
+            const c = String(x.code || "");
+            const u = uMap.get(c);
+            return {
+              f12: c,
+              f14: String(x.name || c),
+              f100: V9.cleanPlate(c, u?.sector || "核心中军"),
+              f2: +x.trade || 0,
+              f3: +x.changepercent || 0,
+              f6: +x.amount || 0,
+              f21: (+x.nmc || 0) * 1e4
+            };
+          });
+        }
       } catch {}
-      // 24x7 Real Fallback: when pre-market/weekend resets live clist f6, derive top capacity cores from active day's real pool
+      // 24x7 Real Fallback: derive top capacity cores from active day's real pool
       if (V9.trendCaps.length < 5 && LM.ST.unifiedStocks?.length) {
         V9.trendCaps = [...LM.ST.unifiedStocks]
           .filter(s => s.amt >= 5)
           .sort((a, b) => b.amt - a.amt)
           .slice(0, 32)
           .map(s => ({
-            f12: s.code, f14: s.name, f100: s.sector,
+            f12: s.code, f14: s.name, f100: V9.cleanPlate(s.code, s.sector),
             f2: s.price, f3: s.pct, f6: s.amt * 1e8,
             f21: s.turn > 0 ? (s.amt / (s.turn / 100)) * 1e8 : s.amt * 8e8
           }));

@@ -185,11 +185,29 @@
     const cancelWarnCnt = rows.filter(r => r.cancelPct !== null && r.cancelPct >= 40).length;
     const highVolCnt = rows.filter(r => r.volRatio >= 8).length;
 
+    // 9:25 题材竞价竞速榜 Top 6 (按真实题材汇总一字封单额 + 高开家数 + 平均开盘涨幅)
+    const secRaceMap = new Map();
+    rows.forEach(r => {
+      const th = window.V9?.cleanPlate ? window.V9.cleanPlate(r.code, r.sector) : (r.sector || "其他");
+      if (!secRaceMap.has(th)) secRaceMap.set(th, { theme: th, cnt: 0, strong: 0, sealYi: 0, openSum: 0, topName: r.name, topOpen: r.openPct });
+      const st = secRaceMap.get(th);
+      st.cnt++;
+      if (r.openPct >= 2) st.strong++;
+      st.sealYi += r.sealYi || 0;
+      st.openSum += r.openPct || 0;
+      if (r.openPct > st.topOpen) { st.topOpen = r.openPct; st.topName = r.name; }
+    });
+    const secRaceTop = [...secRaceMap.values()]
+      .filter(x => x.cnt >= 2 || x.sealYi >= 1.5)
+      .map(x => ({ ...x, avgOpen: +(x.openSum / x.cnt).toFixed(1), score: x.sealYi * 3 + x.strong * 4 + (x.openSum / x.cnt) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+
     wrap.innerHTML = `
       <div class="lm13-head">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
           <span class="sig-dot" style="background:var(--red);"></span>
-          <span class="lm13-title">9:15–9:25 竞价弱转强 · 爆量比与撤单排雷</span>
+          <span class="lm13-title">9:15–9:25 集合竞价实战驾驶舱 · 题材竞速 × 爆量弱转强 × 撤单排雷</span>
           <span class="lm13-sub">爆量比 = 竞价/早盘额 ÷ 昨全天额（≥8%达标 · ≥15%超预期）</span>
         </div>
         <div class="lm13-actions">
@@ -204,6 +222,22 @@
         <div class="lm13-kpi"><span class="lm13-kpi-l">9:19→9:20 撤单排雷</span><span class="lm13-kpi-v" style="color:${cancelWarnCnt?"var(--red)":"var(--green)"};">${cancelWarnCnt} 只</span><span class="lm13-kpi-s">${LM13.sealSnap919 ? "已绑定 9:19 封单基准" : "点击上方记录 9:19 快照"}</span></div>
         <div class="lm13-kpi"><span class="lm13-kpi-l">扫描样本池</span><span class="lm13-kpi-v">${rows.length} 只</span><span class="lm13-kpi-s">昨炸板 + 昨烂板 + 今高标</span></div>
       </div>
+      ${secRaceTop.length ? `
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11.2px;font-weight:800;color:var(--ink-2);">🏁 9:25 题材竞价竞速榜（3 秒锁定当日开盘最强主线）</div>
+        <div class="auc-sec-grid">
+          ${secRaceTop.map((s, idx) => `
+            <div class="auc-sec-card ${idx === 0 ? "top1" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                <b style="font-size:11.8px;color:var(--ink-1);">#${idx + 1} ${esc(s.theme)}</b>
+                <span style="font-family:var(--font-mono);font-size:11px;font-weight:800;color:${s.avgOpen>=0?"#C8232C":"#059669"};">均${s.avgOpen>=0?"+":""}${s.avgOpen}%</span>
+              </div>
+              <div style="font-size:10px;color:var(--ink-3);font-family:var(--font-mono);">强高开 ${s.strong}/${s.cnt}只 · 封单 ${s.sealYi.toFixed(1)}亿</div>
+              <div style="font-size:10px;color:var(--ink-2);">领跑：<b>${esc(s.topName)}</b> (${s.topOpen>=0?"+":""}${s.topOpen.toFixed(1)}%)</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>` : ""}
       <div class="hd-tbl-wrap">
         <table class="hd-tbl">
           <thead>
@@ -1555,12 +1589,132 @@
   }
 
   // =========================================================================
-  // v16.0 WEAPON #10: 晋级与断板全景天梯（看盘吧Pro模式：上板重点高亮 × 未上板灰色对比）
+  // v17.0 TAB 01 OVERSEAS US/ADR PRE-MARKET MAPPING STRIP (CORS * via Tencent)
   // =========================================================================
-  LM13.kpMode = "both";     // "both" (上板+断板对比) | "win" (仅看已上板)
-  LM13.kpShow1B = false;    // 是否在底部展开 1板 首板全池
+  LM13.overseasQuotes = null;
+  async function renderTab01OverseasStrip(force = false) {
+    const cmd = document.getElementById("v15CmdStrip");
+    if (!cmd) return;
+    let bar = document.getElementById("v17OverseasBar");
+    if (!bar) {
+      bar = document.createElement("section");
+      bar.id = "v17OverseasBar";
+      bar.className = "v17-overseas-strip";
+      cmd.insertAdjacentElement("afterend", bar);
+    }
+    const items = [
+      { sym: "usIXIC", lbl: "纳斯达克", map: "科技情绪" },
+      { sym: "usQQQ",  lbl: "QQQ",     map: "纳指100" },
+      { sym: "usNVDA", lbl: "英伟达",   map: "AI算力" },
+      { sym: "usMU",   lbl: "美光",     map: "存储芯片" },
+      { sym: "usAVGO", lbl: "博通",     map: "CPO光互联" },
+      { sym: "usKWEB", lbl: "中概KWEB", map: "港A映射" }
+    ];
+    if (!LM13.overseasQuotes || force) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 4500);
+        const r = await fetch(`https://qt.gtimg.cn/q=${items.map(x => x.sym).join(",")}`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (r.ok) {
+          const txt = await r.text();
+          const map = new Map();
+          txt.split(";").forEach(line => {
+            const m = line.match(/v_(us[A-Z]+)="([^"]+)"/);
+            if (!m) return;
+            const p = m[2].split("~");
+            const px = +p[3] || 0, pct = +p[32];
+            if (px > 0 && Number.isFinite(pct)) map.set(m[1], { px, pct });
+          });
+          if (map.size) LM13.overseasQuotes = map;
+        }
+      } catch {}
+    }
+    const qm = LM13.overseasQuotes;
+    bar.innerHTML = `
+      <span style="font-size:11px;font-weight:800;color:var(--ink-2);white-space:nowrap;">🌎 外围隔夜映射</span>
+      <div class="v17-os-list">
+        ${items.map(it => {
+          const q = qm?.get(it.sym);
+          const pct = q ? q.pct : null;
+          const cls = pct == null ? "" : (pct >= 0 ? "os-up" : "os-dn");
+          const col = pct == null ? "var(--ink-3)" : (pct >= 0 ? "#C8232C" : "#059669");
+          return `<span class="v17-os-pill ${cls}">
+            <span>${it.lbl}</span>
+            <b style="font-family:var(--font-mono);color:${col};">${pct == null ? "--" : `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`}</b>
+            <span class="v17-os-map">${it.map}</span>
+          </span>`;
+        }).join("")}
+      </div>
+      <button class="zbtn" id="btnV17GoOverseas" type="button" style="white-space:nowrap;">美股K线详览 →</button>
+    `;
+    bar.querySelector("#btnV17GoOverseas")?.addEventListener("click", () => {
+      const lm = getLM();
+      lm?.switchTab?.("p07");
+      setTimeout(() => document.querySelector('#panel-p07 [data-market-monitor="overseas"]')?.click(), 60);
+    });
+  }
+
+  // =========================================================================
+  // v17.0 ONE-CLICK STRUCTURED DAILY BRIEFING COPY (盘后一键复盘简报)
+  // =========================================================================
+  async function copyDailyBriefing() {
+    const lm = getLM();
+    const ST = lm?.ST;
+    if (!ST) return;
+    const ymd = ST.selectedYmd || ST.latestYmd || "";
+    const cur = ST.dayCache?.get(ymd);
+    const b = window.V9?.breadth;
+    const sseB = (ST.sseBars || []).find(x => x.ymd === ymd);
+    const zts = (ST.unifiedStocks || []).filter(s => s.isZT);
+    const b2s = zts.filter(s => s.lbc >= 2).sort((a, c) => c.lbc - a.lbc || c.fund - a.fund);
+    const thMap = new Map();
+    zts.forEach(s => {
+      const t = window.V9?.cleanPlate ? window.V9.cleanPlate(s.code, s.sector) : (s.sector || "其他");
+      thMap.set(t, (thMap.get(t) || 0) + 1);
+    });
+    const topTh = [...thMap.entries()].sort((a, c) => c[1] - a[1]).slice(0, 4).map(([t, c]) => `${t}(${c}涨)`).join("、");
+    const highAnom = (ST.anomList || []).filter(m => m.tierLv <= 2).slice(0, 5).map(m => {
+      const cs = [m.w10?.trigPrice, m.w30?.trigPrice].filter(v => Number.isFinite(v) && v > 0);
+      const cp = cs.length ? Math.min(...cs) : 0;
+      const mr = cp > 0 && m.lastC > 0 ? +(((cp - m.lastC) / m.lastC) * 100).toFixed(1) : null;
+      return `${m.s.name}(${m.s.spanTxt}${mr != null ? `·明日禁超+${mr}%` : "·已触线"})`;
+    }).join("、") || "无";
+    let watchStr = "暂未添加";
+    try {
+      const wl = JSON.parse(localStorage.getItem("longmai_watchlist_v8") || "[]");
+      const uMap = new Map((ST.unifiedStocks || []).map(s => [s.code, s]));
+      if (wl.length) watchStr = wl.map(c => uMap.get(c) ? `${uMap.get(c).name}(${uMap.get(c).spanTxt})` : c).join("、");
+    } catch {}
+    const txt = [
+      `【龙脉 LongMai 复盘简报 · ${formatYmdDash(ymd)}】`,
+      `1. 大盘与情绪：上证 ${sseB ? `${sseB.c.toFixed(2)} (${sseB.pct>=0?"+":""}${sseB.pct.toFixed(2)}%)` : "--"} | 情绪温度 ${cur?.emoScore ?? "--"}° | 涨停 ${cur?.zt?.total ?? "--"} / 跌停 ${cur?.dt?.total ?? "--"} / 炸板率 ${cur?.blowRate ?? "--"}%${b ? ` | 全市场 ${b.up}涨/${b.down}跌 · 昨连板 ${b.bk816Pct>=0?"+":""}${b.bk816Pct}%` : ""}`,
+      `2. 空间与连板：最高 ${cur?.maxB ?? "--"}板 (${cur?.topName || "--"}) | 共 ${b2s.length} 只 2B+：${b2s.slice(0, 6).map(s => `${s.name}(${s.lbc}B)`).join("、")}`,
+      `3. 最强题材：${topTh || "--"}`,
+      `4. 2026异动排雷：${highAnom}`,
+      `5. 自选观察池：${watchStr}`,
+      `（来源：龙脉 LongMai v17.0 · 仅供复盘研究，不构成投资建议）`
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(txt);
+      window.V9?.showToast?.("已复制今日结构化复盘简报，可直接粘贴到微信/飞书/备忘录！");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); window.V9?.showToast?.("已复制今日复盘简报！"); } catch {}
+      ta.remove();
+    }
+  }
+
+  // =========================================================================
+  // v17.0 WEAPON #10: 晋级与断板全景天梯（看盘吧Pro + 题材联动高亮 + 亏钱效应 + 历史日涨跌幅）
+  // =========================================================================
+  LM13.kpMode = "both";
+  LM13.kpShow1B = false;
   LM13.kpQuery = "";
+  LM13.kpActiveTheme = "";
   LM13.kpExpandedFloors = new Set();
+  LM13.kpHistPctCache = new Map(); // `${ymd}_${code}` -> pct
 
   function buildMiniSparkSvg(isWin, isYizi, pct, openPct, highPct, lowPct) {
     if (isWin) {
@@ -1597,42 +1751,69 @@
     let prevEntry = prevYmd ? ST.dayCache?.get(prevYmd) : null;
     if (prevYmd && !prevEntry?.zt?.pool?.length && !skipFetch && lm.ensureDayPools) {
       box.innerHTML = `<div class="glass-card" style="padding:20px;text-align:center;color:var(--ink-3);font-size:12px;">正在同步昨日连板池以计算各层晋级率与断板灰卡...</div>`;
-      try { await lm.ensureDayPools([prevYmd]); } catch {}
+      try { await lm.ensureDayPools(prevYmd); } catch {}
       prevEntry = ST.dayCache?.get(prevYmd);
     }
 
-    const plateOf = (code, fallback) => {
-      const rObj = window.V9?.reasonMap?.get(code);
-      return (rObj?.plate || "").trim() || fallback || "其他";
-    };
+    const plateOf = (code, fallback) => window.V9?.cleanPlate ? window.V9.cleanPlate(code, fallback) : (fallback || "其他");
     const fmtFbt = (fbt) => {
       const s = String(fbt || "").padStart(6, "0");
       return s.length >= 4 && +fbt > 0 ? `${s.slice(0, 2)}:${s.slice(2, 4)}` : "--:--";
     };
 
-    const todayZt = cur.zt?.pool || [];
+    const dedupPool = (arr) => {
+      const m = new Map();
+      (arr || []).forEach(x => {
+        const c = String(x.c || "");
+        if (!c) return;
+        const prev = m.get(c);
+        if (!prev || (+x.lbc || 1) > (+prev.lbc || 1)) m.set(c, x);
+      });
+      return Array.from(m.values());
+    };
+    const todayZt = dedupPool(cur.zt?.pool);
     const todayZbMap = new Map((cur.zb?.pool || []).map(x => [String(x.c), x]));
     const todayDtMap = new Map((cur.dt?.pool || []).map(x => [String(x.c), x]));
     const uMap = new Map((ST.unifiedStocks || []).map(s => [s.code, s]));
     const todayZtCodes = new Set(todayZt.map(x => String(x.c)));
 
-    const prevZt = prevEntry?.zt?.pool || [];
+    const prevZt = dedupPool(prevEntry?.zt?.pool);
     const failedAll = prevZt.filter(x => !todayZtCodes.has(String(x.c)));
 
-    // Fetch live today % for failed challengers when viewing latest day
+    // Live quotes on latest day, OR lightweight historical K-line close % on past dates!
     const isLatest = ymd === ST.latestYmd;
-    if (isLatest && !skipFetch && failedAll.length) {
-      const needQ = failedAll.map(x => String(x.c)).filter(c => !todayZbMap.has(c) && !todayDtMap.has(c) && !uMap.has(c) && !LM13.lastBatchQuotes.has(c));
-      if (needQ.length) {
-        fetchTencentBatchQuotes(needQ).then(() => {
-          if (window.V9?.p03Sub === "kanpan") renderKanpanbaLadder(true);
-        });
+    if (!skipFetch && failedAll.length) {
+      if (isLatest) {
+        const needQ = failedAll.map(x => String(x.c)).filter(c => !todayZbMap.has(c) && !todayDtMap.has(c) && !uMap.has(c) && !LM13.lastBatchQuotes.has(c));
+        if (needQ.length) {
+          fetchTencentBatchQuotes(needQ).then(() => {
+            if (window.V9?.p03Sub === "kanpan") renderKanpanbaLadder(true);
+          });
+        }
+      } else if (lm.apiStockKlineOnly) {
+        const needHist = failedAll
+          .filter(x => (+x.lbc || 1) >= 2)
+          .concat(failedAll.filter(x => (+x.lbc || 1) === 1).slice(0, 8))
+          .slice(0, 18)
+          .map(x => String(x.c))
+          .filter(c => !todayZbMap.has(c) && !todayDtMap.has(c) && !LM13.kpHistPctCache.has(`${ymd}_${c}`));
+        if (needHist.length) {
+          Promise.allSettled(needHist.map(async c => {
+            const secid = `${c.startsWith("6") ? 1 : 0}.${c}`;
+            const ks = await lm.apiStockKlineOnly(secid, 45).catch(() => []);
+            const hit = (ks || []).find(b => b.ymd === ymd);
+            if (hit && Number.isFinite(hit.pct)) LM13.kpHistPctCache.set(`${ymd}_${c}`, hit.pct);
+          })).then(() => {
+            if (window.V9?.p03Sub === "kanpan" && ST.selectedYmd === ymd) renderKanpanbaLadder(true);
+          });
+        }
       }
     }
 
-    // Group winners by today's lbc (2B..maxB, and 1B) and failures by target floor (prevLbc + 1)
+    // Group winners & failures + calculate Loss-Effect Thermometer & Top Theme Counts
     const winByFloor = new Map();
     const failByFloor = new Map();
+    const themeCnt = new Map();
     let maxFloor = 2;
 
     todayZt.forEach(x => {
@@ -1640,12 +1821,36 @@
       if (b > maxFloor) maxFloor = b;
       if (!winByFloor.has(b)) winByFloor.set(b, []);
       winByFloor.get(b).push(x);
+      const th = plateOf(String(x.c), x.hybk);
+      themeCnt.set(th, (themeCnt.get(th) || 0) + (b >= 2 ? 2 : 1));
+    });
+
+    let premSum = 0, premN = 0, failLbTotal = 0, failLbNuke = 0;
+    todayZt.forEach(x => {
+      if ((+x.lbc || 1) >= 2) { premSum += (+x.zdp || 10); premN++; }
     });
     failedAll.forEach(x => {
+      const c = String(x.c);
       const targetB = Math.max(2, (+x.lbc || 1) + 1);
       if (targetB > maxFloor) maxFloor = targetB;
       if (!failByFloor.has(targetB)) failByFloor.set(targetB, []);
       failByFloor.get(targetB).push(x);
+      const zb = todayZbMap.get(c), dt = todayDtMap.get(c), u = uMap.get(c), qt = LM13.lastBatchQuotes.get(c);
+      const pct = zb ? +zb.zdp : dt ? +dt.zdp : u ? +u.pct : (isLatest && qt ? qt.pct : LM13.kpHistPctCache.get(`${ymd}_${c}`) ?? null);
+      if (pct != null) {
+        premSum += pct; premN++;
+        if ((+x.lbc || 1) >= 2) {
+          failLbTotal++;
+          if (pct <= -5) failLbNuke++;
+        }
+      }
+    });
+
+    const avgPrem = premN ? +(premSum / premN).toFixed(1) : null;
+    const nukeRate = failLbTotal ? Math.round((failLbNuke / failLbTotal) * 100) : null;
+    const topThemes = [...themeCnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => {
+      const exactZt = todayZt.filter(x => plateOf(String(x.c), x.hybk) === t).length;
+      return [t, exactZt];
     });
 
     const total2BWin = todayZt.filter(x => (+x.lbc || 1) >= 2).length;
@@ -1653,6 +1858,7 @@
     const overallRate = totalPrevAll > 0 ? Math.round((total2BWin / totalPrevAll) * 100) : 0;
     const total1B = (winByFloor.get(1) || []).length;
     const q = String(LM13.kpQuery || "").trim().toLowerCase();
+    const actTh = LM13.kpActiveTheme || "";
 
     const floorNums = [];
     for (let h = maxFloor; h >= 2; h--) {
@@ -1675,7 +1881,8 @@
         const dt = todayDtMap.get(c);
         const u = uMap.get(c);
         const qt = LM13.lastBatchQuotes.get(c);
-        const pct = zb ? +zb.zdp : dt ? +dt.zdp : u ? +u.pct : (isLatest && qt ? qt.pct : null);
+        const histP = LM13.kpHistPctCache.get(`${ymd}_${c}`);
+        const pct = zb ? +zb.zdp : dt ? +dt.zdp : u ? +u.pct : (isLatest && qt ? qt.pct : (histP ?? null));
         const openPct = isLatest && qt ? qt.openPct : null;
         const highPct = isLatest && qt && qt.prev > 0 ? +(((qt.high - qt.prev) / qt.prev) * 100).toFixed(2) : null;
         const lowPct = isLatest && qt && qt.prev > 0 ? +(((qt.low - qt.prev) / qt.prev) * 100).toFixed(2) : null;
@@ -1695,7 +1902,7 @@
         : h === 4 ? "kp-p-4"
         : h === 3 ? "kp-p-3" : "kp-p-2";
 
-      const isExp = LM13.kpExpandedFloors.has(h) || !!q;
+      const isExp = LM13.kpExpandedFloors.has(h) || !!q || !!actTh;
       const failLim = isExp ? fails.length : (h === 2 ? 12 : 18);
       const visFails = fails.slice(0, failLim);
       const hiddenFails = Math.max(0, fails.length - visFails.length);
@@ -1712,8 +1919,9 @@
         const tagCls = h === 1 ? "kp-tag-1b" : isYizi ? "kp-tag-yizi" : "kp-tag-turn";
         const theme = plateOf(c, x.hybk);
         const fundYi = ((+x.fund || 0) / 1e8).toFixed(2);
+        const hitCls = actTh && theme === actTh ? "kp-hit" : "";
         return `
-          <div class="kp-card ${h === 1 ? "kp-win-1b" : "kp-win"}" data-kp-code="${c}" data-kp-name="${esc(x.n || c)}" title="${esc(x.n)} ${c} · 首封 ${fmtFbt(fbt)} · 封单 ${fundYi}亿 · ${esc(theme)}">
+          <div class="kp-card ${h === 1 ? "kp-win-1b" : "kp-win"} ${hitCls}" data-kp-code="${c}" data-kp-name="${esc(x.n || c)}" title="${esc(x.n)} ${c} · 首封 ${fmtFbt(fbt)} · 封单 ${fundYi}亿 · ${esc(theme)}">
             <div class="kp-top-row">
               <span class="kp-tag ${tagCls}">${tagTxt}</span>
               <span class="kp-time">${fmtFbt(fbt)}</span>
@@ -1727,8 +1935,9 @@
       const failCards = visFails.map(it => {
         const pctStr = it.pct != null ? `${it.pct >= 0 ? "+" : ""}${it.pct.toFixed(2)}%` : "断板";
         const pctCol = it.pct == null ? "#94A3B8" : it.pct >= 0 ? "#D9777B" : "#499F7C";
+        const hitCls = actTh && it.theme === actTh ? "kp-hit" : "";
         return `
-          <div class="kp-card kp-fail" data-kp-code="${it.c}" data-kp-name="${esc(it.name)}" title="${esc(it.name)} ${it.c} · 昨日${h-1}板今日未晋级 (${pctStr}) · ${esc(it.theme)}">
+          <div class="kp-card kp-fail ${hitCls}" data-kp-code="${it.c}" data-kp-name="${esc(it.name)}" title="${esc(it.name)} ${it.c} · 昨日${h-1}板今日未晋级 (${pctStr}) · ${esc(it.theme)}">
             <div class="kp-top-row">
               <span class="kp-pct" style="color:${pctCol};">${pctStr}</span>
               ${it.isZb ? `<span class="kp-tag kp-tag-zb">炸板</span>` : it.isDt ? `<span class="kp-tag kp-tag-dt">跌停</span>` : ""}
@@ -1748,7 +1957,7 @@
           </div>
           <div class="kp-body">
             <div class="kp-grid">${winCards}${failCards}</div>
-            ${hiddenFails > 0 ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">还有 ${hiddenFails} 只未晋级灰卡（共 ${fails.length} 只断板）▾</button>` : (isExp && fails.length > (h === 2 ? 12 : 18) && !q ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">收起未晋级灰卡 ▲</button>` : "")}
+            ${hiddenFails > 0 ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">还有 ${hiddenFails} 只未晋级灰卡（共 ${fails.length} 只断板）▾</button>` : (isExp && fails.length > (h === 2 ? 12 : 18) && !q && !actTh ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">收起未晋级灰卡 ▲</button>` : "")}
           </div>
         </div>`;
     }).filter(Boolean).join("");
@@ -1758,7 +1967,10 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:13.5px;font-weight:900;color:var(--ink-1);">晋级与断板全景天梯（看盘吧Pro模式）</span>
           <span class="badge b-red">2板+晋级 ${total2BWin}/${totalPrevAll || "--"} (${overallRate}%)</span>
-          <span style="font-size:11px;color:var(--ink-3);font-weight:600;">红框=今日成功上板（重点） · 灰卡=昨日同梯队断板未晋级</span>
+          <div class="kp-loss-metrics">
+            ${avgPrem != null ? `<span class="badge ${avgPrem>=0?"b-red":"b-green"}">昨涨停均溢价 ${avgPrem>=0?"+":""}${avgPrem}%</span>` : ""}
+            ${nukeRate != null ? `<span class="badge ${nukeRate>=35?"b-green":"b-dark"}">断板大面率(≤-5%) ${nukeRate}%</span>` : ""}
+          </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button class="zbtn ${LM13.kpMode==="both"?"on":""}" data-kp-mode="both" type="button">上板+断板对比</button>
@@ -1767,13 +1979,29 @@
           <input class="tl-search" id="kpSearchInput" type="text" value="${esc(LM13.kpQuery)}" placeholder="搜索股名 / 代码 / 题材" />
         </div>
       </div>
-      <div class="kp-floors">
+      ${topThemes.length ? `
+      <div class="kp-theme-bar">
+        <div class="kp-theme-pills">
+          <span style="font-size:10.8px;font-weight:800;color:var(--ink-3);">🔥 题材一键串连高亮：</span>
+          <button class="kp-th-pill ${!actTh?"active":""}" data-kp-th="" type="button">全部梯队</button>
+          ${topThemes.map(([t, c]) => `<button class="kp-th-pill ${actTh===t?"active":""}" data-kp-th="${esc(t)}" type="button">${esc(t)} (${c})</button>`).join("")}
+        </div>
+        <span style="font-size:10.4px;color:var(--ink-3);">红框=成功上板重点 · 灰卡=断板未晋级</span>
+      </div>` : ""}
+      <div class="kp-floors ${actTh ? "kp-spotting" : ""}">
         ${floorsHtml || `<div style="padding:26px;text-align:center;color:var(--ink-3);font-size:12px;">无匹配标的，请清空搜索关键词。</div>`}
       </div>
     `;
 
     box.querySelectorAll("[data-kp-mode]").forEach(b => {
       b.addEventListener("click", () => { LM13.kpMode = b.dataset.kpMode; renderKanpanbaLadder(true); });
+    });
+    box.querySelectorAll("[data-kp-th]").forEach(b => {
+      b.addEventListener("click", () => {
+        const th = b.dataset.kpTh;
+        LM13.kpActiveTheme = LM13.kpActiveTheme === th ? "" : th;
+        renderKanpanbaLadder(true);
+      });
     });
     box.querySelector("#btnKpToggle1B")?.addEventListener("click", () => {
       LM13.kpShow1B = !LM13.kpShow1B;
@@ -1830,9 +2058,10 @@
       }, true);
     }
 
-    // 2. Wire Export .ebk & 5-Min Ritual buttons
+    // 2. Wire Export .ebk, Copy Daily Briefing & 5-Min Ritual buttons
     document.getElementById("btnExportEbk")?.addEventListener("click", () => openExportModal("relay2b"));
     document.getElementById("btnWatchExportEbk")?.addEventListener("click", () => openExportModal("watch"));
+    document.getElementById("btnCopyBriefing")?.addEventListener("click", () => copyDailyBriefing());
     document.getElementById("btnReviewRitual")?.addEventListener("click", () => openRitualModal());
 
     // 3. Wire Tab 03 sub-tabs (KanpanbaPro + Youzi LHB Radar + Sector Synergy Strip)
@@ -1872,18 +2101,22 @@
     // 7. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
     injectMobileDock();
 
-    // 8. Keep Tab 01 3-Second Command Strip synced when switching back to Tab 01
+    // 8. Keep Tab 01 3-Second Command Strip & Overseas Mapping Strip synced
     document.querySelectorAll('[data-tab-go="p01"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(renderTab01CommandStrip, 80));
+      btn.addEventListener("click", () => setTimeout(() => {
+        renderTab01CommandStrip();
+        renderTab01OverseasStrip(false);
+      }, 80));
     });
 
     // Initial background render once main app hydrates
     setTimeout(() => {
       renderTab01CommandStrip();
+      renderTab01OverseasStrip(false);
       renderSectorSynergyBar();
       injectCatchupButtonsIntoAnomGrid();
       runSentinelScan(false);
-    }, 3200);
+    }, 3000);
 
     // Periodic intraday sentinel scan every 60s
     if (!LM13.sentinelTimer) {
@@ -1898,6 +2131,8 @@
     openCatchupForCode,
     renderYouziRadar,
     renderKanpanbaLadder,
+    renderTab01OverseasStrip,
+    copyDailyBriefing,
     renderEquityAttribution,
     renderSectorSynergyBar,
     renderTab01CommandStrip,
