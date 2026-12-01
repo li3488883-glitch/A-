@@ -698,25 +698,25 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 }
 
 /* =========================================================================
-   v13.4 EDITORIAL EXCEL CYCLE MATRIX (周期龙再龙 · 机构审美升级 + 无限横滑)
+   v14.0 周期龙再龙 × 情绪三轨 像素同轴融合总控 (纯白底 × 饱满中国红阶梯 × 森林绿断板柱)
    ========================================================================= */
 .ex-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   padding: 8px 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   background: var(--muted-2);
   border: 1px solid var(--border);
   border-radius: 10px;
-  font-size: 11.2px;
+  font-size: 11px;
 }
 .ex-legend {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   flex-wrap: wrap;
   color: var(--ink-2);
   font-weight: 600;
@@ -727,8 +727,8 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   gap: 5px;
 }
 .ex-lg-swatch {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 3px;
   display: inline-block;
 }
@@ -738,14 +738,53 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   gap: 5px;
   flex-wrap: wrap;
 }
-.ex-scroll-hint {
+.ex-fusion-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+.ex-fusion-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 10.8px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+.ex-fusion-btn.active {
+  background: var(--card);
+  color: var(--ink-1);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Live Co-Axial Crosshair Readout Strip + Pan Controls */
+.ex-readout-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
-  font-size: 10.8px;
-  color: var(--ink-3);
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 11px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 11px;
+}
+.ex-ro-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  color: var(--ink-2);
 }
 .ex-scroll-nav {
   display: inline-flex;
@@ -753,7 +792,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   gap: 5px;
 }
 
-/* Smooth Horizontal Scroll Viewport + Drag-to-Pan */
+/* Unified Horizontal Scroll Viewport (Shared by Top Ladder + Bottom 3-Track SVG!) */
 .ladder-layout > .glass-card,
 .ladder-tower {
   min-width: 0 !important;
@@ -768,7 +807,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
   cursor: grab;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -781,6 +820,13 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 .ex-wrap::-webkit-scrollbar-track { background: var(--muted-2); border-radius: 0 0 12px 12px; }
 .ex-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 2px solid var(--muted-2); }
 .ex-wrap::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+.ex-canvas-inner {
+  width: max-content;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+}
 
 .ex-tbl {
   border-collapse: separate;
@@ -797,14 +843,10 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   max-width: 152px;
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  padding: 6px 7px;
+  padding: 6px 6px;
   text-align: center;
   vertical-align: middle;
-  line-height: 1.35;
-}
-.ex-tbl tr:last-child td,
-.ex-tbl tr:last-child th {
-  border-bottom: none;
+  line-height: 1.32;
 }
 .ex-tbl .ex-sticky {
   position: sticky;
@@ -817,10 +859,10 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   font-weight: 700;
   color: var(--ink-2);
   border-right: 1.5px solid var(--border-strong);
-  box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
+  box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.09);
 }
 
-/* Header Rows: Crisp Editorial Rhythm */
+/* Header Rows */
 .ex-row-date th {
   background: var(--muted-2);
   color: var(--ink-1);
@@ -831,29 +873,31 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   letter-spacing: -0.01em;
   transition: background 0.14s ease;
 }
-.ex-row-date th:hover:not(.ex-sticky) {
-  background: var(--muted);
-}
+.ex-row-date th:hover:not(.ex-sticky) { background: var(--muted); }
 .ex-row-date th.ex-cur-col {
-  background: var(--ink-1);
-  color: var(--card);
+  background: #18181B;
+  color: #FFFFFF;
+}
+[data-theme="dark"] .ex-row-date th.ex-cur-col {
+  background: #E4E4E7;
+  color: #09090B;
 }
 .ex-row-cream td {
-  background: rgba(201, 122, 22, 0.07);
-  color: var(--ink-2);
+  background: #FBF7EC;
+  color: #5C4716;
   font-weight: 700;
   font-size: 10.6px;
   font-family: var(--font-mono);
   padding: 5px 6px;
 }
-.ex-row-cream td .ex-temp-val {
-  font-weight: 800;
-  margin-left: 3px;
+[data-theme="dark"] .ex-row-cream td {
+  background: rgba(201, 122, 22, 0.12);
+  color: #F3D18A;
 }
 .ex-row-theme td {
   background: var(--card);
   color: var(--ink-2);
-  font-size: 10.4px;
+  font-size: 10.3px;
   font-weight: 600;
   padding: 5px 6px;
   white-space: nowrap;
@@ -861,35 +905,34 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   text-overflow: ellipsis;
 }
 
-/* Refined Regime Ribbon Bar (Merged Spans) */
+/* Regime Ribbon Bar (Clean Harmonized Crimson vs Slate-Cool) */
 .ex-row-regime td {
   padding: 5px 8px;
   font-weight: 800;
   font-size: 11px;
-  letter-spacing: 0.01em;
 }
 .ex-row-regime td.ex-reg-hot {
-  background: linear-gradient(180deg, rgba(217, 56, 62, 0.13) 0%, rgba(217, 56, 62, 0.07) 100%);
-  color: #B91C1C;
-  border-bottom: 2px solid rgba(217, 56, 62, 0.55);
+  background: #FCE4E5;
+  color: #9B1C22;
+  border-bottom: 2px solid #D9383E;
 }
 .ex-row-regime td.ex-reg-cold {
-  background: linear-gradient(180deg, rgba(43, 108, 176, 0.11) 0%, rgba(43, 108, 176, 0.05) 100%);
-  color: #1D4ED8;
-  border-bottom: 2px solid rgba(43, 108, 176, 0.42);
+  background: #EEF2F7;
+  color: #334155;
+  border-bottom: 2px solid #64748B;
 }
 [data-theme="dark"] .ex-row-regime td.ex-reg-hot {
-  background: rgba(217, 56, 62, 0.22);
-  color: #FCA5A5;
-  border-bottom-color: rgba(248, 113, 113, 0.65);
+  background: rgba(217, 56, 62, 0.28);
+  color: #FECACA;
+  border-bottom-color: #EF4444;
 }
 [data-theme="dark"] .ex-row-regime td.ex-reg-cold {
-  background: rgba(43, 108, 176, 0.22);
-  color: #93C5FD;
-  border-bottom-color: rgba(96, 165, 250, 0.55);
+  background: rgba(100, 116, 139, 0.22);
+  color: #CBD5E1;
+  border-bottom-color: #64748B;
 }
 
-/* Left Sticky Elevation Ruler Badges (Distinct Floor Stratification!) */
+/* Left Sticky Elevation Ruler — Unified Crimson-to-Charcoal Family (Zero Rainbow!) */
 .ex-h-pill {
   display: inline-flex;
   align-items: center;
@@ -900,210 +943,217 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   font-family: var(--font-mono);
   font-size: 11.6px;
   font-weight: 800;
-  letter-spacing: -0.01em;
 }
-.ex-h-6 { background: rgba(185, 28, 28, 0.14); color: #B91C1C; border: 1px solid rgba(185, 28, 28, 0.25); }
-.ex-h-5 { background: rgba(217, 56, 62, 0.13); color: #C82830; border: 1px solid rgba(217, 56, 62, 0.24); }
-.ex-h-4 { background: rgba(234, 88, 12, 0.12); color: #C2410C; border: 1px solid rgba(234, 88, 12, 0.22); }
-.ex-h-3 { background: rgba(201, 122, 22, 0.12); color: #A16207; border: 1px solid rgba(201, 122, 22, 0.22); }
-.ex-h-2 { background: rgba(43, 108, 176, 0.11); color: #1D4ED8; border: 1px solid rgba(43, 108, 176, 0.20); }
-.ex-h-1 { background: var(--muted); color: var(--ink-2); border: 1px solid var(--border); }
-[data-theme="dark"] .ex-h-6 { color: #FCA5A5; }
-[data-theme="dark"] .ex-h-5 { color: #FCA5A5; }
-[data-theme="dark"] .ex-h-4 { color: #FDBA74; }
-[data-theme="dark"] .ex-h-3 { color: #FCD34D; }
-[data-theme="dark"] .ex-h-2 { color: #93C5FD; }
+.ex-h-6 { background: #B91C1C; color: #FFFFFF; }
+.ex-h-5 { background: #D92D34; color: #FFFFFF; }
+.ex-h-4 { background: #E5535A; color: #FFFFFF; }
+.ex-h-3 { background: #F5B8BC; color: #7F1D1D; }
+.ex-h-2 { background: #FCE1E3; color: #991B1B; }
+.ex-h-1 { background: var(--muted); color: var(--ink-2); }
+[data-theme="dark"] .ex-h-3 { background: rgba(225, 75, 83, 0.35); color: #FECACA; }
+[data-theme="dark"] .ex-h-2 { background: rgba(225, 75, 83, 0.22); color: #FCA5A5; }
 
-/* Atmospheric Floor Washes (Subtle Height-Graded Stratification!) */
+/* Pure White Negative Space */
 .ex-cell-empty {
   background: var(--card);
   color: var(--ink-3);
   font-size: 10.2px;
 }
-.ex-cell-empty.ex-cur-col {
-  background: rgba(217, 56, 62, 0.02);
-}
+.ex-cell-empty.ex-col-hot { background: rgba(217, 56, 62, 0.018); }
+.ex-cell-empty.ex-col-cold { background: rgba(51, 65, 85, 0.015); }
+.ex-cell-empty.ex-cur-col { background: rgba(217, 56, 62, 0.032); }
 
-.ex-cell-tier {
-  vertical-align: top !important;
+/* =========================================================================
+   FULL-CELL SATURATED CHINESE-CRIMSON STAIRCASE BLOCKS (A1 — Unmistakable Red!)
+   ========================================================================= */
+.ex-cell-stair {
   padding: 6px 6px !important;
-  transition: opacity 0.16s ease, box-shadow 0.16s ease;
+  vertical-align: middle !important;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
-.ex-cell-tier.lv-6 {
-  background: linear-gradient(180deg, rgba(217, 56, 62, 0.16) 0%, rgba(217, 56, 62, 0.09) 100%);
+/* Peak Space Dragon: Royal Deep Crimson + Crisp White Bold */
+.ex-cell-stair.st-peak {
+  background: linear-gradient(180deg, #D1262E 0%, #B81D24 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.ex-cell-tier.lv-5 {
-  background: linear-gradient(180deg, rgba(217, 56, 62, 0.13) 0%, rgba(217, 56, 62, 0.07) 100%);
+/* Core 4B–6B Climbing Staircase: Rich Vermilion-Rose + Pure White */
+.ex-cell-stair.st-r45 {
+  background: linear-gradient(180deg, #E34F56 0%, #D63E46 100%);
+  color: #FFFFFF;
 }
-.ex-cell-tier.lv-4 {
-  background: linear-gradient(180deg, rgba(234, 88, 12, 0.11) 0%, rgba(234, 88, 12, 0.05) 100%);
+/* Core 2B–3B Climbing Staircase: Saturated Warm Rose + Deep Burgundy Bold */
+.ex-cell-stair.st-r23 {
+  background: linear-gradient(180deg, #F38C92 0%, #EC7B82 100%);
+  color: #2B0709;
 }
-.ex-cell-tier.lv-3 {
-  background: linear-gradient(180deg, rgba(201, 122, 22, 0.09) 0%, rgba(201, 122, 22, 0.04) 100%);
+/* Core 1B Origin Step: Distinct Blossom Red + Deep Crimson Bold */
+.ex-cell-stair.st-r1 {
+  background: #F9BDC0;
+  color: #3D0A0E;
 }
-.ex-cell-tier.lv-2 {
-  background: rgba(43, 108, 176, 0.055);
+/* Latest-Day Expanded Followers (Unmistakably Red Family, Subordinate to Core) */
+.ex-cell-stair.st-follow {
+  background: #FDE5E7;
+  color: #6B1419;
+  box-shadow: inset 3px 0 0 0 #E34F56;
 }
-.ex-cell-tier.lv-1 {
-  background: rgba(100, 116, 139, 0.045);
-}
-.ex-cell-tier.ex-peak {
-  box-shadow: inset 0 2.5px 0 0 #D9383E;
-}
+[data-theme="dark"] .ex-cell-stair.st-peak { background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%); color: #FFFFFF; }
+[data-theme="dark"] .ex-cell-stair.st-r45 { background: rgba(220, 38, 38, 0.62); color: #FFF5F5; }
+[data-theme="dark"] .ex-cell-stair.st-r23 { background: rgba(225, 75, 83, 0.42); color: #FFE4E6; }
+[data-theme="dark"] .ex-cell-stair.st-r1 { background: rgba(225, 75, 83, 0.26); color: #FECACA; }
+[data-theme="dark"] .ex-cell-stair.st-follow { background: rgba(225, 75, 83, 0.16); color: #FCA5A5; }
 
-/* Elevated Floating Stock Micro-Pills inside Each Floor */
-.ex-chip-wrap {
+/* Stock Labels Inside Solid Red Staircase Cells */
+.ex-stk-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px 5px;
   justify-content: center;
   align-items: center;
 }
-.ex-chip {
+.ex-stk-item {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2.5px 6.5px;
-  border-radius: 6px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
-  color: var(--ink-1);
-  font-size: 11px;
-  font-weight: 700;
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  font-size: 11.4px;
+  font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  max-width: 100%;
-  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: background 0.12s ease, transform 0.12s ease;
 }
-.ex-chip:hover {
-  transform: translateY(-1px);
-  border-color: var(--red);
-  box-shadow: 0 3px 8px rgba(217, 56, 62, 0.14);
+.ex-stk-item:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(1.04);
 }
-.ex-chip.is-core {
-  border-color: rgba(217, 56, 62, 0.32);
-  font-weight: 800;
+.st-r23 .ex-stk-item:hover,
+.st-r1 .ex-stk-item:hover,
+.st-follow .ex-stk-item:hover {
+  background: rgba(255, 255, 255, 0.65);
 }
-.ex-chip.is-peak {
-  background: #D9383E;
-  border-color: #D9383E;
-  color: #FFFFFF;
-}
-.ex-chip.is-peak .ex-yz-dot {
-  background: #FEF08A;
+.ex-stk-item.is-sub {
+  font-size: 10.8px;
+  font-weight: 700;
+  opacity: 0.92;
 }
 .ex-yz-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #D9383E;
+  background: #FEF08A;
   flex: none;
+}
+.st-r23 .ex-yz-dot,
+.st-r1 .ex-yz-dot,
+.st-follow .ex-yz-dot {
+  background: #C8232C;
 }
 .ex-more-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px 6px;
+  padding: 1.5px 6px;
   border-radius: 99px;
-  border: 1px dashed var(--border-strong);
-  background: var(--muted-2);
-  color: var(--blue);
-  font-size: 10px;
-  font-weight: 700;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: #7F1D1D;
+  font-size: 9.8px;
+  font-weight: 800;
   font-family: var(--font-mono);
   cursor: pointer;
   transition: all 0.12s ease;
 }
-.ex-more-pill:hover {
-  background: var(--blue);
+.st-peak .ex-more-pill,
+.st-r45 .ex-more-pill {
+  background: rgba(0, 0, 0, 0.20);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #FFFFFF;
-  border-style: solid;
-  border-color: var(--blue);
+}
+.ex-more-pill:hover {
+  background: #18181B;
+  color: #FFFFFF;
+  border-color: #18181B;
+}
+.ex-cell-empty .ex-more-pill {
+  background: var(--muted-2);
+  border-color: var(--border-strong);
+  color: var(--ink-2);
 }
 
-/* Institutional Jade Glass Break Waterfall Column (断板绿柱) */
+/* =========================================================================
+   BOLD LUXURY FOREST-JADE VERTICAL BREAK WATERFALL (醒目森林绿断板柱)
+   ========================================================================= */
 .ex-cell-green {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(14, 159, 110, 0.06),
-      rgba(14, 159, 110, 0.06) 6px,
-      rgba(14, 159, 110, 0.015) 6px,
-      rgba(14, 159, 110, 0.015) 12px
-    ),
-    linear-gradient(180deg, rgba(14, 159, 110, 0.17) 0%, rgba(14, 159, 110, 0.08) 100%);
-  box-shadow: inset 0 3px 0 0 #0E9F6E;
-  color: #065F46;
+  background: linear-gradient(180deg, #14A368 0%, #0E8755 100%);
+  color: #FFFFFF;
   padding: 8px 6px !important;
   vertical-align: middle !important;
-  transition: opacity 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
 }
 [data-theme="dark"] .ex-cell-green {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      rgba(16, 185, 129, 0.10),
-      rgba(16, 185, 129, 0.10) 6px,
-      rgba(16, 185, 129, 0.03) 6px,
-      rgba(16, 185, 129, 0.03) 12px
-    ),
-    linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.10) 100%);
-  color: #A7F3D0;
+  background: linear-gradient(180deg, #0F8A57 0%, #0A6840 100%);
+  color: #ECFDF5;
 }
 .ex-break-card {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(14, 159, 110, 0.28);
-  backdrop-filter: blur(4px);
-}
-[data-theme="dark"] .ex-break-card {
-  background: rgba(6, 78, 59, 0.55);
-  border-color: rgba(52, 211, 153, 0.34);
 }
 .ex-break-title {
-  font-size: 11px;
+  font-size: 11.6px;
   font-weight: 800;
-  color: #065F46;
-  line-height: 1.25;
+  color: #FFFFFF;
+  line-height: 1.28;
   cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
-[data-theme="dark"] .ex-break-title { color: #D1FAE5; }
 .ex-break-title:hover { text-decoration: underline; }
 .ex-break-sub {
-  font-size: 9.6px;
+  margin-top: 2px;
+  font-size: 9.8px;
   font-weight: 800;
-  padding: 1.5px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
-  background: #0E9F6E;
+  background: rgba(0, 0, 0, 0.22);
   color: #FFFFFF;
   font-family: var(--font-mono);
 }
 
-/* Luminous Diagonal Hover Spotlight across ALL columns */
-.ex-tbl.spotting .ex-cell-tier,
+/* Diagonal Hover Spotlight across ALL 20+ Columns */
+.ex-tbl.spotting .ex-cell-stair,
 .ex-tbl.spotting .ex-cell-green {
-  opacity: 0.24;
+  opacity: 0.20;
 }
 .ex-tbl.spotting td.ex-spot-hit {
   opacity: 1 !important;
-  box-shadow: inset 0 0 0 2px #D9383E, 0 4px 14px rgba(217, 56, 62, 0.16);
+  box-shadow: inset 0 0 0 2.5px #18181B, 0 0 0 1px #18181B;
   position: relative;
-  z-index: 3;
+  z-index: 4;
 }
-.ex-tbl.spotting .ex-chip.ex-chip-hit {
-  background: #D9383E !important;
-  border-color: #D9383E !important;
+[data-theme="dark"] .ex-tbl.spotting td.ex-spot-hit {
+  box-shadow: inset 0 0 0 2.5px #FBBF24, 0 0 0 1px #FBBF24;
+}
+.ex-tbl.spotting .ex-stk-item.ex-chip-hit {
+  background: #18181B !important;
   color: #FFFFFF !important;
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
-.ex-tbl.spotting .ex-chip.ex-chip-hit .ex-yz-dot {
-  background: #FEF08A;
+[data-theme="dark"] .ex-tbl.spotting .ex-stk-item.ex-chip-hit {
+  background: #FBBF24 !important;
+  color: #18181B !important;
+}
+
+/* Synchronized Day-Column Hover Highlight (Top Table <-> Bottom Waveform) */
+.ex-tbl td.ex-day-hi,
+.ex-tbl th.ex-day-hi {
+  filter: brightness(0.96);
+}
+.ex-tbl td.ex-cell-empty.ex-day-hi {
+  background: rgba(217, 56, 62, 0.055) !important;
 }
 
 /* Footer Summary Rows */
@@ -1120,10 +1170,14 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   font-size: 10.2px;
   font-weight: 800;
 }
-.ex-emo-hot { background: rgba(217, 56, 62, 0.12); color: var(--red); }
-.ex-emo-warm { background: rgba(201, 122, 22, 0.12); color: var(--amber); }
-.ex-emo-cold { background: rgba(43, 108, 176, 0.11); color: var(--blue); }
-.ex-emo-ice { background: rgba(14, 159, 110, 0.12); color: var(--green); }
+.ex-emo-hot { background: rgba(217, 56, 62, 0.14); color: #B91C1C; }
+.ex-emo-warm { background: rgba(201, 122, 22, 0.14); color: #B45309; }
+.ex-emo-cold { background: rgba(71, 85, 105, 0.13); color: #334155; }
+.ex-emo-ice { background: rgba(14, 159, 110, 0.15); color: #047857; }
+[data-theme="dark"] .ex-emo-hot { color: #FCA5A5; }
+[data-theme="dark"] .ex-emo-warm { color: #FCD34D; }
+[data-theme="dark"] .ex-emo-cold { color: #CBD5E1; }
+[data-theme="dark"] .ex-emo-ice { color: #6EE7B7; }
 .ex-row-stats td {
   background: var(--muted-2);
   font-family: var(--font-mono);
@@ -1133,7 +1187,57 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   padding: 5px 5px;
 }
 
-/* Full-Tier Cell Expansion Modal/Popover (when clicking +N只) */
+/* =========================================================================
+   CO-AXIAL SYNCHRONIZED 3-TRACK EMOTION WAVEFORM DOCK (Pixels 1:1 Aligned!)
+   ========================================================================= */
+.ex-emo-dock {
+  display: flex;
+  align-items: stretch;
+  border-top: 2px solid var(--border-strong);
+  background: var(--card);
+  width: max-content;
+  min-width: 100%;
+}
+.ex-emo-axis {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  width: 84px;
+  min-width: 84px;
+  max-width: 84px;
+  background: var(--card);
+  border-right: 1.5px solid var(--border-strong);
+  box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.09);
+  display: flex;
+  flex-direction: column;
+}
+.ex-axis-seg {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.4px;
+  font-weight: 800;
+  color: var(--ink-1);
+  line-height: 1.25;
+}
+.ex-axis-seg:last-child { border-bottom: none; }
+.ex-axis-sub {
+  font-size: 9.2px;
+  font-weight: 600;
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+.ex-emo-svg-host {
+  flex: none;
+  line-height: 0;
+}
+
+/* Full-Tier Cell Expansion Modal/Popover */
 .ex-pop-backdrop {
   position: fixed; inset: 0; z-index: 1200;
   background: rgba(15, 23, 42, 0.38);
@@ -1177,6 +1281,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   border-color: var(--red);
   transform: translateY(-1px);
 }
+
 
 
 

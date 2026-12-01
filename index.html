@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v13.4</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v14.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=5">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=6">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1814,8 +1814,8 @@
               </div>
               <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec03">
-                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 · Excel 连板高度阶梯表（红阶梯晋级 × 绿柱断板）</span></div>
-                <span class="sec-sub">横轴连续交易日 × 纵轴板高 · 悬停任意龙头自动高亮整条 45° 晋级斜线 · 点击日期切换复盘 · 点击个股看盘抽屉</span>
+                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 × 情绪三轨同轴总控（饱满红阶梯 × 森林绿断板柱 × 温度波形）</span></div>
+                <span class="sec-sub">上下像素级 1:1 对齐同一交易日 · 同步拖拽横滑 · 悬停高亮 45° 晋级斜线与当日情绪三轨 · 支持一键拆合</span>
               </div>
               <section class="ladder-layout pyramid-mode" id="ladderLayout">
                 <div class="glass-card">
@@ -2139,7 +2139,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v13.4 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v14.0 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -3075,7 +3075,7 @@
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(), qsPoolCache: new Map(),
     anomView: "table", ladderView: "excel", planView: "table",
-    excelDays: 20, excelScope: "full3",
+    excelDays: 20, excelScope: "smart", excelFusion: "both",
     pyrSector: "", pyrSort: "fund", pyrShowGhosts: true, pyrShow1B: false,
     ztBlowDays: 40, ztBlowOn: { zt: true, dt: true, blow: true },
     preset: "all", activeSector: "", sparkMode: "both",
@@ -3199,7 +3199,8 @@
     let emo = 46 + Math.tanh((zt.total - 58) / 68) * 28 - Math.tanh(dt.total / 18) * 26
       - Math.max(0, (blowRate - 28) * 0.42) + Math.max(-10, Math.min(14, (maxB - 4) * 5.2))
       + (sseBar ? Math.tanh(sseBar.pct / 1.8) * 14 : 0);
-    emo = Math.max(10, Math.min(95, Math.round(emo)));
+    if (emo < 24) emo = 4 + 20 / (1 + Math.exp(-(emo - 10) / 11));
+    emo = Math.max(4, Math.min(98, Math.round(emo)));
     const entry = { ymd, zt, zb, dt, maxB, topName: topItem ? topItem.n : "-", topList, blowRate, emoScore: emo };
     ST.dayCache.set(ymd, entry);
     if (!verifyDate) saveLocalSummary(ymd, entry);
@@ -3996,9 +3997,9 @@
     const gyEmo = v => T1_BOT - (Math.max(0, Math.min(100, v)) / 100) * T1_H;
     const yE100 = gyEmo(100), yE75 = gyEmo(75), yE50 = gyEmo(50), yE30 = gyEmo(30), yE0 = gyEmo(0);
 
-    // Track 2: Mirror ZT/DT Bars (y: 188..318, Zero Axis at y=268)
-    const T2_TOP = 188, Y_ZERO = 268, T2_BOT = 318;
-    const upH = Y_ZERO - T2_TOP, dnH = T2_BOT - Y_ZERO;
+    // Track 2: Mirror ZT/DT Bars (y: 188..322, Zero Axis at y=270, with clean label headroom!)
+    const T2_TOP = 188, Y_ZERO = 270, T2_BOT = 322;
+    const upH = Y_ZERO - T2_TOP - 16, dnH = T2_BOT - Y_ZERO - 10;
     const maxZtRaw = Math.max(80, ...pts.map(p => p.zt));
     const useNonLinZt = maxZtRaw > 220;
     const maxZt = useNonLinZt ? Math.ceil(maxZtRaw / 50) * 50 : Math.ceil(maxZtRaw / 20) * 20;
@@ -4967,7 +4968,7 @@
     const brokenHigh = prevHighCodes.filter(x => !curZtSet.has(String(x.c)));
 
     document.getElementById("ladderTitle").textContent = isExcel
-      ? `周期龙再龙 · 近 ${ST.excelDays || 20} 日连板高度阶梯表（截至 ${ST.selectedYmd.slice(4,6)}.${ST.selectedYmd.slice(6)} · 最高 ${cur.maxB} 板）`
+      ? `周期龙再龙 × 情绪三轨同轴总控（近 ${ST.excelDays || 20} 日 · 截至 ${ST.selectedYmd.slice(4,6)}.${ST.selectedYmd.slice(6)} · 最高 ${cur.maxB} 板）`
       : `${ST.selectedYmd.slice(4,6)}.${ST.selectedYmd.slice(6)} ${isPyramid ? "全景视觉连板天梯" : "真实连板天梯"}（共 ${cur.zt.total} 涨停 · 最高 ${cur.maxB} 板）`;
     document.getElementById("promoSummary").textContent = totalPromoDen > 0
       ? `2板以上晋级率 ${totalPromoNum}/${totalPromoDen} (${Math.round(totalPromoNum/totalPromoDen*100)}%)` : `连板梯队 ${heights.reduce((a,h)=>a+grouped[h].length,0)} 只`;
@@ -5001,10 +5002,11 @@
         const dtObj = new Date(`${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6,8)}T12:00:00+08:00`);
         const wk = "周" + "日一二三四五六"[dtObj.getDay()];
         const dateLbl = `${parseInt(ymd.slice(4,6),10)}月${parseInt(ymd.slice(6,8),10)}${wk}`;
-        return { ci, ymd, bar, entry, dateLbl, isCur: ymd === ST.selectedYmd };
+        const shortD = `${ymd.slice(4,6)}.${ymd.slice(6,8)}`;
+        return { ci, ymd, bar, entry, dateLbl, shortD, isCur: ymd === ST.selectedYmd };
       });
 
-      // Stream missing historical days from newest to oldest (right -> left) in batches of 4
+      // Stream missing historical days from newest to oldest (right -> left) in batches of 5
       const missingDays = days.filter(d => !d.entry).map(d => d.ymd).reverse();
       if (!window._exLoadingSet) window._exLoadingSet = new Set();
       if (!window._exFailedSet) window._exFailedSet = new Set();
@@ -5012,8 +5014,8 @@
       if (needFetch.length) {
         needFetch.forEach(y => window._exLoadingSet.add(y));
         (async () => {
-          for (let i = 0; i < needFetch.length; i += 4) {
-            const batch = needFetch.slice(i, i + 4);
+          for (let i = 0; i < needFetch.length; i += 5) {
+            const batch = needFetch.slice(i, i + 5);
             const res = await Promise.allSettled(batch.map(y => ensureDayPools(y)));
             batch.forEach((y, idx) => {
               window._exLoadingSet.delete(y);
@@ -5024,7 +5026,7 @@
         })();
       }
 
-      // Build deduplicated stock trajectories across the full window
+      // Build deduplicated stock trajectories & identify Core Staircase Dragons (maxLbc >= 4 || peakDay)
       const stockMap = new Map();
       let globalMaxB = 5;
       days.forEach(d => {
@@ -5050,7 +5052,7 @@
 
       const topRow = Math.min(10, Math.max(6, globalMaxB + 1));
 
-      // Compute Jade Glass Vertical Break Waterfalls (断板绿柱)
+      // Compute Bold Forest-Jade Vertical Break Waterfalls (断板绿柱)
       const greenSpans = new Map();
       for (let ci = 1; ci < days.length; ci++) {
         const prevE = days[ci - 1].entry;
@@ -5078,9 +5080,9 @@
         }
       }
 
-      // Compute daily themes & regime classification
+      // Compute daily metadata, nuanced soft-floor temperature & continuous regime duration
       const dayMeta = days.map(d => {
-        if (!d.entry) return { theme: "加载中…", topSec: "", regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: "--" };
+        if (!d.entry) return { theme: "加载中…", topSec: "", regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: null, zt: 0, dt: 0, blow: 0, maxB: 0, topName: "-" };
         const e = d.entry;
         const sc = {};
         e.uniqPool.forEach(x => {
@@ -5089,17 +5091,24 @@
         });
         const topSecs = Object.entries(sc).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
         const theme = e.zt.total >= 200 ? `普涨·${topSecs[0] || ""}` : (topSecs.join(" / ") || "轮动");
-        const isHot = (e.emoScore >= 58 && e.dt.total < 15) || (e.zt.total >= 120 && e.blowRate < 35);
+        // Recompute nuanced soft-floor emotion temperature so ice periods never flatline at 10°
+        let rawE = 46 + Math.tanh((e.zt.total - 58) / 68) * 28 - Math.tanh(e.dt.total / 18) * 26
+          - Math.max(0, (e.blowRate - 28) * 0.42) + Math.max(-10, Math.min(14, ((e.realMaxB || e.maxB) - 4) * 5.2))
+          + (d.bar ? Math.tanh((+d.bar.pct || 0) / 1.8) * 14 : 0);
+        if (rawE < 24) rawE = 4 + 20 / (1 + Math.exp(-(rawE - 10) / 11));
+        const emo = Math.max(4, Math.min(98, Math.round(rawE)));
+        const isHot = (emo >= 55 && e.dt.total < 15) || (e.zt.total >= 120 && e.blowRate < 35);
         const regime = isHot ? "hot" : "cold";
         let emoLbl = "震荡轮动", emoCls = "ex-emo-warm";
         if (e.zt.total >= 180 && e.dt.total <= 5) { emoLbl = "史诗高潮"; emoCls = "ex-emo-hot"; }
-        else if (e.emoScore >= 72) { emoLbl = "主升发酵"; emoCls = "ex-emo-hot"; }
-        else if (e.dt.total >= 25 || e.emoScore <= 26) { emoLbl = "冰点恐慌"; emoCls = "ex-emo-ice"; }
+        else if (emo >= 70) { emoLbl = "主升发酵"; emoCls = "ex-emo-hot"; }
+        else if (e.dt.total >= 25 || emo <= 22) { emoLbl = "极寒冰点"; emoCls = "ex-emo-ice"; }
         else if (e.blowRate >= 45) { emoLbl = "强分歧·炸板"; emoCls = "ex-emo-cold"; }
-        else if (e.emoScore <= 38) { emoLbl = "退潮冰点"; emoCls = "ex-emo-ice"; }
-        else if (e.emoScore >= 52) { emoLbl = "回暖试探"; emoCls = "ex-emo-warm"; }
+        else if (emo <= 36) { emoLbl = "退潮冰点"; emoCls = "ex-emo-ice"; }
+        else if (emo >= 50) { emoLbl = "回暖试探"; emoCls = "ex-emo-warm"; }
         else { emoLbl = "混沌分歧"; emoCls = "ex-emo-cold"; }
-        return { theme, topSec: topSecs[0] || "轮动", regime, emoLbl, emoCls, emo: e.emoScore };
+        const topName = e.uniqPool[0]?.n || e.topName || "-";
+        return { theme, topSec: topSecs[0] || "轮动", regime, emoLbl, emoCls, emo, zt: e.zt.total, dt: e.dt.total, blow: e.blowRate, maxB: e.realMaxB || e.maxB, topName };
       });
 
       const regimeSpans = [];
@@ -5120,34 +5129,37 @@
         i = j;
       }
 
+      // Continuous cycle duration counter (resets ONLY when macro regime flips!)
       let cycDay = 0;
       const cycDayLabels = days.map((d, ci) => {
         if (!d.entry) return "--";
-        if (ci === 0 || dayMeta[ci].regime !== dayMeta[ci - 1].regime || greenSpans.has(ci)) cycDay = 1;
+        if (ci === 0 || dayMeta[ci].regime !== dayMeta[ci - 1].regime) cycDay = 1;
         else cycDay++;
-        const t = d.entry.emoScore;
-        const tCol = t >= 70 ? "var(--red)" : t <= 32 ? "var(--green)" : "var(--amber)";
-        return `第${cycDay}天 <span class="ex-temp-val" style="color:${tCol};">${t}°</span>`;
+        const t = dayMeta[ci].emo;
+        const prefix = dayMeta[ci].regime === "hot" ? "主升" : "冰/分";
+        const tCol = t >= 70 ? "#C8232C" : t <= 30 ? "#0E8755" : "#B45309";
+        return `${prefix}D${cycDay} <b style="color:${tCol};margin-left:3px;">${t}°</b>`;
       });
 
-      // Store full tier lists for instant click-to-expand popover (never hides stocks!)
-      const cellFullMap = new Map(); // "ci_h" -> { dateLbl, h, list }
-      const scope = ST.excelScope || "full3"; // "full3" (default: ALL >=3B shown!) | "core" (only >=4B diagonals)
+      // Build Full-Cell Solid Chinese-Crimson Red Staircase Rows (A1 + A2)
+      const cellFullMap = new Map();
+      const scope = ST.excelScope || "smart"; // "smart" (history core red staircase + latest day full expand) | "full3" (all 20d >=3B)
+      const fusion = ST.excelFusion || "both"; // "both" | "ladder" | "emo"
       const boardRowsHtml = [];
 
       for (let h = topRow; h >= 1; h--) {
-        const lvCls = `lv-${Math.min(6, h)}`;
         const hPillCls = `ex-h-${Math.min(6, h)}`;
         const cells = [];
 
         for (let ci = 0; ci < days.length; ci++) {
           const d = days[ci];
+          const regCls = dayMeta[ci].regime === "hot" ? "ex-col-hot" : "ex-col-cold";
           const gs = greenSpans.get(ci);
           if (gs) {
             if (h === gs.top) {
               const codesAttr = gs.stocks.map(s => String(s.c)).join(",");
               cells.push(`
-                <td rowspan="${gs.rowspan}" class="ex-cell-green" data-spot-codes="${codesAttr}">
+                <td rowspan="${gs.rowspan}" class="ex-cell-green" data-col-i="${ci}" data-spot-codes="${codesAttr}">
                   <div class="ex-break-card">
                     ${gs.stocks.map(s => `<span class="ex-break-title" data-open-code="${s.c}" data-track-code="${s.c}">${s.n}</span>`).join("")}
                     <span class="ex-break-sub">${gs.prevB}进${gs.prevB + 1}断板</span>
@@ -5160,7 +5172,7 @@
           }
 
           if (!d.entry) {
-            cells.push(`<td class="ex-cell-empty ${d.isCur ? "ex-cur-col" : ""}">加载中…</td>`);
+            cells.push(`<td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}">加载中…</td>`);
             continue;
           }
 
@@ -5173,45 +5185,59 @@
 
           const coreAtH = allAtH.filter(x => coreCodes.has(String(x.c)));
           const isPeakCell = h >= 2 && h === (d.entry.realMaxB || d.entry.maxB) && allAtH.length > 0;
+          const hasCore = coreAtH.length > 0;
 
-          // Determine which stocks to show directly inside the cell:
-          // - In default "full3" mode: show ALL >=3B stocks directly (up to 12 pills, NEVER hiding 9 of 11!);
-          //   for 2B show up to 5 (core dragons first) + clickable "全部N只" popover; for 1B show core starters + count pill!
-          // - In "core" mode: only tracked >=4B / peak dragons on red diagonals for ultra-clean macro wave!
+          // A2 Scope Rules:
+          // - Latest/selected day (d.isCur): ALWAYS expand ALL >=2B stocks (never hide 9 of 11!)
+          // - Historical days in "smart" mode: show ALL >=4B stocks; for 1B–3B show Core Staircase Dragons in solid red + "+N只 ▾" popover!
+          // - Historical days in "full3" mode: expand ALL >=3B (up to 12) + 2B top 4 + 1B core starters!
           let showList = [];
-          if (scope === "full3") {
+          if (d.isCur) {
+            if (h >= 3) showList = allAtH.slice(0, 14);
+            else if (h === 2) showList = allAtH.slice(0, 8);
+            else showList = coreAtH.slice(0, 3);
+          } else if (scope === "smart") {
+            if (h >= 4) showList = allAtH.slice(0, 8);
+            else showList = coreAtH.slice(0, 5);
+          } else {
             if (h >= 3) showList = allAtH.slice(0, 12);
             else if (h === 2) showList = allAtH.slice(0, 5);
             else showList = coreAtH.slice(0, 3);
-          } else {
-            showList = coreAtH.slice(0, 6);
           }
 
           if (showList.length > 0) {
             const extraCnt = allAtH.length - showList.length;
             const spotCodes = allAtH.map(x => String(x.c)).join(",");
+            // A1 Full-Cell Solid Chinese-Crimson Red Staircase Class
+            let stCls = "st-follow";
+            if (isPeakCell) stCls = "st-peak";
+            else if (hasCore && h >= 4) stCls = "st-r45";
+            else if (hasCore && h >= 2) stCls = "st-r23";
+            else if (hasCore && h === 1) stCls = "st-r1";
+            else if (h >= 4) stCls = "st-r45";
+
             cells.push(`
-              <td class="ex-cell-tier ${lvCls} ${isPeakCell ? "ex-peak" : ""}" data-spot-codes="${spotCodes}">
-                <div class="ex-chip-wrap">
+              <td class="ex-cell-stair ${stCls}" data-col-i="${ci}" data-spot-codes="${spotCodes}">
+                <div class="ex-stk-wrap">
                   ${showList.map(x => {
                     const c = String(x.c);
                     const isCore = coreCodes.has(c);
                     const isYz = (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
                     const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
-                    return `<span class="ex-chip ${isPeakCell ? "is-peak" : (isCore ? "is-core" : "")}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板 · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
+                    return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板 · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
                   }).join("")}
                   ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
                 </div>
               </td>
             `);
-          } else if (allAtH.length > 0 && (h === 1 || h === 2)) {
+          } else if (allAtH.length > 0 && h <= 3) {
             cells.push(`
-              <td class="ex-cell-empty ${d.isCur ? "ex-cur-col" : ""}">
-                <button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${allAtH.length}只${h === 1 ? "首板" : "2板"} ▾</button>
+              <td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}">
+                <button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${allAtH.length}只${h === 1 ? "首板" : `${h}板`} ▾</button>
               </td>
             `);
           } else {
-            cells.push(`<td class="ex-cell-empty ${d.isCur ? "ex-cur-col" : ""}"></td>`);
+            cells.push(`<td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}"></td>`);
           }
         }
 
@@ -5223,88 +5249,288 @@
         `);
       }
 
+      // =========================================================================
+      // CO-AXIAL 3-TRACK EMOTION WAVEFORM SVG (1:1 Pixel-Aligned with 152px Columns!)
+      // =========================================================================
+      const COL_W = 152;
+      const svgW = days.length * COL_W;
+      const svgH = 328;
+      const T1_T = 16, T1_B = 132, T1_H = T1_B - T1_T;
+      const T2_T = 148, Y_ZERO = 204, T2_B = 248;
+      const T3_T = 260, T3_B = 316, T3_H = T3_B - T3_T;
+      const isDark = document.documentElement.classList.contains("dark");
+      const gridLine = isDark ? "rgba(255,255,255,0.065)" : "rgba(15,23,42,0.065)";
+      const cRed = isDark ? "#F0565B" : "#D1262E";
+      const cJade = isDark ? "#1EB980" : "#129A63";
+      const cGold = isDark ? "#E8A938" : "#C97A16";
+      const cBlue = isDark ? "#60A5FA" : "#2563EB";
+      const cInk3 = isDark ? "#9CA3AF" : "#6B7280";
+
+      const gxCol = ci => ci * COL_W + COL_W / 2;
+      const gyEmo = v => T1_B - (Math.max(0, Math.min(100, v)) / 100) * T1_H;
+      const loadedMeta = dayMeta.filter(m => m.emo !== null);
+      const maxZtRaw = Math.max(80, ...loadedMeta.map(m => m.zt));
+      const useNL = maxZtRaw > 200;
+      const maxZt = useNL ? Math.ceil(maxZtRaw / 50) * 50 : Math.ceil(maxZtRaw / 20) * 20;
+      const maxDt = Math.max(25, Math.ceil(Math.max(0, ...loadedMeta.map(m => m.dt)) / 10) * 10);
+      const ztH = v => { const r = Math.max(0, Math.min(1, v / maxZt)); return (useNL ? Math.pow(r, 0.72) : r) * (Y_ZERO - T2_T - 18); };
+      const dtH = v => { const r = Math.max(0, Math.min(1, v / maxDt)); return Math.pow(r, 0.85) * (T2_B - Y_ZERO - 15); };
+      const maxBlow = Math.max(65, Math.ceil(Math.max(0, ...loadedMeta.map(m => m.blow)) / 10) * 10);
+      const gyBlow = v => T3_B - (Math.max(0, Math.min(maxBlow, v)) / maxBlow) * T3_H;
+
+      const svgParts = [];
+      svgParts.push(`
+        <defs>
+          <linearGradient id="coEmoStroke" x1="0" y1="${T1_T}" x2="0" y2="${T1_B}" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${cRed}"/>
+            <stop offset="46%" stop-color="${cGold}"/>
+            <stop offset="100%" stop-color="${cBlue}"/>
+          </linearGradient>
+          <linearGradient id="coEmoFill" x1="0" y1="${T1_T}" x2="0" y2="${T1_B}" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${cRed}" stop-opacity="${isDark?0.26:0.18}"/>
+            <stop offset="55%" stop-color="${cGold}" stop-opacity="${isDark?0.08:0.05}"/>
+            <stop offset="100%" stop-color="${cBlue}" stop-opacity="${isDark?0.16:0.10}"/>
+          </linearGradient>
+          <linearGradient id="coZtBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D92D34"/>
+            <stop offset="100%" stop-color="#F0787E"/>
+          </linearGradient>
+          <linearGradient id="coDtBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#14A368"/>
+            <stop offset="100%" stop-color="#0B7549"/>
+          </linearGradient>
+          <clipPath id="coBlowDanger"><rect x="0" y="${T3_T}" width="${svgW}" height="${Math.max(0, gyBlow(40) - T3_T).toFixed(1)}"/></clipPath>
+        </defs>
+      `);
+
+      // Continuous vertical regime background columns + crisp column gridlines
+      days.forEach((d, ci) => {
+        const x0 = ci * COL_W;
+        const fillCol = d.isCur
+          ? (isDark ? "rgba(217,56,62,0.085)" : "rgba(217,56,62,0.048)")
+          : (dayMeta[ci].regime === "hot"
+            ? (isDark ? "rgba(217,56,62,0.032)" : "rgba(217,56,62,0.02)")
+            : (isDark ? "rgba(96,165,250,0.025)" : "rgba(51,65,85,0.015)"));
+        svgParts.push(`<rect x="${x0}" y="0" width="${COL_W}" height="${svgH}" fill="${fillCol}"/>`);
+        svgParts.push(`<line x1="${x0 + COL_W}" y1="0" x2="${x0 + COL_W}" y2="${svgH}" stroke="${gridLine}" stroke-width="1"/>`);
+      });
+
+      // Track dividers & threshold guides
+      svgParts.push(`<line x1="0" y1="140" x2="${svgW}" y2="140" stroke="${isDark?"rgba(255,255,255,0.12)":"rgba(15,23,42,0.10)"}" stroke-width="1"/>`);
+      svgParts.push(`<line x1="0" y1="252" x2="${svgW}" y2="252" stroke="${isDark?"rgba(255,255,255,0.12)":"rgba(15,23,42,0.10)"}" stroke-width="1"/>`);
+
+      // Track 1 horizontal guides (75° high, 50° mid, 30° ice)
+      svgParts.push(`<rect x="0" y="${T1_T}" width="${svgW}" height="${(gyEmo(75)-T1_T).toFixed(1)}" fill="${isDark?"rgba(225,75,83,0.07)":"rgba(217,56,62,0.035)"}"/>`);
+      svgParts.push(`<rect x="0" y="${gyEmo(30).toFixed(1)}" width="${svgW}" height="${(T1_B-gyEmo(30)).toFixed(1)}" fill="${isDark?"rgba(96,165,250,0.07)":"rgba(37,99,235,0.035)"}"/>`);
+      [75, 50, 30].forEach(v => {
+        const y = gyEmo(v).toFixed(1);
+        const col = v === 75 ? cRed : (v === 30 ? cBlue : cGold);
+        svgParts.push(`<line x1="0" y1="${y}" x2="${svgW}" y2="${y}" stroke="${col}" stroke-width="1" stroke-dasharray="4,4" opacity="0.38"/>`);
+      });
+
+      // Track 1: Smooth Emotion Temperature Curve + Nodes + Clean Values
+      const ePts = days.map((d, ci) => dayMeta[ci].emo !== null ? [gxCol(ci), gyEmo(dayMeta[ci].emo), ci, dayMeta[ci].emo] : null).filter(Boolean);
+      if (ePts.length >= 2) {
+        const eCurve = monotoneCubicPath(ePts.map(p => [p[0], p[1]]));
+        const eArea = `${eCurve} L${ePts[ePts.length - 1][0].toFixed(1)},${T1_B} L${ePts[0][0].toFixed(1)},${T1_B} Z`;
+        svgParts.push(`<path d="${eArea}" fill="url(#coEmoFill)"/>`);
+        svgParts.push(`<path d="${eCurve}" fill="none" stroke="url(#coEmoStroke)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+      }
+      ePts.forEach(([x, y, ci, val]) => {
+        const col = val >= 70 ? cRed : (val <= 30 ? cBlue : cGold);
+        const isCur = days[ci].isCur;
+        const lblY = y < T1_T + 20 ? y + 16 : y - 9;
+        svgParts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isCur ? 5 : 3.8}" fill="${isDark?"#0D1117":"#FFFFFF"}" stroke="${col}" stroke-width="${isCur ? 2.6 : 2.1}"/>`);
+        svgParts.push(`<text x="${x.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="10.4" font-weight="800" font-family="var(--font-mono)" fill="${col}">${val}°</text>`);
+      });
+
+      // Track 2: Mirror ZT/DT Bars with generous headroom (Zero overlapping numbers!)
+      svgParts.push(`<line x1="0" y1="${Y_ZERO}" x2="${svgW}" y2="${Y_ZERO}" stroke="${isDark?"rgba(255,255,255,0.22)":"rgba(15,23,42,0.18)"}" stroke-width="1"/>`);
+      const bw = 26;
+      days.forEach((d, ci) => {
+        if (!d.entry) return;
+        const cx = gxCol(ci), m = dayMeta[ci];
+        const uh = Math.max(m.zt > 0 ? 3 : 0, ztH(m.zt));
+        const dh = Math.max(m.dt > 0 ? 3 : 0, dtH(m.dt));
+        if (uh > 0) {
+          const ry = Y_ZERO - uh;
+          svgParts.push(`<rect x="${(cx - bw/2).toFixed(1)}" y="${ry.toFixed(1)}" width="${bw}" height="${uh.toFixed(1)}" rx="3" fill="url(#coZtBar)" opacity="${d.isCur?1:0.88}"/>`);
+          svgParts.push(`<text x="${cx.toFixed(1)}" y="${(ry - 4).toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="800" font-family="var(--font-mono)" fill="${cRed}">${m.zt}</text>`);
+        }
+        if (dh > 0) {
+          svgParts.push(`<rect x="${(cx - bw/2).toFixed(1)}" y="${Y_ZERO}" width="${bw}" height="${dh.toFixed(1)}" rx="3" fill="url(#coDtBar)" opacity="${d.isCur?1:0.88}"/>`);
+          svgParts.push(`<text x="${cx.toFixed(1)}" y="${(Y_ZERO + dh + 11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" font-family="var(--font-mono)" fill="${cJade}">${m.dt}</text>`);
+        }
+      });
+
+      // Track 3: Separate BlowRate Risk Curve (>40% crimson danger fill)
+      const yB40 = gyBlow(40);
+      svgParts.push(`<line x1="0" y1="${yB40.toFixed(1)}" x2="${svgW}" y2="${yB40.toFixed(1)}" stroke="${cRed}" stroke-width="1" stroke-dasharray="4,4" opacity="0.45"/>`);
+      const bPts = days.map((d, ci) => d.entry ? [gxCol(ci), gyBlow(dayMeta[ci].blow), ci, dayMeta[ci].blow] : null).filter(Boolean);
+      if (bPts.length >= 2) {
+        const bCurve = monotoneCubicPath(bPts.map(p => [p[0], p[1]]));
+        const bArea = `${bCurve} L${bPts[bPts.length - 1][0].toFixed(1)},${T3_B} L${bPts[0][0].toFixed(1)},${T3_B} Z`;
+        svgParts.push(`<path d="${bArea}" fill="${cRed}" opacity="${isDark?0.24:0.15}" clip-path="url(#coBlowDanger)"/>`);
+        svgParts.push(`<path d="${bCurve}" fill="none" stroke="${cGold}" stroke-width="2.1" stroke-linecap="round"/>`);
+      }
+      bPts.forEach(([x, y, ci, val]) => {
+        const hot = val >= 40;
+        const col = hot ? cRed : cGold;
+        const lblY = y < T3_T + 14 ? y + 13 : y - 6;
+        svgParts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hot?3.5:2.8}" fill="${isDark?"#0D1117":"#FFFFFF"}" stroke="${col}" stroke-width="1.8"/>`);
+        svgParts.push(`<text x="${x.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" font-size="9.6" font-weight="${hot?800:700}" font-family="var(--font-mono)" fill="${col}">${Math.round(val)}%</text>`);
+      });
+
+      // Interactive Crosshair Beam & Invisible Hit Zones (aligned 1:1 with columns)
+      svgParts.push(`<rect id="exCrossCol" x="0" y="0" width="${COL_W}" height="${svgH}" fill="${isDark?"rgba(248,113,113,0.10)":"rgba(217,56,62,0.065)"}" style="display:none;pointer-events:none;"/>`);
+      svgParts.push(`<line id="exCrossLine" x1="0" y1="0" x2="0" y2="${svgH}" stroke="${cRed}" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.65" style="display:none;pointer-events:none;"/>`);
+      days.forEach((d, ci) => {
+        svgParts.push(`<rect x="${ci * COL_W}" y="0" width="${COL_W}" height="${svgH}" fill="transparent" style="cursor:pointer;" data-svg-ci="${ci}" data-svg-ymd="${d.ymd}"/>`);
+      });
+
       const loadedCount = days.filter(d => !!d.entry).length;
       const canExtendMore = startIdx > 0;
+      const curCi = Math.max(0, days.findIndex(d => d.isCur));
+
+      const formatReadout = (ci) => {
+        const d = days[ci] || days[days.length - 1];
+        const m = dayMeta[ci] || dayMeta[dayMeta.length - 1];
+        if (!d || !m || m.emo === null) return `<span>已载入 <b>${loadedCount}/${days.length}</b> 个交易日 · 悬停或拖拽查看完整周期</span>`;
+        const tCol = m.emo >= 70 ? "#C8232C" : m.emo <= 30 ? "#0E8755" : "#B45309";
+        return `
+          <b style="color:var(--ink-1);">${d.dateLbl}</b>
+          <span>温度 <b style="color:${tCol};">${m.emo}° (${m.emoLbl})</b></span>
+          <span>最高 <b style="color:#C8232C;">${m.maxB}板 · ${m.topName}</b></span>
+          <span>涨停 <b style="color:#C8232C;">${m.zt}</b> / 跌停 <b style="color:#129A63;">${m.dt}</b></span>
+          <span>炸板 <b style="color:${m.blow>=40?"#C8232C":"#B45309"};">${m.blow.toFixed(1)}%</b></span>
+          <span style="color:var(--ink-3);">· 题材 ${m.theme}</span>
+        `;
+      };
+
+      const showLadder = fusion === "both" || fusion === "ladder";
+      const showEmo = fusion === "both" || fusion === "emo";
 
       document.getElementById("ladderTower").innerHTML = `
         <div class="ex-toolbar">
           <div class="ex-legend">
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#D9383E;"></span>最高空间龙</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:rgba(217,56,62,0.18);border:1px solid rgba(217,56,62,0.45);"></span>红阶梯晋级（悬停高亮45°轨迹）</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:rgba(14,159,110,0.25);border-top:2px solid #0E9F6E;"></span>翡翠绿断板柱</span>
-            <span class="ex-lg-item"><span class="ex-yz-dot"></span>一字板</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#C8232C;"></span>最高空间龙</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#E34F56;"></span>45° 红阶梯主脉</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#129A63;"></span>森林绿断板柱</span>
+            <span class="ex-lg-item"><span class="ex-yz-dot" style="background:#C8232C;"></span>一字板</span>
           </div>
           <div class="ex-tools">
+            <div class="ex-fusion-seg" id="exFusionSeg">
+              <button class="ex-fusion-btn ${fusion === "both" ? "active" : ""}" data-ex-fusion="both" type="button">◫ 上下同轴融合</button>
+              <button class="ex-fusion-btn ${fusion === "ladder" ? "active" : ""}" data-ex-fusion="ladder" type="button">▦ 仅连板阶梯</button>
+              <button class="ex-fusion-btn ${fusion === "emo" ? "active" : ""}" data-ex-fusion="emo" type="button">〰 仅情绪三轨</button>
+            </div>
             ${canExtendMore ? `<button class="zbtn" id="btnExExtend" type="button" style="color:var(--blue);font-weight:700;">◀ 往前延续+10日</button>` : ""}
             <button class="zbtn ${winN === 15 ? "on" : ""}" data-ex-days="15" type="button">近15日</button>
             <button class="zbtn ${winN === 20 ? "on" : ""}" data-ex-days="20" type="button">近20日</button>
             <button class="zbtn ${winN === 30 ? "on" : ""}" data-ex-days="30" type="button">近30日</button>
+            <button class="zbtn ${scope === "smart" ? "on" : ""}" data-ex-scope="smart" type="button">历史主脉+当日全展</button>
             <button class="zbtn ${scope === "full3" ? "on" : ""}" data-ex-scope="full3" type="button">全展3板+</button>
-            <button class="zbtn ${scope === "core" ? "on" : ""}" data-ex-scope="core" type="button">仅核心龙</button>
             <button class="zbtn" id="btnExportExcelCsv" type="button">⬇ 导出Excel</button>
           </div>
         </div>
 
-        <div class="ex-scroll-hint">
-          <span>已连续载入 <b>${loadedCount}/${days.length}</b> 个交易日（${days[0]?.dateLbl || ""} → ${days[days.length - 1]?.dateLbl || ""}）· 按住表格左右拖拽、滚动条或点击右侧按钮自由横滑</span>
+        <div class="ex-readout-bar">
+          <div class="ex-ro-info" id="exHoverReadout">${formatReadout(curCi)}</div>
           <div class="ex-scroll-nav">
+            <span style="font-size:10.4px;color:var(--ink-3);margin-right:4px;">已载入 ${loadedCount}/${days.length} 日 · 可左右拖拽</span>
             <button class="zbtn" id="btnExPanLeft" type="button">◀ 左滑看更早</button>
             <button class="zbtn" id="btnExPanRight" type="button">右滑回最新 ▶</button>
           </div>
         </div>
 
         <div class="ex-wrap" id="exScrollWrap">
-          <table class="ex-tbl" id="exCycleTbl">
-            <thead>
-              <tr class="ex-row-date">
-                <th class="ex-sticky">龙头节点</th>
-                ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
-              </tr>
-              <tr class="ex-row-cream">
-                <td class="ex-sticky">周期/温度</td>
-                ${cycDayLabels.map(lbl => `<td>${lbl}</td>`).join("")}
-              </tr>
-              <tr class="ex-row-theme">
-                <td class="ex-sticky">爆发题材</td>
-                ${dayMeta.map(m => `<td title="${m.theme}">${m.theme}</td>`).join("")}
-              </tr>
-              <tr class="ex-row-regime">
-                <td class="ex-sticky">周期区段</td>
-                ${regimeSpans.map(rs => `<td colspan="${rs.span}" class="${rs.regime === "hot" ? "ex-reg-hot" : "ex-reg-cold"}">${rs.lbl}</td>`).join("")}
-              </tr>
-            </thead>
-            <tbody>
-              ${boardRowsHtml.join("")}
-            </tbody>
-            <tfoot>
-              <tr class="ex-row-date">
-                <th class="ex-sticky">龙头节点</th>
-                ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-ex-date="${d.ymd}">${d.dateLbl}</th>`).join("")}
-              </tr>
-              <tr class="ex-row-emo">
-                <td class="ex-sticky">情绪定位</td>
-                ${dayMeta.map(m => `<td><span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span></td>`).join("")}
-              </tr>
-              <tr class="ex-row-stats">
-                <td class="ex-sticky">涨/跌/炸</td>
-                ${days.map(d => d.entry ? `<td><span style="color:var(--red);">${d.entry.zt.total}涨</span> / <span style="color:var(--green);">${d.entry.dt.total}跌</span><br/>炸 ${Math.round(d.entry.blowRate)}%</td>` : `<td>--</td>`).join("")}
-              </tr>
-              <tr class="ex-row-stats">
-                <td class="ex-sticky">上证/量能</td>
-                ${days.map(d => {
-                  const p = +d.bar.pct || 0;
-                  const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
-                  const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
-                  const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
-                  return `<td><span style="color:${p >= 0 ? "var(--red)" : "var(--green)"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? `<br/>${amtW}` : ""}</td>`;
-                }).join("")}
-              </tr>
-            </tfoot>
-          </table>
+          <div class="ex-canvas-inner">
+            ${showLadder ? `
+              <table class="ex-tbl" id="exCycleTbl">
+                <thead>
+                  <tr class="ex-row-date">
+                    <th class="ex-sticky">龙头节点</th>
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
+                  </tr>
+                  <tr class="ex-row-cream">
+                    <td class="ex-sticky">周期/温度</td>
+                    ${cycDayLabels.map((lbl, ci) => `<td data-col-i="${ci}">${lbl}</td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-theme">
+                    <td class="ex-sticky">爆发题材</td>
+                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}" title="${m.theme}">${m.theme}</td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-regime">
+                    <td class="ex-sticky">周期区段</td>
+                    ${regimeSpans.map(rs => `<td colspan="${rs.span}" class="${rs.regime === "hot" ? "ex-reg-hot" : "ex-reg-cold"}">${rs.lbl}</td>`).join("")}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${boardRowsHtml.join("")}
+                </tbody>
+                <tfoot>
+                  <tr class="ex-row-date">
+                    <th class="ex-sticky">龙头节点</th>
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}</th>`).join("")}
+                  </tr>
+                  <tr class="ex-row-emo">
+                    <td class="ex-sticky">情绪定位</td>
+                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}"><span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span></td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-stats">
+                    <td class="ex-sticky">上证/量能</td>
+                    ${days.map(d => {
+                      const p = +d.bar.pct || 0;
+                      const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
+                      const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
+                      const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
+                      return `<td data-col-i="${d.ci}"><span style="color:${p >= 0 ? "#C8232C" : "#129A63"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? ` · ${amtW}` : ""}</td>`;
+                    }).join("")}
+                  </tr>
+                </tfoot>
+              </table>
+            ` : `
+              <table class="ex-tbl" id="exCycleTbl">
+                <thead>
+                  <tr class="ex-row-date">
+                    <th class="ex-sticky">交易日期</th>
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
+                  </tr>
+                </thead>
+              </table>
+            `}
+
+            ${showEmo ? `
+              <div class="ex-emo-dock" id="exEmoDock">
+                <div class="ex-emo-axis">
+                  <div class="ex-axis-seg" style="height:140px;">
+                    <span>情绪温度</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">75° 高潮</span>
+                    <span class="ex-axis-sub">50° 中枢</span>
+                    <span class="ex-axis-sub" style="color:#2563EB;">30° 冰点</span>
+                  </div>
+                  <div class="ex-axis-seg" style="height:112px;">
+                    <span>涨跌停柱</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">▲ 涨停家</span>
+                    <span class="ex-axis-sub" style="color:#129A63;">▼ 跌停家</span>
+                  </div>
+                  <div class="ex-axis-seg" style="height:76px;">
+                    <span>真实炸板率</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">&gt;40% 警戒</span>
+                  </div>
+                </div>
+                <div class="ex-emo-svg-host">
+                  <svg id="exSyncedEmoSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="display:block;">
+                    ${svgParts.join("")}
+                  </svg>
+                </div>
+              </div>
+            ` : ""}
+          </div>
         </div>
       `;
 
-      // Restore or initialize horizontal scroll position (default scrolled cleanly to latest rightmost day!)
+      // Restore or initialize horizontal scroll position (latest rightmost day by default!)
       const wrapEl = document.getElementById("exScrollWrap");
       if (wrapEl) {
         const maxScroll = Math.max(0, wrapEl.scrollWidth - wrapEl.clientWidth);
@@ -5313,7 +5539,6 @@
         } else {
           wrapEl.scrollLeft = maxScroll;
         }
-        // Enable intuitive click-and-drag horizontal panning (cleaned up on re-render)
         window._exDragClean?.();
         let isDown = false, startX = 0, startSL = 0;
         const onMove = (e) => {
@@ -5350,8 +5575,14 @@
         ST.excelDays = Math.min(ST.sseBars.length, (ST.excelDays || 20) + 10);
         renderDragonLadder(cur, prevEntry);
       });
+      document.querySelectorAll("[data-ex-fusion]").forEach(b => {
+        b.addEventListener("click", () => {
+          ST.excelFusion = b.dataset.exFusion;
+          renderDragonLadder(cur, prevEntry);
+        });
+      });
 
-      // Full-Tier Expansion Popover (when clicking "+N只 ▾" or "44只首板 ▾")
+      // Full-Tier Expansion Popover
       const openExTierPop = (key) => {
         const data = cellFullMap.get(key);
         if (!data) return;
@@ -5380,11 +5611,11 @@
                   <div class="ex-pop-item" data-open-code="${c}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
                       <strong style="font-size:12.6px;color:var(--ink-1);">${x.n}</strong>
-                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(217,56,62,0.14)":"var(--muted)"};color:${isYz?"var(--red)":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
+                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(217,56,62,0.14)":"var(--muted)"};color:${isYz?"#C8232C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
                     </div>
                     <div style="font-size:10.5px;color:var(--ink-3);">${x.hybk || "其他"} · <span class="mono">${c}</span></div>
                     <div class="mono" style="display:flex;justify-content:space-between;font-size:10.6px;margin-top:2px;">
-                      <span style="color:var(--red);font-weight:800;">封 ${fundYi}亿</span>
+                      <span style="color:#C8232C;font-weight:800;">封 ${fundYi}亿</span>
                       <span style="color:var(--ink-2);">额 ${amtYi}亿</span>
                     </div>
                   </div>
@@ -5397,12 +5628,39 @@
         ov.addEventListener("click", (e) => {
           if (e.target === ov || e.target.closest("#btnCloseExPop")) { ov.remove(); return; }
           const item = e.target.closest("[data-open-code]");
-          if (item) { ov.remove(); }
+          if (item) ov.remove();
         });
       };
 
-      // Wire interactive diagonal spotlight, popover, and date switching
+      // Synchronized Crosshair & Diagonal Stock Spotlight across Top Table <-> Bottom 3-Track SVG!
       const exTbl = document.getElementById("exCycleTbl");
+      const readoutEl = document.getElementById("exHoverReadout");
+      const crossCol = document.getElementById("exCrossCol");
+      const crossLine = document.getElementById("exCrossLine");
+
+      const highlightCol = (ci) => {
+        if (ci === null || ci === undefined || Number.isNaN(ci)) {
+          if (crossCol) crossCol.style.display = "none";
+          if (crossLine) crossLine.style.display = "none";
+          exTbl?.querySelectorAll(".ex-day-hi").forEach(x => x.classList.remove("ex-day-hi"));
+          if (readoutEl) readoutEl.innerHTML = formatReadout(curCi);
+          return;
+        }
+        if (crossCol) {
+          crossCol.setAttribute("x", String(ci * COL_W));
+          crossCol.style.display = "block";
+        }
+        if (crossLine) {
+          const cx = gxCol(ci);
+          crossLine.setAttribute("x1", String(cx));
+          crossLine.setAttribute("x2", String(cx));
+          crossLine.style.display = "block";
+        }
+        exTbl?.querySelectorAll(".ex-day-hi").forEach(x => x.classList.remove("ex-day-hi"));
+        exTbl?.querySelectorAll(`[data-col-i="${ci}"]`).forEach(x => x.classList.add("ex-day-hi"));
+        if (readoutEl) readoutEl.innerHTML = formatReadout(ci);
+      };
+
       const spotCode = (code) => {
         if (!exTbl) return;
         if (!code) {
@@ -5420,11 +5678,18 @@
           ch.classList.toggle("ex-chip-hit", ch.dataset.trackCode === code);
         });
       };
+
       exTbl?.addEventListener("mouseover", (e) => {
-        const el = e.target.closest("[data-track-code]");
-        if (el) spotCode(el.dataset.trackCode);
+        const colEl = e.target.closest("[data-col-i]");
+        if (colEl) highlightCol(+colEl.dataset.colI);
+        const trk = e.target.closest("[data-track-code]");
+        if (trk) spotCode(trk.dataset.trackCode);
+        else spotCode("");
       });
-      exTbl?.addEventListener("mouseleave", () => spotCode(""));
+      exTbl?.addEventListener("mouseleave", () => {
+        spotCode("");
+        highlightCol(null);
+      });
       exTbl?.addEventListener("click", (e) => {
         const popBtn = e.target.closest("[data-ex-pop]");
         if (popBtn) {
@@ -5438,6 +5703,20 @@
           if (ymd && ymd !== ST.selectedYmd) bootOrRefresh(ymd);
         }
       });
+
+      const emoSvg = document.getElementById("exSyncedEmoSvg");
+      emoSvg?.addEventListener("mouseover", (e) => {
+        const hit = e.target.closest("[data-svg-ci]");
+        if (hit) highlightCol(+hit.dataset.svgCi);
+      });
+      emoSvg?.addEventListener("mouseleave", () => highlightCol(null));
+      emoSvg?.addEventListener("click", (e) => {
+        const hit = e.target.closest("[data-svg-ymd]");
+        if (hit && hit.dataset.svgYmd && hit.dataset.svgYmd !== ST.selectedYmd) {
+          bootOrRefresh(hit.dataset.svgYmd);
+        }
+      });
+
       document.querySelectorAll("[data-ex-days]").forEach(b => {
         b.addEventListener("click", () => {
           ST.excelDays = +b.dataset.exDays || 20;
@@ -5472,8 +5751,8 @@
           });
           csvLines.push(row.map(q).join(","));
         }
-        csvLines.push(["情绪定位", ...dayMeta.map(m => m.emoLbl)].map(q).join(","));
-        csvLines.push(["涨停/跌停/炸板", ...days.map(d => d.entry ? `${d.entry.zt.total}涨/${d.entry.dt.total}跌/炸${Math.round(d.entry.blowRate)}%` : "")].map(q).join(","));
+        csvLines.push(["情绪温度", ...dayMeta.map(m => m.emo !== null ? `${m.emo}° (${m.emoLbl})` : "")].map(q).join(","));
+        csvLines.push(["涨停/跌停/炸板", ...days.map((d, ci) => d.entry ? `${dayMeta[ci].zt}涨/${dayMeta[ci].dt}跌/炸${Math.round(dayMeta[ci].blow)}%` : "")].map(q).join(","));
         const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -8041,6 +8320,6 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=4"></script>
+  <script src="./js/longmai-v13.js?v=6"></script>
 </body>
 </html>
