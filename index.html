@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v11.1</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v11.2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1301,6 +1301,37 @@
     .pk-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; }
     .pk-delta { font-family: var(--font-mono); font-size: 10.6px; font-weight: 700; padding: 1px 5px; border-radius: 5px; }
 
+    /* v11.2 7-Day Emotion Temperature Cycle Strip Cards */
+    .emo-7d-strip {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px;
+    }
+    .emo-7d-card {
+      border-radius: 10px; padding: 7px 9px; border: 1px solid var(--border);
+      background: var(--muted-2); cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      display: flex; flex-direction: column; gap: 3px; min-width: 0;
+    }
+    .emo-7d-card:hover { transform: translateY(-1px); border-color: var(--ink-3); box-shadow: var(--shadow-sm); }
+    .emo-7d-card.active {
+      border-width: 1.6px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.13);
+      background: var(--card);
+    }
+    .e7-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10.2px; }
+    .e7-date { font-family: var(--font-mono); font-weight: 700; color: var(--ink-2); }
+    .e7-tag { font-size: 9.6px; font-weight: 800; padding: 0.5px 5px; border-radius: 5px; white-space: nowrap; }
+    .e7-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+    .e7-deg { font-family: var(--font-mono); font-size: 18px; font-weight: 800; line-height: 1.1; }
+    .e7-chg { font-family: var(--font-mono); font-size: 9.8px; font-weight: 700; }
+    .e7-bar-track { height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 1px; }
+    .e7-bar-fill { height: 100%; border-radius: 99px; }
+    .e7-sub { font-family: var(--font-mono); font-size: 9.4px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 960px) {
+      .emo-7d-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .emo-7d-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
     /* Tier Header inside High-Density Ladder Table */
     .tier-hd-band {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -1536,18 +1567,43 @@
                 </section>
               </div>
 
-              <!-- DEDICATED FULL-WIDTH DAILY ZT / DT / BLOW-RATE EMOTION PULSE CHART -->
+              <!-- v11.2 DEDICATED FULL-WIDTH EMOTION TEMPERATURE WAVE CURVE + 7-DAY CYCLE STRIP -->
+              <section class="glass-card" id="emoTempWaveCard" style="min-width:0;display:flex;flex-direction:column;gap:10px;">
+                <div class="chart-toolbar" style="margin-bottom:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:14.2px;font-weight:800;color:var(--ink-1);">🌡️ 情绪周期温度热力曲线（0° 冰点 ↔ 100° 高潮）</span>
+                    <span class="badge b-red">🔥75°+高潮 · 🚀55°+主升 · ⚖️32°+分歧 · ❄️&lt;32°冰点</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span id="emoTrendBadge" class="badge b-blue" style="font-family:var(--font-mono);">近7日温度脉络</span>
+                    <div class="hd-view-seg" id="emoRangeSeg">
+                      <button class="hd-view-btn" data-pulse-days="20" type="button">20日</button>
+                      <button class="hd-view-btn active" data-pulse-days="40" type="button">40日</button>
+                      <button class="hd-view-btn" data-pulse-days="60" type="button">60日</button>
+                      <button class="hd-view-btn" data-pulse-days="160" type="button">160日</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="emo-7d-strip" id="emoRecent7Strip">正在同步近 7 日情绪周期温度...</div>
+                <div class="svg-scroll">
+                  <div class="svg-box" id="emoTempWaveSvg" style="position:relative;">
+                    <div class="glass-tip" id="emoTempWaveTip"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- v11.2 REDESIGNED 2-TRACK SYNCHRONIZED MIRROR BARS (UP RED ZT / DOWN GREEN DT) + SEPARATE BLOW-RATE TRACK -->
               <section class="glass-card" id="ztDtBlowCard" style="min-width:0;display:flex;flex-direction:column;gap:9px;">
                 <div class="chart-toolbar" style="margin-bottom:0;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:14px;font-weight:700;color:var(--ink-1);">每日涨停 / 跌停家数 × 真实炸板率 · 情绪起伏脉搏走势</span>
-                    <span class="badge b-red">波峰波谷直观追踪 · 点击任意日切换复盘</span>
+                    <span style="font-size:14px;font-weight:800;color:var(--ink-1);">📊 每日涨停 / 跌停多空镜像柱 × 独立炸板率分轨图</span>
+                    <span class="badge b-dark">上红涨停 · 下绿跌停 · 下轨独立炸板率（零重叠）</span>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <div class="hd-view-seg" id="pulseSeriesToggles">
-                      <button class="hd-view-btn active" data-pulse-s="zt" type="button" style="color:#DC2626;">● 涨停家数</button>
-                      <button class="hd-view-btn active" data-pulse-s="dt" type="button" style="color:#059669;">● 跌停家数</button>
-                      <button class="hd-view-btn active" data-pulse-s="blow" type="button" style="color:#D97706;">● 炸板率%</button>
+                      <button class="hd-view-btn active" data-pulse-s="zt" type="button" style="color:#DC2626;">▲ 涨停红柱</button>
+                      <button class="hd-view-btn active" data-pulse-s="dt" type="button" style="color:#059669;">▼ 跌停绿柱</button>
+                      <button class="hd-view-btn active" data-pulse-s="blow" type="button" style="color:#D97706;">〰 炸板率轨</button>
                     </div>
                     <div class="hd-view-seg" id="pulseRangeSeg">
                       <button class="hd-view-btn" data-pulse-days="20" type="button">20日</button>
@@ -1902,7 +1958,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v11.1 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v11.2 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -3257,6 +3313,254 @@
     if (window.innerWidth <= 768) { const sc = el.closest(".svg-scroll"); if (sc) requestAnimationFrame(() => { sc.scrollLeft = sc.scrollWidth; }); }
   }
 
+  function emoStageMeta(score) {
+    const s = Math.max(0, Math.min(100, Math.round(+score || 0)));
+    if (s >= 75) return { label: "高潮", icon: "🔥", col: "#DC2626", bg: "rgba(220,38,38,0.11)", border: "rgba(220,38,38,0.34)" };
+    if (s >= 55) return { label: "主升", icon: "🚀", col: "#EA580C", bg: "rgba(234,88,12,0.10)", border: "rgba(234,88,12,0.30)" };
+    if (s >= 32) return { label: "分歧", icon: "⚖️", col: "#D97706", bg: "rgba(217,119,6,0.10)", border: "rgba(217,119,6,0.28)" };
+    return { label: "冰点", icon: "❄️", col: "#2563EB", bg: "rgba(37,99,235,0.11)", border: "rgba(37,99,235,0.32)" };
+  }
+
+  function smoothCatmullPath(coords, minY, maxY) {
+    if (!coords.length) return "";
+    if (coords.length === 1) return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
+    const clamp = (v) => Math.max(minY, Math.min(maxY, v));
+    let d = `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const p0 = coords[Math.max(0, i - 1)];
+      const p1 = coords[i];
+      const p2 = coords[i + 1];
+      const p3 = coords[Math.min(coords.length - 1, i + 2)];
+      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const cp1y = clamp(p1[1] + (p2[1] - p0[1]) / 6);
+      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const cp2y = clamp(p2[1] - (p3[1] - p1[1]) / 6);
+      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function renderEmoTempWaveChart(pts, allPts, curI, curP, isDark, gridCol, axisCol) {
+    const svgBox = document.getElementById("emoTempWaveSvg");
+    const stripEl = document.getElementById("emoRecent7Strip");
+    const tipEl = document.getElementById("emoTempWaveTip");
+    const badgeEl = document.getElementById("emoTrendBadge");
+    if (!svgBox || !pts.length) return;
+
+    const n = pts.length;
+    // 1. Render Recent 7-Day Visual Temperature Cycle Cards (anchored to selected day or latest)
+    const selAllIdx = allPts.findIndex(p => p.ymd === ST.selectedYmd);
+    const end7 = selAllIdx >= 0 ? Math.min(allPts.length, Math.max(7, selAllIdx + 1)) : allPts.length;
+    const recent7 = allPts.slice(Math.max(0, end7 - 7), end7);
+    if (stripEl && recent7.length) {
+      stripEl.innerHTML = recent7.map((p, idx) => {
+        const st = emoStageMeta(p.emo);
+        const prev = idx > 0 ? recent7[idx - 1] : (end7 - recent7.length > 0 ? allPts[end7 - recent7.length - 1] : null);
+        const diff = prev ? Math.round(p.emo - prev.emo) : 0;
+        const isAct = p.ymd === ST.selectedYmd;
+        const diffHtml = prev
+          ? `<span class="e7-chg" style="color:${diff>=0?"#DC2626":"#2563EB"};">${diff>=0?"▲+":"▼"}${diff}°</span>`
+          : `<span class="e7-chg" style="color:var(--ink-3);">基准</span>`;
+        return `
+          <div class="emo-7d-card ${isAct?"active":""}" data-jump-ymd="${p.ymd}" style="${isAct?`border-color:${st.col};`:""}">
+            <div class="e7-top">
+              <span class="e7-date">${p.d}</span>
+              <span class="e7-tag" style="background:${st.bg};color:${st.col};border:1px solid ${st.border};">${st.icon}${st.label}</span>
+            </div>
+            <div class="e7-mid">
+              <span class="e7-deg" style="color:${st.col};">${Math.round(p.emo)}°</span>
+              ${diffHtml}
+            </div>
+            <div class="e7-bar-track"><div class="e7-bar-fill" style="width:${Math.max(4, Math.min(100, Math.round(p.emo)))}%;background:${st.col};"></div></div>
+            <div class="e7-sub">涨${p.zt} · 跌${p.dt} · 炸${Math.round(p.blow)}%</div>
+          </div>
+        `;
+      }).join("");
+      stripEl.querySelectorAll("[data-jump-ymd]").forEach(el => {
+        el.addEventListener("click", () => {
+          const ymd = el.dataset.jumpYmd;
+          if (ymd && ymd !== ST.selectedYmd) {
+            window.V9?.pushDateHistory?.(ST.selectedYmd, ymd);
+            bootOrRefresh(ymd);
+          }
+        });
+      });
+    }
+    if (badgeEl && curP) {
+      const curSt = emoStageMeta(curP.emo);
+      const prevCur = curI > 0 ? pts[curI - 1] : null;
+      const dEmo = prevCur ? Math.round(curP.emo - prevCur.emo) : 0;
+      badgeEl.textContent = `${curP.d} ${Math.round(curP.emo)}° ${curSt.icon}${curSt.label}${prevCur ? ` (${dEmo>=0?"+":""}${dEmo}°)` : ""}`;
+      badgeEl.style.background = curSt.bg;
+      badgeEl.style.color = curSt.col;
+      badgeEl.style.borderColor = curSt.border;
+    }
+
+    // 2. Smooth 0-100° Thermal Wave SVG
+    const W = 1460, H = 252, PL = 54, PR = 78, PT = 22, PB = 220;
+    const plotW = W - PL - PR, plotH = PB - PT;
+    const gx = i => PL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+    const gy = v => PB - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+    const y100 = gy(100), y75 = gy(75), y50 = gy(50), y30 = gy(30), y0 = gy(0);
+    const out = [
+      `<defs>
+        <linearGradient id="emoStrokeG" gradientUnits="userSpaceOnUse" x1="0" y1="${y100}" x2="0" y2="${y0}">
+          <stop offset="0%" stop-color="#DC2626"/>
+          <stop offset="30%" stop-color="#EA580C"/>
+          <stop offset="56%" stop-color="#D97706"/>
+          <stop offset="76%" stop-color="#3B82F6"/>
+          <stop offset="100%" stop-color="#1D4ED8"/>
+        </linearGradient>
+        <linearGradient id="emoAreaG" gradientUnits="userSpaceOnUse" x1="0" y1="${y100}" x2="0" y2="${y0}">
+          <stop offset="0%" stop-color="#DC2626" stop-opacity="${isDark?0.34:0.24}"/>
+          <stop offset="45%" stop-color="#F59E0B" stop-opacity="${isDark?0.18:0.12}"/>
+          <stop offset="75%" stop-color="#3B82F6" stop-opacity="${isDark?0.15:0.10}"/>
+          <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>`
+    ];
+
+    // 4 Color-Coded Background Temperature Regime Zones
+    out.push(`<rect x="${PL}" y="${y100}" width="${plotW}" height="${(y75-y100).toFixed(1)}" fill="${isDark?"rgba(220,38,38,0.12)":"rgba(220,38,38,0.065)"}"/>`);
+    out.push(`<rect x="${PL}" y="${y75}" width="${plotW}" height="${(y50-y75).toFixed(1)}" fill="${isDark?"rgba(234,88,12,0.08)":"rgba(245,158,11,0.045)"}"/>`);
+    out.push(`<rect x="${PL}" y="${y30}" width="${plotW}" height="${(y0-y30).toFixed(1)}" fill="${isDark?"rgba(37,99,235,0.13)":"rgba(37,99,235,0.07)"}"/>`);
+
+    // Horizontal Regime Reference Lines + Left/Right Labels
+    [
+      { v: 100, col: "#DC2626", lbl: "🔥 100°" },
+      { v: 75,  col: "#DC2626", lbl: "🔥 高潮线", dash: "5,4" },
+      { v: 50,  col: "#D97706", lbl: "⚖️ 中枢线", dash: "4,4" },
+      { v: 30,  col: "#2563EB", lbl: "❄️ 冰点线", dash: "5,4" },
+      { v: 0,   col: "#1D4ED8", lbl: "❄️ 0°" }
+    ].forEach(t => {
+      const y = gy(t.v);
+      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${t.dash?t.col:gridCol}" stroke-width="${t.dash?1.15:1}" ${t.dash?`stroke-dasharray="${t.dash}" opacity="0.52"`:""}/>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.2" font-family="var(--font-mono)" font-weight="700" fill="${t.col}">${t.v}°</text>`);
+      out.push(`<text x="${W-PR+8}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="9.8" font-weight="700" fill="${t.col}">${t.lbl}</text>`);
+    });
+
+    // Selected Day Vertical Glow Band
+    if (curI >= 0) {
+      const sx = gx(curI);
+      out.push(`<rect x="${(sx-14).toFixed(1)}" y="${PT}" width="28" height="${plotH}" rx="6" fill="rgba(220,38,38,0.09)"/>`);
+    }
+
+    // Smooth Thermal Curve + Area Fill
+    const coords = pts.map((p, i) => [gx(i), gy(p.emo)]);
+    const curveD = smoothCatmullPath(coords, PT, PB);
+    const areaD = `${curveD} L${gx(n-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
+    out.push(`<path d="${areaD}" fill="url(#emoAreaG)"/>`);
+    out.push(`<path d="${curveD}" fill="none" stroke="url(#emoStrokeG)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+
+    // Nodes + Anti-Collision Pill Callouts on Key Peaks, Ice Valleys, and Latest Day
+    const placedX = [];
+    const canPlace = (x, minGap = 54) => placedX.every(px => Math.abs(px - x) >= minGap);
+    const calloutIdx = new Set([curI, n - 1]);
+    // Collect candidate peaks & ice-point troughs sorted by extremity
+    const cands = [];
+    for (let i = 1; i < n - 1; i++) {
+      const v = pts[i].emo, pv = pts[i - 1].emo, nv = pts[i + 1].emo;
+      if (v >= pv && v >= nv && v >= 68) cands.push({ i, prio: v + 30, kind: "peak" });
+      else if (v <= pv && v <= nv && v <= 30) cands.push({ i, prio: (100 - v) + 25, kind: "ice" });
+    }
+    cands.sort((a, b) => b.prio - a.prio);
+
+    // Reserve latest / selected day first
+    [curI, n - 1].forEach(i => { if (i >= 0 && canPlace(gx(i), 48)) placedX.push(gx(i)); });
+    cands.forEach(c => {
+      const x = gx(c.i);
+      if (canPlace(x, 58)) { calloutIdx.add(c.i); placedX.push(x); }
+    });
+
+    pts.forEach((p, i) => {
+      const x = gx(i), y = gy(p.emo), st = emoStageMeta(p.emo);
+      const isSpecial = i === curI || i === n - 1 || calloutIdx.has(i);
+      if (n <= 50 || isSpecial) {
+        if (i === curI || i === n - 1) {
+          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${st.col}" opacity="0.20"/>`);
+        }
+        out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i===curI||i===n-1)?5.2:isSpecial?4.2:2.8}" fill="${st.col}" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.8"/>`);
+      }
+      if (calloutIdx.has(i)) {
+        const lbl = `${Math.round(p.emo)}°${p.emo>=75?"🔥":p.emo<=28?"❄️":""}`;
+        const pw = lbl.length >= 4 ? 42 : 34;
+        const above = p.emo < 84;
+        const py = above ? Math.max(PT + 2, y - 24) : Math.min(PB - 20, y + 10);
+        const px = Math.max(PL + 2, Math.min(W - PR - pw - 2, x - pw / 2));
+        out.push(`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="17" rx="8.5" fill="${isDark?"#18181B":"#FFFFFF"}" stroke="${st.col}" stroke-width="1.35"/>`);
+        out.push(`<text x="${(px + pw / 2).toFixed(1)}" y="${(py + 11.8).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="800" font-family="var(--font-mono)" fill="${st.col}">${lbl}</text>`);
+      }
+    });
+
+    // X-axis Dates
+    const stepLbl = Math.max(1, Math.ceil(n / 14));
+    pts.forEach((p, i) => {
+      if (i % stepLbl === 0 || i === n - 1) {
+        out.push(`<text x="${gx(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10.2" font-family="var(--font-mono)" fill="${i===curI?"#DC2626":axisCol}" font-weight="${i===curI?800:500}">${p.d}</text>`);
+      }
+    });
+
+    // Hover Crosshair
+    out.push(`<g id="emoCross" style="display:none;pointer-events:none;">
+      <line id="ecX" x1="0" y1="${PT}" x2="0" y2="${PB}" stroke="${axisCol}" stroke-width="1.2" stroke-dasharray="3,3"/>
+      <circle id="ecDot" cx="0" cy="0" r="6" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
+    </g>`);
+
+    let svgEl = svgBox.querySelector("svg");
+    if (!svgEl) { svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svgBox.insertBefore(svgEl, tipEl); }
+    svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svgEl.innerHTML = out.join("");
+
+    svgBox._emoPts = pts;
+    if (!svgBox._boundEmo) {
+      svgBox._boundEmo = true;
+      const getIdx = (e) => {
+        const s = svgBox.querySelector("svg"), arr = svgBox._emoPts || [];
+        if (!s || !arr.length) return -1;
+        const rect = s.getBoundingClientRect();
+        const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
+        const ratio = (sx - PL) / Math.max(1, plotW);
+        return Math.max(0, Math.min(arr.length - 1, Math.round(ratio * (arr.length - 1))));
+      };
+      svgBox.addEventListener("mousemove", (e) => {
+        const idx = getIdx(e), arr = svgBox._emoPts || [], p = arr[idx];
+        const s = svgBox.querySelector("svg"), cg = s?.querySelector("#emoCross");
+        if (!p || !cg) return;
+        const cx = PL + (arr.length === 1 ? plotW / 2 : (idx / (arr.length - 1)) * plotW);
+        const cy = PB - (Math.max(0, Math.min(100, p.emo)) / 100) * plotH;
+        const st = emoStageMeta(p.emo);
+        cg.style.display = "block";
+        s.querySelector("#ecX").setAttribute("x1", cx); s.querySelector("#ecX").setAttribute("x2", cx);
+        const dot = s.querySelector("#ecDot");
+        dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("fill", st.col);
+        if (tipEl) {
+          tipEl.innerHTML = `
+            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${st.icon} ${Math.round(p.emo)}° · ${st.label}</span></div>
+            <div class="gt-row"><span>上证指数</span><span style="color:${p.pct>=0?"#FF8D85":"#6EE2C2"};">${p.pct>=0?"+":""}${p.pct.toFixed(2)}%</span></div>
+            <div class="gt-row"><span>涨停 / 跌停</span><span><b style="color:#FF8D85;">${p.zt}家</b> / <b style="color:#6EE2C2;">${p.dt}家</b></span></div>
+            <div class="gt-row"><span>炸板率 / 高度</span><span><b style="color:#F2D08A;">${p.blow.toFixed(1)}%</b> · ${p.maxB}板(${p.topName})</span></div>
+            <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击直接切换全页至当日复盘</div>
+          `;
+          tipEl.style.display = "block";
+          positionGlassTip(tipEl, svgBox, e.clientX, e.clientY);
+        }
+      });
+      svgBox.addEventListener("mouseleave", () => {
+        const cg = svgBox.querySelector("#emoCross");
+        if (cg) cg.style.display = "none";
+        if (tipEl) tipEl.style.display = "none";
+      });
+      svgBox.addEventListener("click", (e) => {
+        const idx = getIdx(e), p = (svgBox._emoPts || [])[idx];
+        if (p && p.ymd) {
+          window.V9?.pushDateHistory?.(ST.selectedYmd, p.ymd);
+          bootOrRefresh(p.ymd);
+        }
+      });
+    }
+  }
+
   function renderZtDtBlowChart() {
     const svgBox = document.getElementById("ztDtBlowSvg");
     const stripEl = document.getElementById("ztDtBlowStrip");
@@ -3265,15 +3569,17 @@
 
     const allPts = ST.sseBars.map(b => {
       const sum = getDaySummary(b.ymd);
-      return sum ? {
+      if (!sum) return null;
+      const zt = +sum.ztTotal || 0, dt = +sum.dtTotal || 0, blow = +sum.blowRate || 0;
+      const emo = Number.isFinite(+sum.emoScore) ? +sum.emoScore : Math.max(5, Math.min(98, Math.round(45 + zt * 0.35 - dt * 1.1 - Math.max(0, blow - 30) * 0.5)));
+      return {
         ymd: b.ymd, full: b.full, d: b.d, pct: b.pct,
-        zt: +sum.ztTotal || 0, dt: +sum.dtTotal || 0, blow: +sum.blowRate || 0,
+        zt, dt, blow, emo,
         maxB: +sum.maxB || 0, topName: sum.topName || "-"
-      } : null;
+      };
     }).filter(Boolean);
 
     if (!allPts.length) return;
-    // Frame window around selectedYmd if viewing history, otherwise latest N days
     const winCnt = Math.min(allPts.length, ST.ztBlowDays || 40);
     const selAllIdx = allPts.findIndex(p => p.ymd === ST.selectedYmd);
     let endIdx = allPts.length;
@@ -3284,7 +3590,6 @@
     const n = pts.length;
     if (n < 2) return;
 
-    // Live KPI Strip (Selected Day vs Prev Day + Period Avg)
     const curI = Math.max(0, pts.findIndex(p => p.ymd === ST.selectedYmd));
     const curP = pts[curI] || pts[n - 1];
     const prevP = curI > 0 ? pts[curI - 1] : null;
@@ -3295,6 +3600,14 @@
     const dDt = prevP ? curP.dt - prevP.dt : 0;
     const dBlow = prevP ? +(curP.blow - prevP.blow).toFixed(1) : 0;
 
+    const isDark = document.documentElement.classList.contains("dark");
+    const gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
+    const axisCol = isDark ? "#A1A1AA" : "#64748B";
+
+    // Render Panel 1: Graphical Emotion Temperature Wave Curve + 7-Day Cycle Strip
+    renderEmoTempWaveChart(pts, allPts, curI, curP, isDark, gridCol, axisCol);
+
+    // Live KPI Strip for Panel 2
     if (stripEl) {
       stripEl.innerHTML = `
         <span style="font-family:var(--font-mono);font-weight:800;color:var(--ink-1);">${curP.full}</span>
@@ -3320,113 +3633,140 @@
       `;
     }
 
-    const W = 1460, H = 282, PL = 54, PR = 58, PT = 26, PB = 248;
-    const plotW = W - PL - PR, plotH = PB - PT;
-    const gx = i => PL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+    // Panel 2: 2-Track Synchronized Layout (Upper Mirror Bars: ZT Up / DT Down; Lower Separate BlowRate% Track!)
+    const W = 1460, H = 324, PL = 62, PR = 58;
+    const plotW = W - PL - PR;
+    const stepX = plotW / Math.max(1, n);
+    const gx = i => PL + stepX * (i + 0.5);
+    const barW = Math.max(4, Math.min(22, stepX * 0.62));
 
-    // Smart left-axis scaling: prevents a single 400+ climax outlier from flattening normal 30-140 daily waves!
-    const maxCntRaw = Math.max(80, ...pts.map(p => Math.max(p.zt, p.dt)));
-    const useNonLin = maxCntRaw > 240;
-    const maxCnt = useNonLin ? Math.ceil(maxCntRaw / 50) * 50 : Math.ceil(maxCntRaw / 20) * 20;
-    const gyCnt = v => {
-      const ratio = Math.max(0, Math.min(1, v / maxCnt));
-      const scaled = useNonLin ? Math.pow(ratio, 0.72) : ratio;
-      return PB - scaled * plotH;
+    // Upper Track Geometry: y=24..186 with Zero Axis at y=130
+    const T1_TOP = 24, Y_ZERO = 130, T1_BOT = 186;
+    const upH = Y_ZERO - T1_TOP, dnH = T1_BOT - Y_ZERO;
+    const maxZtRaw = Math.max(80, ...pts.map(p => p.zt));
+    const useNonLinZt = maxZtRaw > 220;
+    const maxZt = useNonLinZt ? Math.ceil(maxZtRaw / 50) * 50 : Math.ceil(maxZtRaw / 20) * 20;
+    const maxDt = Math.max(30, Math.ceil(Math.max(...pts.map(p => p.dt)) / 20) * 20);
+    const ztHeight = v => {
+      const r = Math.max(0, Math.min(1, v / maxZt));
+      return (useNonLinZt ? Math.pow(r, 0.72) : r) * upH;
     };
+    const dtHeight = v => {
+      const r = Math.max(0, Math.min(1, v / maxDt));
+      return Math.pow(r, 0.85) * dnH;
+    };
+
+    // Lower Track Geometry (Separate Blow-Up Rate %): y=210..292
+    const T2_TOP = 210, T2_BOT = 292, T2_H = T2_BOT - T2_TOP;
     const maxBlow = Math.max(65, Math.ceil(Math.max(...pts.map(p => p.blow)) / 10) * 10);
-    const gyBlow = v => PB - (Math.max(0, Math.min(maxBlow, v)) / maxBlow) * plotH;
+    const gyBlow = v => T2_BOT - (Math.max(0, Math.min(maxBlow, v)) / maxBlow) * T2_H;
+    const y40 = gyBlow(40);
 
-    const isDark = document.documentElement.classList.contains("dark");
-    const gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
-    const axisCol = isDark ? "#A1A1AA" : "#64748B";
     const on = ST.ztBlowOn || { zt: true, dt: true, blow: true };
-
     const out = [
       `<defs>
-        <linearGradient id="ztAreaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DC2626" stop-opacity="0.24"/><stop offset="100%" stop-color="#DC2626" stop-opacity="0.01"/></linearGradient>
-        <linearGradient id="dtAreaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.20"/><stop offset="100%" stop-color="#059669" stop-opacity="0.01"/></linearGradient>
+        <linearGradient id="ztBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="100%" stop-color="#DC2626" stop-opacity="0.82"/></linearGradient>
+        <linearGradient id="dtBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.85"/><stop offset="100%" stop-color="#10B981"/></linearGradient>
+        <linearGradient id="blowWarnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DC2626" stop-opacity="0.34"/><stop offset="100%" stop-color="#DC2626" stop-opacity="0.06"/></linearGradient>
+        <linearGradient id="blowBaseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.16"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.01"/></linearGradient>
+        <clipPath id="clipAbove40"><rect x="${PL}" y="${T2_TOP}" width="${plotW}" height="${Math.max(0, y40 - T2_TOP).toFixed(1)}"/></clipPath>
       </defs>`
     ];
 
-    // Left Axis Horizontal Gridlines (real house counts!)
-    const cntTicks = useNonLin ? [0, 30, 80, 160, maxCnt] : [0, Math.round(maxCnt * 0.25), Math.round(maxCnt * 0.5), Math.round(maxCnt * 0.75), maxCnt];
-    cntTicks.forEach(tv => {
-      const y = gyCnt(tv);
+    // Upper Track Grid & Axis Labels
+    const ztTicks = useNonLinZt ? [50, 150, maxZt] : [Math.round(maxZt * 0.5), maxZt];
+    ztTicks.forEach(tv => {
+      const y = Y_ZERO - ztHeight(tv);
       out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1"/>`);
-      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" fill="${axisCol}">${tv}家</text>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="#DC2626">${tv}</text>`);
     });
-
-    // Right Axis Ticks (Blow-up Rate % + 40% Danger / 20% Strong Seal Threshold Lines)
-    [0, 20, 40, 60].filter(v => v <= maxBlow).forEach(bv => {
-      const y = gyBlow(bv);
-      out.push(`<text x="${W-PR+8}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10.5" font-family="var(--font-mono)" fill="${bv===40?"#DC2626":bv===20?"#059669":"#D97706"}">${bv}%</text>`);
+    // Zero Bull/Bear Baseline
+    out.push(`<line x1="${PL}" y1="${Y_ZERO}" x2="${W-PR}" y2="${Y_ZERO}" stroke="${isDark?"rgba(255,255,255,0.28)":"rgba(15,23,42,0.28)"}" stroke-width="1.3"/>`);
+    out.push(`<text x="${PL-8}" y="${Y_ZERO+3.5}" text-anchor="end" font-size="10" font-family="var(--font-mono)" font-weight="800" fill="${axisCol}">0</text>`);
+    // Downward DT Gridline
+    const dtMid = Math.round(maxDt * 0.6);
+    [dtMid, maxDt].forEach(dv => {
+      const y = Y_ZERO + dtHeight(dv);
+      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1" stroke-dasharray="3,3"/>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="#059669">-${dv}</text>`);
     });
-    if (on.blow) {
-      const y40 = gyBlow(40), y20 = gyBlow(20);
-      out.push(`<line x1="${PL}" y1="${y40.toFixed(1)}" x2="${W-PR}" y2="${y40.toFixed(1)}" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="5,4" opacity="0.55"/>`);
-      out.push(`<text x="${W-PR-6}" y="${(y40-5).toFixed(1)}" text-anchor="end" font-size="9.8" font-weight="700" fill="#DC2626" opacity="0.85">▲ 40% 炸板高危分歧线</text>`);
-      out.push(`<line x1="${PL}" y1="${y20.toFixed(1)}" x2="${W-PR}" y2="${y20.toFixed(1)}" stroke="#059669" stroke-width="1.1" stroke-dasharray="4,4" opacity="0.45"/>`);
-    }
+    // Right Track Badges for Upper Panel
+    out.push(`<text x="${W-PR+8}" y="${T1_TOP+16}" text-anchor="start" font-size="10" font-weight="800" fill="#DC2626">▲ 涨停</text>`);
+    out.push(`<text x="${W-PR+8}" y="${T1_BOT-4}" text-anchor="start" font-size="10" font-weight="800" fill="#059669">▼ 跌停</text>`);
 
-    // Selected Day Vertical Highlight Band
+    // Selected Day Vertical Highlight Band across BOTH tracks
     if (curI >= 0) {
       const sx = gx(curI);
-      out.push(`<rect x="${(sx-12).toFixed(1)}" y="${PT}" width="24" height="${plotH}" rx="4" fill="rgba(220,38,38,0.09)"/>`);
+      const bw = Math.max(barW + 8, 22);
+      out.push(`<rect x="${(sx-bw/2).toFixed(1)}" y="${T1_TOP}" width="${bw.toFixed(1)}" height="${(T2_BOT-T1_TOP).toFixed(1)}" rx="5" fill="rgba(220,38,38,0.085)"/>`);
     }
 
-    // Series 1: Limit-Up Count (Vivid Crimson Area + Thick Undulating Line)
+    // Track 1A: Upward Crimson Limit-Up Bars (Anti-collision peak labels)
     if (on.zt) {
-      const ztPath = pts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyCnt(p.zt).toFixed(1)}`).join(" ");
-      const ztArea = `${ztPath} L${gx(n-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
-      out.push(`<path d="${ztArea}" fill="url(#ztAreaG)"/>`);
-      out.push(`<path d="${ztPath}" fill="none" stroke="#DC2626" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>`);
+      const ztLblX = [];
       pts.forEach((p, i) => {
-        const x = gx(i), y = gyCnt(p.zt);
-        const isPeak = (i > 0 && i < n - 1 && p.zt >= pts[i-1].zt && p.zt >= pts[i+1].zt && p.zt >= avgZt * 1.15) || i === n - 1 || i === curI;
-        const isTrough = i > 0 && i < n - 1 && p.zt <= pts[i-1].zt && p.zt <= pts[i+1].zt && p.zt <= avgZt * 0.65;
-        if (n <= 45 || isPeak || isTrough) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i===curI||i===n-1)?4.5:3.1}" fill="#DC2626" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.4"/>`);
-        }
-        if ((isPeak || isTrough) && (n <= 65 || i === n - 1 || p.zt >= maxCntRaw * 0.7)) {
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(PT+11, y-8).toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="800" font-family="var(--font-mono)" fill="#DC2626">${p.zt}</text>`);
+        const x = gx(i), h = Math.max(p.zt > 0 ? 2.5 : 0, ztHeight(p.zt)), y = Y_ZERO - h;
+        const isSel = i === curI || i === n - 1;
+        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3.5, barW/2).toFixed(1)}" fill="url(#ztBarG)" opacity="${isSel?1:0.86}"/>`);
+        const isPeak = (i > 0 && i < n - 1 && p.zt >= pts[i-1].zt && p.zt >= pts[i+1].zt && p.zt >= avgZt * 1.12) || isSel;
+        if (isPeak && ztLblX.every(px => Math.abs(px - x) >= 38)) {
+          ztLblX.push(x);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T1_TOP-4, y-4).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="800" font-family="var(--font-mono)" fill="#DC2626">${p.zt}</text>`);
         }
       });
     }
 
-    // Series 2: Limit-Down Count (Vivid Emerald Thick Line + Nuke Warning Rings)
+    // Track 1B: Downward Emerald Limit-Down Bars (Zero overlap with upper bars!)
     if (on.dt) {
-      const dtPath = pts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyCnt(p.dt).toFixed(1)}`).join(" ");
-      const dtArea = `${dtPath} L${gx(n-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
-      out.push(`<path d="${dtArea}" fill="url(#dtAreaG)"/>`);
-      out.push(`<path d="${dtPath}" fill="none" stroke="#059669" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+      const dtLblX = [];
       pts.forEach((p, i) => {
-        const x = gx(i), y = gyCnt(p.dt);
-        if (p.dt >= 18) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#059669" stroke="#DC2626" stroke-width="2"/>`);
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(PT+14, y-8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" font-family="var(--font-mono)" fill="#059669">${p.dt}跌</text>`);
-        } else if (n <= 45 || i === n - 1 || i === curI) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.7" fill="#059669" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.2"/>`);
+        if (p.dt <= 0) return;
+        const x = gx(i), h = Math.max(2.5, dtHeight(p.dt));
+        const isSel = i === curI || i === n - 1;
+        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${Y_ZERO}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3.5, barW/2).toFixed(1)}" fill="url(#dtBarG)" opacity="${isSel?1:0.88}"/>`);
+        const isNuke = (p.dt >= 15 && (i === 0 || i === n - 1 || p.dt >= pts[i-1].dt)) || (isSel && p.dt >= 5);
+        if (isNuke && dtLblX.every(px => Math.abs(px - x) >= 42)) {
+          dtLblX.push(x);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.min(T1_BOT+12, Y_ZERO + h + 11).toFixed(1)}" text-anchor="middle" font-size="9.6" font-weight="800" font-family="var(--font-mono)" fill="#059669">${p.dt}跌</text>`);
         }
       });
     }
 
-    // Series 3: Blow-Up Rate % (Vivid Amber/Orange Thick Line on Right Axis)
+    // Track Divider Line
+    out.push(`<line x1="${PL}" y1="${T2_TOP-8}" x2="${W-PR}" y2="${T2_TOP-8}" stroke="${gridCol}" stroke-width="1"/>`);
+    out.push(`<text x="${PL+4}" y="${T2_TOP+10}" font-size="9.8" font-weight="800" fill="#B45309">炸板率独立风险轨（超 40% 红色高危区）</text>`);
+
+    // Track 2: Separate Blow-Up Rate % Curve + Clipped Red Danger Area above 40%
+    [0, 40, Math.min(60, maxBlow)].forEach(bv => {
+      const y = gyBlow(bv);
+      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${bv===40?"#DC2626":gridCol}" stroke-width="${bv===40?1.2:1}" ${bv===40?'stroke-dasharray="5,4" opacity="0.65"':""}/>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.8" font-family="var(--font-mono)" font-weight="${bv===40?800:600}" fill="${bv===40?"#DC2626":axisCol}">${bv}%</text>`);
+    });
+    out.push(`<text x="${W-PR+8}" y="${(y40+3.5).toFixed(1)}" text-anchor="start" font-size="9.8" font-weight="800" fill="#DC2626">40%高危</text>`);
+
     if (on.blow) {
-      const bPath = pts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyBlow(p.blow).toFixed(1)}`).join(" ");
-      out.push(`<path d="${bPath}" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`);
+      const bCoords = pts.map((p, i) => [gx(i), gyBlow(p.blow)]);
+      const bPath = smoothCatmullPath(bCoords, T2_TOP, T2_BOT);
+      const bArea = `${bPath} L${gx(n-1).toFixed(1)},${T2_BOT} L${gx(0).toFixed(1)},${T2_BOT} Z`;
+      out.push(`<path d="${bArea}" fill="url(#blowBaseG)"/>`);
+      out.push(`<path d="${bArea}" fill="url(#blowWarnG)" clip-path="url(#clipAbove40)"/>`);
+      out.push(`<path d="${bPath}" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+      const bLblX = [];
       pts.forEach((p, i) => {
         const x = gx(i), y = gyBlow(p.blow);
-        const isHigh = p.blow >= 40 || i === n - 1 || i === curI;
-        if (n <= 45 || isHigh) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isHigh?4.2:2.8}" fill="${p.blow>=40?"#DC2626":"#D97706"}" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.3"/>`);
+        const isHigh = p.blow >= 40 || i === curI || i === n - 1;
+        if (n <= 48 || isHigh) {
+          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i===curI||i===n-1)?4.4:isHigh?3.6:2.4}" fill="${p.blow>=40?"#DC2626":"#D97706"}" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.4"/>`);
         }
-        if ((p.blow >= 42 && (i === 0 || p.blow >= pts[i-1].blow)) || i === n - 1) {
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.min(PB-6, y+15).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="800" font-family="var(--font-mono)" fill="${p.blow>=40?"#DC2626":"#B45309"}">${Math.round(p.blow)}%</text>`);
+        const showPct = ((p.blow >= 42 && (i === 0 || i === n - 1 || (p.blow >= pts[i-1].blow && p.blow >= pts[i+1].blow))) || i === n - 1 || i === curI);
+        if (showPct && bLblX.every(px => Math.abs(px - x) >= 46)) {
+          bLblX.push(x);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T2_TOP+10, y-7).toFixed(1)}" text-anchor="middle" font-size="9.6" font-weight="800" font-family="var(--font-mono)" fill="${p.blow>=40?"#DC2626":"#B45309"}">${Math.round(p.blow)}%</text>`);
         }
       });
     }
 
-    // X-axis date ticks
+    // X-axis date ticks (shared for both tracks!)
     const stepLbl = Math.max(1, Math.ceil(n / 14));
     pts.forEach((p, i) => {
       if (i % stepLbl === 0 || i === n - 1) {
@@ -3434,9 +3774,9 @@
       }
     });
 
-    // Hover Crosshair
+    // Unified Vertical Crosshair across BOTH tracks
     out.push(`<g id="pulseCross" style="display:none;pointer-events:none;">
-      <line id="pcX" x1="0" y1="${PT}" x2="0" y2="${PB}" stroke="${axisCol}" stroke-width="1.1" stroke-dasharray="3,3"/>
+      <line id="pcX" x1="0" y1="${T1_TOP}" x2="0" y2="${T2_BOT}" stroke="${axisCol}" stroke-width="1.2" stroke-dasharray="3,3"/>
     </g>`);
 
     let svgEl = svgBox.querySelector("svg");
@@ -3455,7 +3795,7 @@
         const rect = s.getBoundingClientRect();
         const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
         const ratio = (sx - PL) / Math.max(1, plotW);
-        return Math.max(0, Math.min(arr.length - 1, Math.round(ratio * (arr.length - 1))));
+        return Math.max(0, Math.min(arr.length - 1, Math.floor(ratio * arr.length)));
       };
       svgBox.addEventListener("mousemove", (e) => {
         const idx = getIdxFromEvent(e);
@@ -3463,15 +3803,16 @@
         const p = arr[idx];
         const s = svgBox.querySelector("svg"), cg = s?.querySelector("#pulseCross");
         if (!p || !cg) return;
-        const cx = PL + (arr.length === 1 ? plotW / 2 : (idx / (arr.length - 1)) * plotW);
+        const cx = PL + (plotW / Math.max(1, arr.length)) * (idx + 0.5);
+        const st = emoStageMeta(p.emo);
         cg.style.display = "block";
         s.querySelector("#pcX").setAttribute("x1", cx); s.querySelector("#pcX").setAttribute("x2", cx);
         if (tipEl) {
           tipEl.innerHTML = `
-            <div class="gt-head"><span>${p.full}</span><span style="color:${p.pct>=0?"#FF8D85":"#6EE2C2"};">上证 ${p.pct>=0?"+":""}${p.pct.toFixed(2)}%</span></div>
-            <div class="gt-row"><span>● 真实涨停家数</span><span style="color:#FF8D85;font-weight:800;">${p.zt} 家</span></div>
-            <div class="gt-row"><span>● 真实跌停家数</span><span style="color:#6EE2C2;font-weight:800;">${p.dt} 家</span></div>
-            <div class="gt-row"><span>● 真实炸板率</span><span style="color:#F2D08A;font-weight:800;">${p.blow.toFixed(1)}%</span></div>
+            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${st.icon} ${Math.round(p.emo)}° ${st.label}</span></div>
+            <div class="gt-row"><span>▲ 真实涨停家数</span><span style="color:#FF8D85;font-weight:800;">${p.zt} 家</span></div>
+            <div class="gt-row"><span>▼ 真实跌停家数</span><span style="color:#6EE2C2;font-weight:800;">${p.dt} 家</span></div>
+            <div class="gt-row"><span>〰 真实炸板率</span><span style="color:${p.blow>=40?"#FF8D85":"#F2D08A"};font-weight:800;">${p.blow.toFixed(1)}%</span></div>
             <div class="gt-row"><span>当日最高连板</span><span><b>${p.maxB}板 · ${p.topName}</b></span></div>
             <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击切换全页至当日复盘（支持撤回）</div>
           `;
@@ -5784,11 +6125,16 @@
     b.classList.toggle("active", ST.ztBlowOn[k]);
     renderZtDtBlowChart();
   });
-  document.getElementById("pulseRangeSeg")?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pulse-days]"); if (!b) return;
-    ST.ztBlowDays = +b.dataset.pulseDays || 40;
-    document.querySelectorAll("#pulseRangeSeg [data-pulse-days]").forEach(x => x.classList.toggle("active", x === b));
-    renderZtDtBlowChart();
+  ["emoRangeSeg", "pulseRangeSeg"].forEach(id => {
+    document.getElementById(id)?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pulse-days]"); if (!b) return;
+      const days = +b.dataset.pulseDays || 40;
+      ST.ztBlowDays = days;
+      document.querySelectorAll("#emoRangeSeg [data-pulse-days], #pulseRangeSeg [data-pulse-days]").forEach(x => {
+        x.classList.toggle("active", +x.dataset.pulseDays === days);
+      });
+      renderZtDtBlowChart();
+    });
   });
   document.getElementById("ladderViewSeg")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ladder-view]"); if (!b) return;
