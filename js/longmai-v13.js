@@ -1295,10 +1295,15 @@
     const theme = (rObj?.plate || "").trim() || cur.sector || "--";
     const anom = (lm?.ST?.anomList || []).find(a => a.s?.code === cur.code);
     const regTxt = anom
-      ? (anom.tierLv === 1 ? "⚠ 已触严重异动"
-        : anom.tierLv === 2 ? `🔥 明日必触 (压≤${anom.w10.trigPrice.toFixed(2)})`
-        : anom.tierLv === 3 ? `警戒 · 剩${Math.min(anom.w10.remBoards, anom.w30.remBoards)}板`
-        : `✓ 安全 (10D +${anom.w10.dev}%)`)
+      ? (() => {
+          const cs = [anom.w10?.trigPrice, anom.w30?.trigPrice].filter(v => Number.isFinite(v) && v > 0);
+          const cp = cs.length ? Math.min(...cs) : 0;
+          const mr = cp > 0 && anom.lastC > 0 ? +(((cp - anom.lastC) / anom.lastC) * 100).toFixed(1) : null;
+          if (anom.tierLv === 1) return "⚠ 已触严重异动";
+          if (anom.tierLv === 2) return `🔥 明日涨幅禁超${mr != null ? (mr >= 0 ? "+" : "") + mr + "%" : ""} (≤${cp.toFixed(2)})`;
+          if (anom.tierLv === 3) return `警戒 · 剩${Math.min(anom.w10.remBoards, anom.w30.remBoards)}板${mr != null ? ` (触+${mr}%)` : ""}`;
+          return `✓ 安全 (10D +${anom.w10.dev}%)`;
+        })()
       : (cur.hasHardRed ? "⚠ 关注异动红线" : "✓ 暂无红线压制");
     const regCol = anom ? (anom.tierLv <= 2 ? "#C8232C" : anom.tierLv === 3 ? "#C97A16" : "#0E9F6E") : "var(--ink-2)";
     const yzRow = LM13.yzCache?.rows?.find?.(r => r.code === cur.code);
@@ -1550,6 +1555,263 @@
   }
 
   // =========================================================================
+  // v16.0 WEAPON #10: 晋级与断板全景天梯（看盘吧Pro模式：上板重点高亮 × 未上板灰色对比）
+  // =========================================================================
+  LM13.kpMode = "both";     // "both" (上板+断板对比) | "win" (仅看已上板)
+  LM13.kpShow1B = false;    // 是否在底部展开 1板 首板全池
+  LM13.kpQuery = "";
+  LM13.kpExpandedFloors = new Set();
+
+  function buildMiniSparkSvg(isWin, isYizi, pct, openPct, highPct, lowPct) {
+    if (isWin) {
+      const col = "#C8232C";
+      if (isYizi) {
+        return `<svg viewBox="0 0 88 14" width="88" height="14" aria-hidden="true"><line x1="2" y1="3" x2="86" y2="3" stroke="${col}" stroke-width="2" stroke-linecap="round"/><circle cx="84" cy="3" r="2" fill="${col}"/></svg>`;
+      }
+      return `<svg viewBox="0 0 88 14" width="88" height="14" aria-hidden="true"><polyline points="2,11 22,9 44,6 60,3 86,3" fill="none" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    const p = Number.isFinite(pct) ? pct : 0;
+    const op = Number.isFinite(openPct) ? openPct : p * 0.5;
+    const hi = Number.isFinite(highPct) ? highPct : Math.max(op, p) + 1.2;
+    const lo = Number.isFinite(lowPct) ? lowPct : Math.min(op, p) - 1.2;
+    const span = Math.max(4, hi - lo);
+    const yOf = (v) => +(12 - ((v - lo) / span) * 10).toFixed(1);
+    const col = p > 0.2 ? "#E17B80" : p < -0.2 ? "#52A884" : "#94A3B8";
+    return `<svg viewBox="0 0 88 14" width="88" height="14" aria-hidden="true"><polyline points="2,${yOf(op)} 30,${yOf(hi)} 58,${yOf(lo)} 86,${yOf(p)}" fill="none" stroke="${col}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  async function renderKanpanbaLadder(skipFetch = false) {
+    const lm = getLM();
+    const box = document.getElementById("p03SubKanpan");
+    if (!lm || !box) return;
+    const ST = lm.ST;
+    const ymd = ST.selectedYmd || ST.latestYmd;
+    const cur = ST.dayCache?.get(ymd);
+    if (!cur) {
+      box.innerHTML = `<div class="glass-card" style="padding:22px;text-align:center;color:var(--ink-3);font-size:12px;">正在加载当日涨停梯队数据...</div>`;
+      return;
+    }
+
+    const sseIdx = (ST.sseBars || []).findIndex(b => b.ymd === ymd);
+    const prevYmd = sseIdx > 0 ? ST.sseBars[sseIdx - 1]?.ymd : "";
+    let prevEntry = prevYmd ? ST.dayCache?.get(prevYmd) : null;
+    if (prevYmd && !prevEntry?.zt?.pool?.length && !skipFetch && lm.ensureDayPools) {
+      box.innerHTML = `<div class="glass-card" style="padding:20px;text-align:center;color:var(--ink-3);font-size:12px;">正在同步昨日连板池以计算各层晋级率与断板灰卡...</div>`;
+      try { await lm.ensureDayPools([prevYmd]); } catch {}
+      prevEntry = ST.dayCache?.get(prevYmd);
+    }
+
+    const plateOf = (code, fallback) => {
+      const rObj = window.V9?.reasonMap?.get(code);
+      return (rObj?.plate || "").trim() || fallback || "其他";
+    };
+    const fmtFbt = (fbt) => {
+      const s = String(fbt || "").padStart(6, "0");
+      return s.length >= 4 && +fbt > 0 ? `${s.slice(0, 2)}:${s.slice(2, 4)}` : "--:--";
+    };
+
+    const todayZt = cur.zt?.pool || [];
+    const todayZbMap = new Map((cur.zb?.pool || []).map(x => [String(x.c), x]));
+    const todayDtMap = new Map((cur.dt?.pool || []).map(x => [String(x.c), x]));
+    const uMap = new Map((ST.unifiedStocks || []).map(s => [s.code, s]));
+    const todayZtCodes = new Set(todayZt.map(x => String(x.c)));
+
+    const prevZt = prevEntry?.zt?.pool || [];
+    const failedAll = prevZt.filter(x => !todayZtCodes.has(String(x.c)));
+
+    // Fetch live today % for failed challengers when viewing latest day
+    const isLatest = ymd === ST.latestYmd;
+    if (isLatest && !skipFetch && failedAll.length) {
+      const needQ = failedAll.map(x => String(x.c)).filter(c => !todayZbMap.has(c) && !todayDtMap.has(c) && !uMap.has(c) && !LM13.lastBatchQuotes.has(c));
+      if (needQ.length) {
+        fetchTencentBatchQuotes(needQ).then(() => {
+          if (window.V9?.p03Sub === "kanpan") renderKanpanbaLadder(true);
+        });
+      }
+    }
+
+    // Group winners by today's lbc (2B..maxB, and 1B) and failures by target floor (prevLbc + 1)
+    const winByFloor = new Map();
+    const failByFloor = new Map();
+    let maxFloor = 2;
+
+    todayZt.forEach(x => {
+      const b = Math.max(1, +x.lbc || 1);
+      if (b > maxFloor) maxFloor = b;
+      if (!winByFloor.has(b)) winByFloor.set(b, []);
+      winByFloor.get(b).push(x);
+    });
+    failedAll.forEach(x => {
+      const targetB = Math.max(2, (+x.lbc || 1) + 1);
+      if (targetB > maxFloor) maxFloor = targetB;
+      if (!failByFloor.has(targetB)) failByFloor.set(targetB, []);
+      failByFloor.get(targetB).push(x);
+    });
+
+    const total2BWin = todayZt.filter(x => (+x.lbc || 1) >= 2).length;
+    const totalPrevAll = prevZt.length;
+    const overallRate = totalPrevAll > 0 ? Math.round((total2BWin / totalPrevAll) * 100) : 0;
+    const total1B = (winByFloor.get(1) || []).length;
+    const q = String(LM13.kpQuery || "").trim().toLowerCase();
+
+    const floorNums = [];
+    for (let h = maxFloor; h >= 2; h--) {
+      if ((winByFloor.get(h)?.length || 0) > 0 || (failByFloor.get(h)?.length || 0) > 0) floorNums.push(h);
+    }
+    if (LM13.kpShow1B && total1B > 0) floorNums.push(1);
+
+    const matchQ = (code, name, theme) => {
+      if (!q) return true;
+      return String(name || "").toLowerCase().includes(q) || String(code || "").includes(q) || String(theme || "").toLowerCase().includes(q);
+    };
+
+    const floorsHtml = floorNums.map(h => {
+      const rawWins = (winByFloor.get(h) || []).slice().sort((a, b) => (+a.fbt || 999999) - (+b.fbt || 999999) || (+b.fund || 0) - (+a.fund || 0));
+      const rawFails = h >= 2 ? (failByFloor.get(h) || []).slice() : [];
+
+      const failItems = rawFails.map(x => {
+        const c = String(x.c);
+        const zb = todayZbMap.get(c);
+        const dt = todayDtMap.get(c);
+        const u = uMap.get(c);
+        const qt = LM13.lastBatchQuotes.get(c);
+        const pct = zb ? +zb.zdp : dt ? +dt.zdp : u ? +u.pct : (isLatest && qt ? qt.pct : null);
+        const openPct = isLatest && qt ? qt.openPct : null;
+        const highPct = isLatest && qt && qt.prev > 0 ? +(((qt.high - qt.prev) / qt.prev) * 100).toFixed(2) : null;
+        const lowPct = isLatest && qt && qt.prev > 0 ? +(((qt.low - qt.prev) / qt.prev) * 100).toFixed(2) : null;
+        const theme = plateOf(c, x.hybk);
+        return { x, c, name: x.n || c, pct, openPct, highPct, lowPct, isZb: !!zb, isDt: !!dt, theme };
+      }).sort((a, b) => (b.isZb ? 1 : 0) - (a.isZb ? 1 : 0) || (b.pct ?? -99) - (a.pct ?? -99));
+
+      const wins = rawWins.filter(x => matchQ(x.c, x.n, plateOf(String(x.c), x.hybk)));
+      const fails = LM13.kpMode === "win" ? [] : failItems.filter(it => matchQ(it.c, it.name, it.theme));
+      if (q && !wins.length && !fails.length) return "";
+
+      const prevDenom = rawWins.length + rawFails.length;
+      const promoPct = h >= 2 && prevDenom > 0 ? Math.round((rawWins.length / prevDenom) * 100) : null;
+      const pCls = rawWins.length === 0 ? "kp-p-zero"
+        : h === 1 ? "kp-p-1"
+        : h >= 5 ? "kp-p-top"
+        : h === 4 ? "kp-p-4"
+        : h === 3 ? "kp-p-3" : "kp-p-2";
+
+      const isExp = LM13.kpExpandedFloors.has(h) || !!q;
+      const failLim = isExp ? fails.length : (h === 2 ? 12 : 18);
+      const visFails = fails.slice(0, failLim);
+      const hiddenFails = Math.max(0, fails.length - visFails.length);
+
+      const winCards = wins.map(x => {
+        const c = String(x.c);
+        const fbt = +x.fbt || 0;
+        const zbc = +x.zbc || 0;
+        const is20 = c.startsWith("300") || c.startsWith("301") || c.startsWith("688");
+        const isYizi = fbt > 0 && fbt <= 92600 && zbc === 0;
+        const isT = fbt > 0 && fbt <= 92600 && zbc > 0;
+        const tagTxt = h === 1 ? (is20 ? "20cm首板" : isYizi ? "一字首板" : "首板")
+          : isYizi ? "一字板" : isT ? "T字板" : is20 ? "20cm板" : "换手板";
+        const tagCls = h === 1 ? "kp-tag-1b" : isYizi ? "kp-tag-yizi" : "kp-tag-turn";
+        const theme = plateOf(c, x.hybk);
+        const fundYi = ((+x.fund || 0) / 1e8).toFixed(2);
+        return `
+          <div class="kp-card ${h === 1 ? "kp-win-1b" : "kp-win"}" data-kp-code="${c}" data-kp-name="${esc(x.n || c)}" title="${esc(x.n)} ${c} · 首封 ${fmtFbt(fbt)} · 封单 ${fundYi}亿 · ${esc(theme)}">
+            <div class="kp-top-row">
+              <span class="kp-tag ${tagCls}">${tagTxt}</span>
+              <span class="kp-time">${fmtFbt(fbt)}</span>
+            </div>
+            <div class="kp-name">${esc(x.n || c)}</div>
+            <div class="kp-spark">${buildMiniSparkSvg(true, isYizi, +x.zdp || 10)}</div>
+            <div class="kp-theme">${esc(theme)}</div>
+          </div>`;
+      }).join("");
+
+      const failCards = visFails.map(it => {
+        const pctStr = it.pct != null ? `${it.pct >= 0 ? "+" : ""}${it.pct.toFixed(2)}%` : "断板";
+        const pctCol = it.pct == null ? "#94A3B8" : it.pct >= 0 ? "#D9777B" : "#499F7C";
+        return `
+          <div class="kp-card kp-fail" data-kp-code="${it.c}" data-kp-name="${esc(it.name)}" title="${esc(it.name)} ${it.c} · 昨日${h-1}板今日未晋级 (${pctStr}) · ${esc(it.theme)}">
+            <div class="kp-top-row">
+              <span class="kp-pct" style="color:${pctCol};">${pctStr}</span>
+              ${it.isZb ? `<span class="kp-tag kp-tag-zb">炸板</span>` : it.isDt ? `<span class="kp-tag kp-tag-dt">跌停</span>` : ""}
+            </div>
+            <div class="kp-name">${esc(it.name)}</div>
+            <div class="kp-spark">${buildMiniSparkSvg(false, false, it.pct, it.openPct, it.highPct, it.lowPct)}</div>
+            <div class="kp-theme">${esc(it.theme)}</div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="kp-floor">
+          <div class="kp-pillar ${pCls}">
+            <span class="kp-p-num">${h === 1 ? "首板" : `${h}板`}</span>
+            <span class="kp-p-cnt">${rawWins.length}只</span>
+            ${promoPct !== null ? `<span class="kp-p-rate">${rawWins.length}/${prevDenom} (${promoPct}%)</span>` : `<span class="kp-p-rate">1进2池</span>`}
+          </div>
+          <div class="kp-body">
+            <div class="kp-grid">${winCards}${failCards}</div>
+            ${hiddenFails > 0 ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">还有 ${hiddenFails} 只未晋级灰卡（共 ${fails.length} 只断板）▾</button>` : (isExp && fails.length > (h === 2 ? 12 : 18) && !q ? `<button class="kp-more-btn" data-kp-expand="${h}" type="button">收起未晋级灰卡 ▲</button>` : "")}
+          </div>
+        </div>`;
+    }).filter(Boolean).join("");
+
+    box.innerHTML = `
+      <div class="kp-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13.5px;font-weight:900;color:var(--ink-1);">晋级与断板全景天梯（看盘吧Pro模式）</span>
+          <span class="badge b-red">2板+晋级 ${total2BWin}/${totalPrevAll || "--"} (${overallRate}%)</span>
+          <span style="font-size:11px;color:var(--ink-3);font-weight:600;">红框=今日成功上板（重点） · 灰卡=昨日同梯队断板未晋级</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button class="zbtn ${LM13.kpMode==="both"?"on":""}" data-kp-mode="both" type="button">上板+断板对比</button>
+          <button class="zbtn ${LM13.kpMode==="win"?"on":""}" data-kp-mode="win" type="button">仅看已上板</button>
+          <button class="zbtn ${LM13.kpShow1B?"on":""}" id="btnKpToggle1B" type="button">${LM13.kpShow1B ? "✓ 已含首板全池" : `+ 展开今日首板 (${total1B}只)`}</button>
+          <input class="tl-search" id="kpSearchInput" type="text" value="${esc(LM13.kpQuery)}" placeholder="搜索股名 / 代码 / 题材" />
+        </div>
+      </div>
+      <div class="kp-floors">
+        ${floorsHtml || `<div style="padding:26px;text-align:center;color:var(--ink-3);font-size:12px;">无匹配标的，请清空搜索关键词。</div>`}
+      </div>
+    `;
+
+    box.querySelectorAll("[data-kp-mode]").forEach(b => {
+      b.addEventListener("click", () => { LM13.kpMode = b.dataset.kpMode; renderKanpanbaLadder(true); });
+    });
+    box.querySelector("#btnKpToggle1B")?.addEventListener("click", () => {
+      LM13.kpShow1B = !LM13.kpShow1B;
+      renderKanpanbaLadder(true);
+    });
+    const kInp = box.querySelector("#kpSearchInput");
+    if (kInp) {
+      kInp.addEventListener("input", () => {
+        const pos = kInp.selectionStart;
+        LM13.kpQuery = kInp.value;
+        renderKanpanbaLadder(true);
+        const ni = box.querySelector("#kpSearchInput");
+        if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch {} }
+      });
+    }
+    box.querySelectorAll("[data-kp-expand]").forEach(b => {
+      b.addEventListener("click", () => {
+        const h = +b.dataset.kpExpand;
+        if (LM13.kpExpandedFloors.has(h)) LM13.kpExpandedFloors.delete(h);
+        else LM13.kpExpandedFloors.add(h);
+        renderKanpanbaLadder(true);
+      });
+    });
+    box.querySelectorAll("[data-kp-code]").forEach(el => {
+      el.addEventListener("click", () => {
+        const code = el.dataset.kpCode;
+        const name = el.dataset.kpName || code;
+        if ((ST.unifiedStocks || []).some(s => s.code === code) || ST.anomExtraMap?.has(code)) {
+          lm.openStockDrawerByCode(code);
+        } else {
+          const secid = `${code.startsWith("6") ? 1 : 0}.${code}`;
+          lm.inspectCustomSearchStock?.({ Code: code, Name: name, QuoteID: secid });
+        }
+      });
+    });
+  }
+
+  // =========================================================================
   // BOOTSTRAP & EVENT WIRING (Non-destructive integration with index.html)
   // =========================================================================
   function wireV13() {
@@ -1573,26 +1835,12 @@
     document.getElementById("btnWatchExportEbk")?.addEventListener("click", () => openExportModal("watch"));
     document.getElementById("btnReviewRitual")?.addEventListener("click", () => openRitualModal());
 
-    // 3. Wire Tab 03 5th sub-tab (Youzi LHB Radar) & Sector Synergy Strip
+    // 3. Wire Tab 03 sub-tabs (KanpanbaPro + Youzi LHB Radar + Sector Synergy Strip)
     document.getElementById("p03SubNav")?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-p03-sub]");
       if (!b) return;
       const sub = b.dataset.p03Sub;
-      const yzBox = document.getElementById("p03SubYouzi");
-      if (yzBox) {
-        if (sub === "youzi") {
-          ["p03SubLadder", "p03SubHeatmap", "p03SubIntraday", "p03SubBroken"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.style.display = "none";
-          });
-          yzBox.style.display = "flex";
-          document.querySelectorAll("#p03SubNav [data-p03-sub]").forEach(x => x.classList.toggle("active", x === b));
-          renderYouziRadar(false);
-        } else {
-          yzBox.style.display = "none";
-          if (sub === "ladder") setTimeout(renderSectorSynergyBar, 80);
-        }
-      }
+      if (sub === "ladder") setTimeout(renderSectorSynergyBar, 80);
     });
     document.querySelectorAll('[data-tab-go="p03"]').forEach(btn => {
       btn.addEventListener("click", () => setTimeout(renderSectorSynergyBar, 120));
@@ -1614,24 +1862,17 @@
       injectCatchupButtonsIntoAnomGrid();
     }
 
-    // 6. Observe #stockDrawer to inject live Sector Synergy strip when any stock opens
+    // 6. Observe #stockDrawer to inject live 4-Signal Dragon DNA strip when any stock opens
     const dr = document.getElementById("stockDrawer");
     if (dr) {
       const drMo = new MutationObserver(() => { if (dr.classList.contains("open")) injectDrawerSynergy(); });
       drMo.observe(dr, { attributes: true, attributeFilter: ["class"] });
     }
 
-    // 7. Hook Tab 06 click & journal updates for Weapon #5 Equity Attribution
-    document.querySelectorAll('[data-tab-go="p06"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(renderEquityAttribution, 80));
-    });
-    document.getElementById("btnAddJournal")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
-    document.getElementById("jTbody")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
-
-    // 8. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
+    // 7. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
     injectMobileDock();
 
-    // 9. Keep Tab 01 3-Second Command Strip synced when switching back to Tab 01
+    // 8. Keep Tab 01 3-Second Command Strip synced when switching back to Tab 01
     document.querySelectorAll('[data-tab-go="p01"]').forEach(btn => {
       btn.addEventListener("click", () => setTimeout(renderTab01CommandStrip, 80));
     });
@@ -1640,7 +1881,6 @@
     setTimeout(() => {
       renderTab01CommandStrip();
       renderSectorSynergyBar();
-      renderEquityAttribution();
       injectCatchupButtonsIntoAnomGrid();
       runSentinelScan(false);
     }, 3200);
@@ -1657,6 +1897,7 @@
     runSentinelScan,
     openCatchupForCode,
     renderYouziRadar,
+    renderKanpanbaLadder,
     renderEquityAttribution,
     renderSectorSynergyBar,
     renderTab01CommandStrip,

@@ -306,6 +306,8 @@
       if (V9.p03Sub === "intraday") {
         const bi = document.getElementById("p03SubIntraday");
         if (bi) renderIntradayTimelineAndNews(bi);
+      } else if (V9.p03Sub === "kanpan") {
+        window.LM13?.renderKanpanbaLadder?.(false);
       }
     } catch {}
   }
@@ -443,8 +445,7 @@
 
   function renderSimilarDaysAndTrainer() {
     const simEl = document.getElementById("similarDaysCard");
-    const trEl = document.getElementById("blindTrainerCard");
-    if (!simEl || !trEl) return;
+    if (!simEl) return;
 
     const cur = LM.ST.dayCache.get(LM.ST.selectedYmd);
     const bars = LM.ST.sseBars || [];
@@ -895,20 +896,35 @@
   function renderP03SubContent() {
     const nav = document.getElementById("p03SubNav");
     const boxLadder = document.getElementById("p03SubLadder");
+    const boxKanpan = document.getElementById("p03SubKanpan");
     const boxHeat = document.getElementById("p03SubHeatmap");
     const boxIntra = document.getElementById("p03SubIntraday");
     const boxBroken = document.getElementById("p03SubBroken");
+    const boxYouzi = document.getElementById("p03SubYouzi");
     if (!nav || !boxLadder) return;
 
     nav.querySelectorAll("[data-p03-sub]").forEach(b => b.classList.toggle("active", b.dataset.p03Sub === V9.p03Sub));
     boxLadder.style.display = V9.p03Sub === "ladder" ? "flex" : "none";
+    if (boxKanpan) boxKanpan.style.display = V9.p03Sub === "kanpan" ? "flex" : "none";
     boxHeat.style.display = V9.p03Sub === "heatmap" ? "flex" : "none";
     boxIntra.style.display = V9.p03Sub === "intraday" ? "flex" : "none";
     boxBroken.style.display = V9.p03Sub === "broken" ? "flex" : "none";
+    if (boxYouzi) boxYouzi.style.display = V9.p03Sub === "youzi" ? "flex" : "none";
 
+    if (V9.p03Sub === "ladder") {
+      requestAnimationFrame(() => {
+        const w = document.getElementById("exScrollWrap");
+        if (w && window._exNeedsSnapRight !== false) {
+          w.scrollLeft = Math.max(0, w.scrollWidth - w.clientWidth);
+          window._exNeedsSnapRight = false;
+        }
+      });
+    }
+    if (V9.p03Sub === "kanpan") window.LM13?.renderKanpanbaLadder?.(false);
     if (V9.p03Sub === "heatmap") renderSectorHeatmapAndBonds(boxHeat);
     if (V9.p03Sub === "intraday") renderIntradayTimelineAndNews(boxIntra);
     if (V9.p03Sub === "broken") renderBrokenAndNukePool(boxBroken);
+    if (V9.p03Sub === "youzi") window.LM13?.renderYouziRadar?.(false);
   }
 
   async function backfill10DaysForHeatmap() {

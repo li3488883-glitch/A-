@@ -1871,6 +1871,214 @@ html.dark .tl-plate {
   color: rgba(255, 255, 255, 0.70);
 }
 
+/* =========================================================================
+   v16.0 KANPANBA-PRO PROMOTION & FAILED-BOARD PANORAMA LADDER (看盘吧Pro模式)
+   ========================================================================= */
+.kp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.kp-floors {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+}
+.kp-floor {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+.kp-floor:last-child { border-bottom: none; }
+
+.kp-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 6px;
+  text-align: center;
+  color: #FFFFFF;
+  border-right: 1px solid var(--border);
+}
+.kp-pillar.kp-p-top  { background: linear-gradient(180deg, #991B1B 0%, #7F1D1D 100%); }
+.kp-pillar.kp-p-4    { background: linear-gradient(180deg, #C8232C 0%, #B01C24 100%); }
+.kp-pillar.kp-p-3    { background: linear-gradient(180deg, #DC3840 0%, #C62B33 100%); }
+.kp-pillar.kp-p-2    { background: linear-gradient(180deg, #E8646B 0%, #D94F57 100%); }
+.kp-pillar.kp-p-1    { background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%); }
+.kp-pillar.kp-p-zero { background: #E5E7EB; color: #374151; }
+html.dark .kp-pillar.kp-p-zero { background: #27272A; color: #A1A1AA; }
+
+.kp-p-num { font-size: 16px; font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; }
+.kp-p-cnt { font-size: 11px; font-weight: 700; opacity: 0.92; font-family: var(--font-mono); }
+.kp-p-rate {
+  font-size: 9.4px; font-weight: 700; font-family: var(--font-mono);
+  padding: 1px 5px; border-radius: 99px; background: rgba(0, 0, 0, 0.20);
+}
+.kp-pillar.kp-p-zero .kp-p-rate { background: rgba(0, 0, 0, 0.08); }
+
+.kp-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.kp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 7px;
+}
+
+/* Promoted Winner Card (重点高亮标注) */
+.kp-card {
+  border-radius: 8px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  min-width: 0;
+  text-align: center;
+}
+.kp-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08);
+}
+.kp-card.kp-win {
+  background: linear-gradient(180deg, #FFF7F7 0%, #FFFFFF 100%);
+  border: 1.5px solid rgba(200, 35, 44, 0.42);
+  box-shadow: 0 1px 4px rgba(200, 35, 44, 0.07);
+}
+.kp-card.kp-win:hover {
+  border-color: #C8232C;
+}
+.kp-card.kp-win-1b {
+  background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
+  border: 1.5px solid rgba(37, 99, 235, 0.36);
+}
+/* Failed / Broken Board Card (冷静灰色弱化) */
+.kp-card.kp-fail {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  opacity: 0.84;
+}
+.kp-card.kp-fail:hover {
+  opacity: 1;
+  border-color: #94A3B8;
+}
+
+.kp-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  min-height: 16px;
+}
+.kp-tag {
+  font-size: 9.2px;
+  font-weight: 800;
+  padding: 0.5px 4.5px;
+  border-radius: 3.5px;
+  line-height: 1.35;
+}
+.kp-tag-yizi { background: #C8232C; color: #FFFFFF; }
+.kp-tag-turn { background: #E11D48; color: #FFFFFF; }
+.kp-tag-1b   { background: #2563EB; color: #FFFFFF; }
+.kp-tag-zb   { background: #FEF3C7; color: #B45309; border: 1px solid rgba(217, 119, 6, 0.30); }
+.kp-tag-dt   { background: #DCFCE7; color: #047857; border: 1px solid rgba(5, 150, 105, 0.30); }
+.kp-time {
+  font-family: var(--font-mono);
+  font-size: 9.4px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.kp-pct {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+.kp-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #111827;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kp-card.kp-fail .kp-name {
+  color: #64748B;
+  font-weight: 700;
+}
+.kp-spark {
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kp-theme {
+  font-size: 10px;
+  font-weight: 600;
+  color: #6B7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kp-card.kp-win .kp-theme { color: #9F1239; font-weight: 700; }
+.kp-card.kp-win-1b .kp-theme { color: #1D4ED8; font-weight: 700; }
+.kp-card.kp-fail .kp-theme { color: #94A3B8; }
+
+.kp-more-btn {
+  align-self: flex-end;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px dashed var(--border-strong);
+  background: var(--muted-2);
+  color: var(--ink-2);
+  font-size: 10.6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kp-more-btn:hover { background: var(--muted); color: var(--ink-1); }
+
+/* Dark Mode for KanpanbaPro */
+html.dark .kp-card.kp-win {
+  background: linear-gradient(180deg, rgba(200, 35, 44, 0.24) 0%, #18181D 100%);
+  border-color: rgba(248, 113, 113, 0.50);
+}
+html.dark .kp-card.kp-win-1b {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.24) 0%, #18181D 100%);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+html.dark .kp-card.kp-fail {
+  background: #141418;
+  border-color: rgba(255, 255, 255, 0.08);
+  opacity: 0.78;
+}
+html.dark .kp-name { color: #F4F4F5; }
+html.dark .kp-card.kp-fail .kp-name { color: #71717A; }
+html.dark .kp-card.kp-win .kp-theme { color: #FDA4AF; }
+html.dark .kp-card.kp-win-1b .kp-theme { color: #93C5FD; }
+html.dark .kp-card.kp-fail .kp-theme { color: #52525B; }
+
+@media (max-width: 768px) {
+  .kp-floor { grid-template-columns: 58px minmax(0, 1fr); }
+  .kp-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
+
 
 
 
