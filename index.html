@@ -9,48 +9,48 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v11.2</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v12.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D1423B' stroke-width='3' stroke-linecap='round'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
   <style>
     :root {
-      /* Authentic Shadcn Fintech Neutral OKLCH / Zinc Palette (Light Default) */
-      --bg: #FAFAFA;
+      /* v12.0 Refined Institutional Fintech Palette (Warm Mist Light Default) */
+      --bg: #F5F6F8;
       --surface: #FFFFFF;
       --card: #FFFFFF;
-      --muted: #F4F4F5;
-      --muted-2: #F8F8FA;
-      --border: #E4E4E7;
-      --border-strong: #D4D4D8;
-      --ink-1: #09090B;
-      --ink-2: #52525B;
-      --ink-3: #71717A;
-      --primary: #09090B;
-      --primary-fg: #FAFAFA;
-      --sidebar-bg: #FAFAFA;
-      --sidebar-active: #F1F1F4;
+      --muted: #F0F2F5;
+      --muted-2: #F8F9FB;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --ink-1: #111827;
+      --ink-2: #4B5563;
+      --ink-3: #6B7280;
+      --primary: #111827;
+      --primary-fg: #FFFFFF;
+      --sidebar-bg: #F5F6F8;
+      --sidebar-active: #ECEEF2;
       --chart-bg: #FFFFFF;
-      --chart-band: #F4F4F5;
-      --shadow-sm: 0 1px 2px rgba(9, 9, 11, 0.04);
-      --shadow-md: 0 6px 20px rgba(9, 9, 11, 0.06), 0 1px 3px rgba(9, 9, 11, 0.04);
-      --shadow-lg: 0 20px 50px rgba(9, 9, 11, 0.14);
+      --chart-band: #F5F6F8;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.035), 0 1px 1px rgba(15, 23, 42, 0.02);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+      --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
 
-      /* Strict Semantic Market Colors (A-Share Red=Up, Green=Down/Safe) */
-      --red: #DC2626;
-      --red-soft: rgba(220, 38, 38, 0.09);
-      --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.09);
-      --blue: #2563EB;
-      --blue-soft: rgba(37, 99, 235, 0.09);
-      --gold: #D97706;
-      --gold-soft: rgba(217, 119, 6, 0.10);
-      --purple: #7C3AED;
-      --rose: #E11D48;
+      /* Low-Saturation Institutional Market Colors (Calm Crimson / Jade / Steel Blue / Muted Amber) */
+      --red: #D9383E;
+      --red-soft: rgba(217, 56, 62, 0.08);
+      --green: #0E9F6E;
+      --green-soft: rgba(14, 159, 110, 0.08);
+      --blue: #2B6CB0;
+      --blue-soft: rgba(43, 108, 176, 0.08);
+      --gold: #C97A16;
+      --gold-soft: rgba(201, 122, 22, 0.09);
+      --purple: #6D4AFF;
+      --rose: #D9385A;
 
       --radius: 10px;
       --radius-lg: 14px;
-      --sidebar-w: 238px;
+      --sidebar-w: 232px;
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
       --font-sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-serif: "Inter", "PingFang SC", "Noto Sans SC", -apple-system, sans-serif;
@@ -58,34 +58,34 @@
     }
 
     html.dark {
-      --bg: #09090B;
-      --surface: #111114;
-      --card: #16161A;
-      --muted: #222227;
-      --muted-2: #1C1C21;
-      --border: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --ink-1: #FAFAFA;
-      --ink-2: #A1A1AA;
-      --ink-3: #71717A;
-      --primary: #FAFAFA;
-      --primary-fg: #09090B;
-      --sidebar-bg: #09090B;
-      --sidebar-active: #1D1D22;
-      --chart-bg: #131317;
-      --chart-band: #1B1B20;
+      --bg: #0B0E14;
+      --surface: #11151E;
+      --card: #141923;
+      --muted: #1E2432;
+      --muted-2: #181D29;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink-1: #F3F4F6;
+      --ink-2: #9CA3AF;
+      --ink-3: #6B7280;
+      --primary: #F3F4F6;
+      --primary-fg: #0B0E14;
+      --sidebar-bg: #0B0E14;
+      --sidebar-active: #191F2C;
+      --chart-bg: #121721;
+      --chart-band: #181E2A;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
       --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
 
-      --red: #F87171;
-      --red-soft: rgba(248, 113, 113, 0.14);
-      --green: #34D399;
-      --green-soft: rgba(52, 211, 153, 0.14);
-      --blue: #60A5FA;
-      --blue-soft: rgba(96, 165, 250, 0.14);
-      --gold: #FBBF24;
-      --gold-soft: rgba(251, 191, 36, 0.14);
+      --red: #E55358;
+      --red-soft: rgba(229, 83, 88, 0.14);
+      --green: #1EB980;
+      --green-soft: rgba(30, 185, 128, 0.14);
+      --blue: #5B9BF3;
+      --blue-soft: rgba(91, 155, 243, 0.14);
+      --gold: #E5A93C;
+      --gold-soft: rgba(229, 169, 60, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -391,25 +391,27 @@
       font-weight: 600; font-size: 14px; color: var(--ink-1); letter-spacing: -0.01em;
     }
     .chart-toolbar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      background: var(--muted-2); border: 1px solid var(--border); border-radius: 9px;
-      padding: 6px 10px; margin-bottom: 8px; font-size: 11px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 8px;
+      background: transparent; border: none; border-bottom: 1px solid var(--border); border-radius: 0;
+      padding: 0 0 10px 0; margin-bottom: 8px; font-size: 11.2px;
+      min-height: 34px;
     }
-    .ma-group, .zoom-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    @media (max-width: 900px) { .chart-toolbar { flex-wrap: wrap; } }
+    .ma-group, .zoom-group { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
     .ma-pill {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--ink-1);
+      display: inline-flex; align-items: center; gap: 4px; padding: 2.5px 7px; border-radius: 6px;
+      border: 1px solid transparent; background: transparent; color: var(--ink-2);
       font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; cursor: pointer; user-select: none;
       transition: all 0.14s ease;
     }
-    .ma-pill:hover { border-color: var(--border-strong); }
-    .ma-pill.off { opacity: 0.36; text-decoration: line-through; }
-    .ma-dot { width: 8px; height: 2.5px; border-radius: 2px; display: inline-block; }
+    .ma-pill:hover { background: var(--muted); color: var(--ink-1); }
+    .ma-pill.off { opacity: 0.34; text-decoration: line-through; }
+    .ma-dot { width: 7px; height: 2.5px; border-radius: 2px; display: inline-block; }
 
     .zbtn {
-      background: var(--surface); border: 1px solid var(--border); color: var(--ink-2);
-      border-radius: 7px; padding: 4px 10px; font-size: 11.2px; font-weight: 600;
-      cursor: pointer; font-family: inherit; transition: all 0.14s ease;
+      background: transparent; border: 1px solid var(--border); color: var(--ink-2);
+      border-radius: 7px; padding: 3.5px 9px; font-size: 11px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.14s ease; white-space: nowrap;
     }
     .zbtn:hover { background: var(--muted); color: var(--ink-1); border-color: var(--border-strong); }
     .zbtn.on { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
@@ -417,13 +419,13 @@
     .hud-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--ink-2);
-      padding: 6px 10px; background: var(--muted-2); border: 1px solid var(--border);
-      border-radius: 8px; margin-bottom: 6px; min-height: 28px;
+      padding: 2px 0 6px 0; background: transparent; border: none;
+      border-radius: 0; margin-bottom: 2px; min-height: 22px;
     }
     .scrub-bar {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px;
-      padding: 6px 10px; background: var(--muted-2); border: 1px solid var(--border);
-      border-radius: 8px; font-size: 11px; color: var(--ink-2); font-weight: 600;
+      display: flex; align-items: center; flex-wrap: nowrap; gap: 8px 10px; margin-top: 8px;
+      padding: 8px 0 0 0; background: transparent; border: none; border-top: 1px solid var(--border);
+      border-radius: 0; font-size: 11px; color: var(--ink-3); font-weight: 600;
     }
     .svg-box { position: relative; width: 100%; user-select: none; }
     .svg-box.pannable { cursor: grab; }
@@ -1153,7 +1155,30 @@
     /* =========================================================================
        v10.0 FULL-WIDTH HERO + FULLSCREEN CINEMA + 3-COL INTEL + SOP DRAWER
        ========================================================================= */
-    #heroChartHome { width: 100%; }
+    #heroChartHome { width: 100%; min-width: 0; }
+    /* v12.0 Above-the-Fold Command Cockpit: Hero K-Line (Left) + Emotion Core & Point-1 (Right) */
+    .hero-cockpit-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 336px;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .hero-cockpit-grid .p1-item { font-size: 10.2px; padding: 4px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-cockpit-grid > * { min-width: 0; }
+    .hero-cockpit-grid #heroChartCard { height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+    @media (max-width: 1220px) {
+      .hero-cockpit-grid { grid-template-columns: 1fr; }
+    }
+    .intel-2col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .intel-2col > section { min-width: 0; }
+    @media (max-width: 980px) {
+      .intel-2col { grid-template-columns: 1fr; }
+    }
     .hero-intel-3col {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1299,40 +1324,41 @@
     .spark-cell { padding: 3px 4px; background: var(--muted-2); border-radius: 7px; border: 1px solid var(--border); }
     .spark-cell svg { height: 44px; width: 100%; display: block; }
 
-    /* Dedicated Full-Width ZT/DT/BlowRate Emotion Pulse Card */
+    /* v12.0 De-Nested Live Crosshair Readout Strip & Minimalist Signal Dots */
+    .sig-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .pulse-kpi-strip {
       display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-      padding: 7px 12px; border-radius: 9px;
-      background: var(--muted-2); border: 1px solid var(--border);
-      font-size: 11.8px; font-weight: 600;
+      padding: 4px 0 8px 0; border-radius: 0;
+      background: transparent; border: none; border-bottom: 1px solid var(--border);
+      font-size: 11.4px; font-weight: 600; color: var(--ink-2);
     }
-    .pk-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .pk-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-    .pk-val { font-family: var(--font-mono); font-size: 14px; font-weight: 800; }
-    .pk-delta { font-family: var(--font-mono); font-size: 10.6px; font-weight: 700; padding: 1px 5px; border-radius: 5px; }
+    .pk-pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .pk-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .pk-val { font-family: var(--font-mono); font-size: 13px; font-weight: 800; }
+    .pk-delta { font-family: var(--font-mono); font-size: 10.2px; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
 
-    /* v11.2 7-Day Emotion Temperature Cycle Strip Cards */
+    /* v12.0 Minimalist 7-Day Emotion Temperature Strip Cards */
     .emo-7d-strip {
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
     }
     .emo-7d-card {
-      border-radius: 10px; padding: 7px 9px; border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px; border: 1px solid var(--border);
       background: var(--muted-2); cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
       display: flex; flex-direction: column; gap: 3px; min-width: 0;
     }
-    .emo-7d-card:hover { transform: translateY(-1px); border-color: var(--ink-3); box-shadow: var(--shadow-sm); }
+    .emo-7d-card:hover { transform: translateY(-1px); border-color: var(--border-strong); background: var(--card); }
     .emo-7d-card.active {
-      border-width: 1.6px; box-shadow: 0 2px 10px rgba(220, 38, 38, 0.13);
-      background: var(--card);
+      border-width: 1.5px; background: var(--card);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
     }
     .e7-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10.2px; }
-    .e7-date { font-family: var(--font-mono); font-weight: 700; color: var(--ink-2); }
-    .e7-tag { font-size: 9.6px; font-weight: 800; padding: 0.5px 5px; border-radius: 5px; white-space: nowrap; }
-    .e7-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
-    .e7-deg { font-family: var(--font-mono); font-size: 18px; font-weight: 800; line-height: 1.1; }
-    .e7-chg { font-family: var(--font-mono); font-size: 9.8px; font-weight: 700; }
-    .e7-bar-track { height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 1px; }
+    .e7-date { font-family: var(--font-mono); font-weight: 700; color: var(--ink-3); }
+    .e7-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 9.8px; font-weight: 700; white-space: nowrap; }
+    .e7-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 1px; }
+    .e7-deg { font-family: var(--font-mono); font-size: 19px; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; }
+    .e7-chg { font-family: var(--font-mono); font-size: 10px; font-weight: 700; }
+    .e7-bar-track { height: 3px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 2px; }
     .e7-bar-fill { height: 100%; border-radius: 99px; }
     .e7-sub { font-family: var(--font-mono); font-size: 9.4px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 960px) {
@@ -1340,6 +1366,18 @@
     }
     @media (max-width: 560px) {
       .emo-7d-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* v12.0 Cold-Boot Shimmer Skeleton */
+    @keyframes lmShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .lm-skel {
+      display: block; border-radius: 8px;
+      background: linear-gradient(90deg, var(--muted) 25%, var(--muted-2) 50%, var(--muted) 75%);
+      background-size: 200% 100%;
+      animation: lmShimmer 1.35s ease-in-out infinite;
     }
 
     /* Tier Header inside High-Density Ladder Table */
@@ -1600,44 +1638,103 @@
             <!-- WORKSPACE 01: FULL-WIDTH HERO K-LINE × 160-DAY REAL S-CURVE -->
             <div class="tab-panel active" id="panel-p01">
               <div class="sec-h" id="sec01">
-                <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线 × 160 日全量真实 S 型情绪周期</span></div>
-                <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 点击任意历史日自动定位并支持「↩ 撤回」 · 右侧支持「◧ 收起侧栏」与「⛶ 最大屏观看」</span>
+                <div class="sec-t"><span class="sec-n">01</span><span>大盘交互 K 线 · 160 日情绪周期</span></div>
+                <span class="sec-sub">滚轮缩放 / 拖拽滑动 · 点击任意交易日切换复盘</span>
               </div>
               <div class="regime-bar" id="regimeRouterBar">
-                <div class="rr-left"><span class="badge b-blue">正在直连全市场涨跌家数、白黄线与昨连板(BK0816)...</span></div>
+                <div class="rr-left"><span class="sig-dot" style="background:var(--blue);"></span><span style="font-size:11.4px;color:var(--ink-3);font-weight:600;">情绪风格路由：正在同步全市场涨跌家数、黄白线剪刀差与昨连板 (BK0816)...</span></div>
               </div>
               <div><a class="zbtn ai-recap-entry" href="#aiRecap">AI 复盘 ↓</a></div>
 
-              <!-- 100% FULL-WIDTH HERO CHART (Never Squeezed on Laptops!) -->
-              <div id="heroChartHome">
-                <section class="glass-card" id="heroChartCard" style="min-width:0;">
-                  <div class="chart-toolbar">
-                    <div class="ma-group" id="heroMaToggles"></div>
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                      <span id="heroCurBadge" class="badge b-dark">--</span>
-                      <div class="zoom-group">
-                        <button class="zbtn" id="btnUndoDate" type="button" style="display:none;color:var(--blue);border-color:rgba(37,99,235,0.35);background:var(--blue-soft);" title="撤回至上一个复盘日期">↩ 撤回</button>
-                        <button class="zbtn" id="heroZoomIn" type="button">＋ 放大</button>
-                        <button class="zbtn" id="heroZoomOut" type="button">－ 缩小</button>
-                        <button class="zbtn" id="heroReset" type="button">⟲ 默认26日</button>
-                        <button class="zbtn" id="btnHeroSidebar" type="button" title="收起或展开左侧边栏获得最大宽屏视野">◧ 收起侧栏</button>
-                        <button class="zbtn on" id="btnHeroFullscreen" type="button" title="弹出 96% 最大屏沉浸看盘模式 (Esc退出)">⛶ 最大屏观看</button>
+              <!-- v12.0 ABOVE-THE-FOLD COMMAND COCKPIT: HERO K-LINE (LEFT) + TODAY'S EMOTION GAUGE & POINT-1 (RIGHT) -->
+              <div class="hero-cockpit-grid">
+                <div id="heroChartHome">
+                  <section class="glass-card" id="heroChartCard" style="min-width:0;">
+                    <div class="chart-toolbar">
+                      <div class="ma-group" id="heroMaToggles"></div>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">
+                        <span id="heroCurBadge" class="badge b-dark">--</span>
+                        <div class="zoom-group">
+                          <button class="zbtn" id="btnUndoDate" type="button" style="display:none;color:var(--blue);border-color:rgba(43,108,176,0.3);background:var(--blue-soft);" title="撤回至上一个复盘日期">↩ 撤回</button>
+                          <button class="zbtn" id="heroZoomIn" type="button" title="放大">＋</button>
+                          <button class="zbtn" id="heroZoomOut" type="button" title="缩小">－</button>
+                          <button class="zbtn" id="heroReset" type="button">26日</button>
+                          <button class="zbtn" id="btnHeroSidebar" type="button" title="收起或展开左侧边栏">收起侧栏</button>
+                          <button class="zbtn on" id="btnHeroFullscreen" type="button" title="最大屏沉浸看盘 (Esc退出)">最大屏</button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div class="hud-bar" id="heroHud">移动鼠标到 K 线上查看精确 OHLCV / 成交额 / 5条均线 / 当日最高连板龙头</div>
-                  <div class="svg-scroll">
-                    <div class="svg-box pannable" id="heroSCurveSvg">
-                      <div class="glass-tip" id="heroTip"></div>
+                    <div class="hud-bar" id="heroHud">移动鼠标至 K 线查看 OHLCV / 均线 / 当日最高连板</div>
+                    <div class="svg-scroll">
+                      <div class="svg-box pannable" id="heroSCurveSvg">
+                        <div class="lm-skel" style="width:100%;height:330px;"></div>
+                        <div class="glass-tip" id="heroTip"></div>
+                      </div>
                     </div>
+                    <div class="scrub-bar">
+                      <span style="white-space:nowrap;">160日时间轴</span>
+                      <input id="heroScrub" type="range" min="0" max="134" value="134" style="flex:1;min-width:120px;accent-color:var(--ink-1);cursor:pointer;" />
+                      <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
+                    </div>
+                  </section>
+                </div>
+
+                <!-- RIGHT COMMAND DECK: EMOTION SEMI-GAUGE + RELAY PREMIUM + POINT-1 9-FACTOR MATRIX -->
+                <section class="glass-card gauge-card" id="emotionGaugeCard">
+                  <div class="card-h" style="margin-bottom:0;padding-bottom:8px;">
+                    <span>今日情绪核心 &amp; 点1共振</span>
+                    <span class="badge b-blue" id="p1ScoreBadge">-- / 9</span>
                   </div>
-                  <div class="scrub-bar">
-                    <span style="white-space:nowrap;">历史时间轴滑动 (160日)：</span>
-                    <input id="heroScrub" type="range" min="0" max="134" value="134" style="flex:1;min-width:120px;accent-color:var(--ink-1);cursor:pointer;" />
-                    <span id="heroRangeLbl" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
+                  <div class="semi-gauge-wrap" id="semiGaugeSvg"><div class="lm-skel" style="width:200px;height:110px;margin:6px auto;"></div></div>
+                  <div class="relay-mini-grid" id="relayMiniGrid"></div>
+                  <div>
+                    <div class="p1-head">
+                      <span>点1九要素（前4预判 + 后5确认）</span>
+                      <span id="p1VerdictTxt" style="font-size:11px;">--</span>
+                    </div>
+                    <div class="p1-list" id="p1FactorList" style="margin-top:6px;"></div>
+                    <button class="zbtn" data-muzi-go="point" type="button" style="margin-top:8px;width:100%;">打开点 1 逐项核查</button>
                   </div>
                 </section>
               </div>
+
+              <!-- v12.0 UNIFIED TRADINGVIEW-STYLE 3-TRACK SYNCHRONIZED EMOTION & BREADTH MASTER CANVAS -->
+              <section class="glass-card" id="ztDtBlowCard" style="min-width:0;display:flex;flex-direction:column;gap:10px;">
+                <div class="chart-toolbar" style="margin-bottom:0;">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="sig-dot" style="background:var(--red);"></span>
+                    <span style="font-size:14px;font-weight:700;color:var(--ink-1);letter-spacing:-0.01em;white-space:nowrap;">情绪周期总控 · 三轨同步</span>
+                    <span style="font-size:11.2px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">温度波浪 / 多空镜像柱 / 炸板风险轨</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">
+                    <span id="emoTrendBadge" class="badge b-blue" style="font-family:var(--font-mono);white-space:nowrap;">--</span>
+                    <div class="hd-view-seg" id="pulseSeriesToggles">
+                      <button class="hd-view-btn active" data-pulse-s="zt" type="button" style="color:var(--red);">涨停</button>
+                      <button class="hd-view-btn active" data-pulse-s="dt" type="button" style="color:var(--green);">跌停</button>
+                      <button class="hd-view-btn active" data-pulse-s="blow" type="button" style="color:var(--gold);">炸板</button>
+                    </div>
+                    <div class="hd-view-seg" id="pulseRangeSeg">
+                      <button class="hd-view-btn" data-pulse-days="20" type="button">20日</button>
+                      <button class="hd-view-btn active" data-pulse-days="40" type="button">40日</button>
+                      <button class="hd-view-btn" data-pulse-days="60" type="button">60日</button>
+                      <button class="hd-view-btn" data-pulse-days="160" type="button">160日</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="emo-7d-strip" id="emoRecent7Strip">
+                  <div class="lm-skel" style="height:68px;"></div><div class="lm-skel" style="height:68px;"></div>
+                  <div class="lm-skel" style="height:68px;"></div><div class="lm-skel" style="height:68px;"></div>
+                  <div class="lm-skel" style="height:68px;"></div><div class="lm-skel" style="height:68px;"></div>
+                  <div class="lm-skel" style="height:68px;"></div>
+                </div>
+                <div class="pulse-kpi-strip" id="ztDtBlowStrip"><span class="lm-skel" style="width:360px;height:16px;"></span></div>
+                <div class="svg-scroll">
+                  <div class="svg-box" id="ztDtBlowSvg" style="position:relative;">
+                    <div class="lm-skel" style="width:100%;height:340px;"></div>
+                    <div class="glass-tip" id="ztDtBlowTip"></div>
+                  </div>
+                </div>
+              </section>
 
               <section class="glass-card ai-recap" id="aiRecap" aria-labelledby="aiRecapTitle">
                 <div class="ai-recap-head">
@@ -1670,85 +1767,10 @@
                 </div>
               </section>
 
-              <!-- v11.2 DEDICATED FULL-WIDTH EMOTION TEMPERATURE WAVE CURVE + 7-DAY CYCLE STRIP -->
-              <section class="glass-card" id="emoTempWaveCard" style="min-width:0;display:flex;flex-direction:column;gap:10px;">
-                <div class="chart-toolbar" style="margin-bottom:0;">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:14.2px;font-weight:800;color:var(--ink-1);">🌡️ 情绪周期温度热力曲线（0° 冰点 ↔ 100° 高潮）</span>
-                    <span class="badge b-red">🔥75°+高潮 · 🚀55°+主升 · ⚖️32°+分歧 · ❄️&lt;32°冰点</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span id="emoTrendBadge" class="badge b-blue" style="font-family:var(--font-mono);">近7日温度脉络</span>
-                    <div class="hd-view-seg" id="emoRangeSeg">
-                      <button class="hd-view-btn" data-pulse-days="20" type="button">20日</button>
-                      <button class="hd-view-btn active" data-pulse-days="40" type="button">40日</button>
-                      <button class="hd-view-btn" data-pulse-days="60" type="button">60日</button>
-                      <button class="hd-view-btn" data-pulse-days="160" type="button">160日</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="emo-7d-strip" id="emoRecent7Strip">正在同步近 7 日情绪周期温度...</div>
-                <div class="svg-scroll">
-                  <div class="svg-box" id="emoTempWaveSvg" style="position:relative;">
-                    <div class="glass-tip" id="emoTempWaveTip"></div>
-                  </div>
-                </div>
-              </section>
-
-              <!-- v11.2 REDESIGNED 2-TRACK SYNCHRONIZED MIRROR BARS (UP RED ZT / DOWN GREEN DT) + SEPARATE BLOW-RATE TRACK -->
-              <section class="glass-card" id="ztDtBlowCard" style="min-width:0;display:flex;flex-direction:column;gap:9px;">
-                <div class="chart-toolbar" style="margin-bottom:0;">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:14px;font-weight:800;color:var(--ink-1);">📊 每日涨停 / 跌停多空镜像柱 × 独立炸板率分轨图</span>
-                    <span class="badge b-dark">上红涨停 · 下绿跌停 · 下轨独立炸板率（零重叠）</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <div class="hd-view-seg" id="pulseSeriesToggles">
-                      <button class="hd-view-btn active" data-pulse-s="zt" type="button" style="color:#DC2626;">▲ 涨停红柱</button>
-                      <button class="hd-view-btn active" data-pulse-s="dt" type="button" style="color:#059669;">▼ 跌停绿柱</button>
-                      <button class="hd-view-btn active" data-pulse-s="blow" type="button" style="color:#D97706;">〰 炸板率轨</button>
-                    </div>
-                    <div class="hd-view-seg" id="pulseRangeSeg">
-                      <button class="hd-view-btn" data-pulse-days="20" type="button">20日</button>
-                      <button class="hd-view-btn active" data-pulse-days="40" type="button">40日</button>
-                      <button class="hd-view-btn" data-pulse-days="60" type="button">60日</button>
-                      <button class="hd-view-btn" data-pulse-days="160" type="button">160日</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="pulse-kpi-strip" id="ztDtBlowStrip">正在同步每日涨停、跌停与炸板率走势...</div>
-                <div class="svg-scroll">
-                  <div class="svg-box" id="ztDtBlowSvg" style="position:relative;">
-                    <div class="glass-tip" id="ztDtBlowTip"></div>
-                  </div>
-                </div>
-              </section>
-
-              <!-- 3-COLUMN INTELLIGENCE DECK DIRECTLY BELOW FULL-WIDTH HERO -->
-              <div class="hero-intel-3col">
-                <!-- 1. SHADCN FINTECH SEMI-CIRCLE EMOTION GAUGE + RELAY PREMIUM + POINT-1 9-FACTOR MATRIX -->
-                <section class="glass-card gauge-card" id="emotionGaugeCard">
-                  <div class="card-h" style="margin-bottom:0;padding-bottom:8px;">
-                    <span>情绪周期温度 &amp; 点1九要素</span>
-                    <span class="muzi-tag" id="p1ScoreBadge">待核</span>
-                  </div>
-                  <div class="semi-gauge-wrap" id="semiGaugeSvg"></div>
-                  <div class="relay-mini-grid" id="relayMiniGrid"></div>
-                  <div>
-                    <div class="p1-head">
-                      <span>点 1 共振九要素（前4预判 + 后5确认）</span>
-                      <span id="p1VerdictTxt" style="font-size:11px;">--</span>
-                    </div>
-                    <div class="p1-list" id="p1FactorList" style="margin-top:7px;"></div>
-                    <button class="zbtn" data-muzi-go="point" type="button" style="margin-top:8px;">打开点 1 逐项核查</button>
-                  </div>
-                </section>
-
-                <!-- 2. YELLOW/WHITE INTRADAY OVERLAY + 160-DAY SIMILAR HISTORY BACKTEST -->
-                <section class="glass-card" id="similarDaysCard" style="padding:14px;"></section>
-
-                <!-- 3. 160-DAY BLIND EMOTION & POSITION TRAINER -->
-                <section class="glass-card" id="blindTrainerCard" style="padding:14px;"></section>
+              <!-- v12.0 2-COLUMN QUANTITATIVE DECK -->
+              <div class="intel-2col">
+                <section class="glass-card" id="similarDaysCard" style="padding:16px 18px;"></section>
+                <section class="glass-card" id="blindTrainerCard" style="padding:16px 18px;"></section>
               </div>
             </div>
 
@@ -1831,24 +1853,23 @@
                 <button class="zbtn" type="button" data-monitor-go="disclosures">查看龙虎榜和交易所披露</button>
               </div>
               <div class="sec-h" id="secAnom">
-                <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管监控专题（2026最新规则：10日100% · 30日200% · 10日4次/科创3次同向异动 · 重点监控期）</span></div>
-                <span class="sec-sub">深红=已触线 · 橙红=明日涨停必触 · 琥珀=逼近警戒(≤2板) · 绿=安全空间 · 覆盖连板与近10~30日断板控异动牛股</span>
+                <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管雷达 · 2026 新规</span></div>
+                <span class="sec-sub">覆盖连板与近 30 日断板控异动牛股 · 深红已触 / 橙红明日必触 / 琥珀逼近 / 绿安全</span>
               </div>
-              <details class="glass-card" style="padding:8px 12px;margin-bottom:2px;">
-                <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.6px;font-weight:700;color:var(--ink-1);">
-                  <span>📜 2026 沪深交易所最新监管红线速查（2026.04 修订《交易规则》· 点击展开完整细则）</span>
+              <details class="glass-card" style="padding:10px 14px;margin-bottom:2px;">
+                <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--ink-1);">
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><span class="sig-dot" style="background:var(--red);"></span>2026.04 沪深交易所《交易规则》监管红线速查（点击展开细则）</span>
                   <span style="display:flex;gap:5px;flex-wrap:wrap;font-size:10.4px;font-weight:600;">
-                    <span class="badge anom-pill-lv1">10日100% / 30日200%</span>
-                    <span class="badge anom-pill-lv2">10日4次异动(科创3次)</span>
-                    <span class="badge anom-pill-lv3">触发后10日重点监控(1分&gt;1000万)</span>
-                    <span class="badge b-blue">2026新规: ST主板10%</span>
+                    <span class="badge b-red">10日100% / 30日200%</span>
+                    <span class="badge b-warn">10日4次异动(科创3次)</span>
+                    <span class="badge b-blue">触发后10日监控(1分&gt;1000万) · ST主板10%</span>
                   </span>
                 </summary>
-                <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;font-size:11px;line-height:1.55;color:var(--ink-2);">
-                  <div><b style="color:#991B1B;">① 严重异常波动三大红线：</b>连续 10 个交易日内收盘价涨幅偏离累计 <b>+100%</b>（跌-50%）；连续 30 日累计 <b>+200%</b>（跌-70%）；或连续 10 日内出现 <b>4 次同向普通异动</b>（<b>科创板更严：10日内 3 次</b>）。</div>
-                  <div><b style="color:#EA580C;">② 触发后 10 日「重点监控锁定期」：</b>股票触发严重异动后的 <b>10 个交易日内</b>，连续竞价阶段 <b>1 分钟单向申报买入/卖出超 1000 万元</b> 或高频拉抬打压将被交易所实时重点监控、发函警示乃至限制账户交易。</div>
-                  <div><b style="color:#B45309;">③ 普通异动 &amp; 停牌核查高危：</b>主板 3 日偏离 ±20%、创业板/科创板 3 日偏离 ±30% 触发龙虎榜普通异动；若连续触发严重异动且多次公告无基本面支撑，极易突发 <b>停牌核查</b>。</div>
-                  <div><b style="color:#2563EB;">④ 2026.04 修订要点：</b>主板风险警示（ST）涨跌幅由 5% 调整为 <b>10%</b>；严重异动偏离均扣减对应基准指数（沪主板扣上证、深主板扣深证A指、创业板扣创业板指、科创板扣科创50/基准）。</div>
+                <div style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;font-size:11.2px;line-height:1.58;color:var(--ink-2);">
+                  <div><b style="color:var(--red);">① 严重异常波动三大红线：</b>连续 10 个交易日收盘价涨幅偏离累计 <b>+100%</b>（跌-50%）；连续 30 日累计 <b>+200%</b>（跌-70%）；或连续 10 日内出现 <b>4 次同向普通异动</b>（<b>科创板 3 次</b>）。</div>
+                  <div><b style="color:var(--gold);">② 触发后 10 日重点监控期：</b>触发严重异动后的 <b>10 个交易日内</b>，连续竞价 <b>1 分钟单向申报超 1000 万元</b> 或高频拉抬打压将触发实时重点监控、发函警示或限制账户交易。</div>
+                  <div><b style="color:var(--ink-1);">③ 普通异动与停牌核查：</b>主板 3 日偏离 ±20%、创业板/科创板 3 日偏离 ±30% 触龙虎榜；连续触发严重异动且无基本面支撑极易触发 <b>停牌核查</b>。</div>
+                  <div><b style="color:var(--blue);">④ 2026.04 修订要点：</b>主板风险警示（ST）涨跌幅由 5% 调整为 <b>10%</b>；偏离值均扣减对应基准指数（上证 / 深证A指 / 创业板指 / 科创50）。</div>
                 </div>
               </details>
               <section class="glass-card halt-panel" id="radarTradingStatus" aria-labelledby="radarTradingHeading">
@@ -2096,7 +2117,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v11.2 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v12.0 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -3164,17 +3185,68 @@
 
   function showMarketStatus(text, live = false) {
     const target = document.getElementById("statusTxt");
-    target.textContent = text;
-    target.title = text;
-    document.getElementById("pulseDot").className = live ? "pulse" : "pulse hist";
+    if (target) { target.textContent = text; target.title = text; }
+    const dot = document.getElementById("pulseDot");
+    if (dot) dot.className = live ? "pulse" : "pulse hist";
     let mobile = document.getElementById("mobileMarketStatus");
-    if (!mobile) {
+    if (!mobile && document.getElementById("mobileRegimeStrip")) {
       mobile = document.createElement("div");
       mobile.id = "mobileMarketStatus";
       mobile.className = "mobile-regime-strip";
       document.getElementById("mobileRegimeStrip").after(mobile);
     }
-    mobile.textContent = text;
+    if (mobile) mobile.textContent = text;
+  }
+
+  const BOOT_SNAP_KEY = "lm12_boot_snap_v1";
+  function saveBootSnapshot() {
+    try {
+      if (!ST.sseBars.length || !ST.latestYmd) return;
+      const latestDay = ST.dayCache.get(ST.latestYmd);
+      const snap = {
+        ts: Date.now(),
+        latestYmd: ST.latestYmd,
+        sseBars: ST.sseBars.slice(-160),
+        cybBars: ST.cybBars.slice(-160),
+        szaBars: ST.szaBars.slice(-160),
+        liveIndices: ST.liveIndices || [],
+        localArchive: ST.localArchive || {},
+        latestDay: latestDay ? {
+          ymd: latestDay.ymd, maxB: latestDay.maxB, topName: latestDay.topName,
+          topList: latestDay.topList, blowRate: latestDay.blowRate, emoScore: latestDay.emoScore,
+          zt: { total: latestDay.zt?.total || 0, pool: (latestDay.zt?.pool || []).slice(0, 120) },
+          dt: { total: latestDay.dt?.total || 0, pool: (latestDay.dt?.pool || []).slice(0, 60) },
+          zb: { total: latestDay.zb?.total || 0, pool: (latestDay.zb?.pool || []).slice(0, 60) }
+        } : null
+      };
+      localStorage.setItem(BOOT_SNAP_KEY, JSON.stringify(snap));
+    } catch {}
+  }
+
+  function hydrateFromBootSnapshot() {
+    try {
+      const raw = localStorage.getItem(BOOT_SNAP_KEY);
+      if (!raw) return false;
+      const snap = JSON.parse(raw);
+      if (!snap?.sseBars?.length || !snap?.latestYmd || (Date.now() - (snap.ts || 0) > 36 * 3600 * 1000)) return false;
+      ST.sseBars = snap.sseBars;
+      ST.cybBars = snap.cybBars?.length ? snap.cybBars : snap.sseBars;
+      ST.szaBars = snap.szaBars?.length ? snap.szaBars : snap.sseBars;
+      ST.idxMaps = {
+        sse: new Map(ST.sseBars.map(b => [b.ymd, b.c])),
+        sza: new Map(ST.szaBars.map(b => [b.ymd, b.c])),
+        cyb: new Map(ST.cybBars.map(b => [b.ymd, b.c])),
+      };
+      if (snap.liveIndices?.length) ST.liveIndices = snap.liveIndices;
+      if (snap.localArchive) Object.assign(ST.localArchive, snap.localArchive);
+      ST.latestYmd = snap.latestYmd;
+      ST.selectedYmd = snap.latestYmd;
+      if (snap.latestDay) ST.dayCache.set(snap.latestYmd, snap.latestDay);
+      buildUnifiedPoolForDay(ST.selectedYmd);
+      showMarketStatus(`秒开快照（${marketDateLabel(ST.latestYmd)}）· 正在同步实时行情...`, false);
+      renderEverything();
+      return true;
+    } catch { return false; }
   }
 
   let _hydrateTok = 0;
@@ -3190,11 +3262,17 @@
       const loadIndex = (secid, cached) => followLatest || !cached.length
         ? loadIndexSnapshot(secid, cached, session, tencentSpots)
         : Promise.resolve({ rows: cached, quote: null });
+      const fastMetaP = followLatest
+        ? Promise.race([
+            apiTop20cmAndSectors().catch(() => null),
+            new Promise(r => setTimeout(() => r(null), 2200))
+          ])
+        : Promise.resolve(null);
       const [sh, growth, sz, liveMeta] = await Promise.all([
         loadIndex("1.000001", ST.sseBars),
         loadIndex("0.399006", ST.cybBars),
         loadIndex("0.399107", ST.szaBars),
-        followLatest ? apiTop20cmAndSectors().catch(() => null) : null,
+        fastMetaP,
         loadStaticHistoryArchive()
       ]);
       if (myTok !== _hydrateTok) return;
@@ -3276,8 +3354,10 @@
         showMarketStatus(`${session.full} 当日行情待更新 · 当前 ${marketDateLabel(selected)}`);
       } else showMarketStatus(`${marketDateLabel(selected)} · 最近交易日`);
 
+      const isLiveDay = ST.selectedYmd === ST.latestYmd;
       buildUnifiedPoolForDay(ST.selectedYmd);
       renderEverything();
+      if (isLiveDay) saveBootSnapshot();
 
       // Hydrate 5-day relay window around selected day
       const relayDays = [];
@@ -3452,6 +3532,7 @@
   function renderHeroInteractive() {
     const el = document.getElementById("heroSCurveSvg"), tipEl = document.getElementById("heroTip");
     if (!ST.sseBars.length) return;
+    el?.querySelectorAll(".lm-skel").forEach(x => x.remove());
     const { bars } = getSlice(ST.sseBars, ST.heroView);
     const n = bars.length;
     const W = 1460, H = 462, PL = 58, PR = 20, GHOST_W = ST.heroView.endOffset === 0 ? 112 : 12;
@@ -3694,256 +3775,50 @@
 
   function emoStageMeta(score) {
     const s = Math.max(0, Math.min(100, Math.round(+score || 0)));
-    if (s >= 75) return { label: "高潮", icon: "🔥", col: "#DC2626", bg: "rgba(220,38,38,0.11)", border: "rgba(220,38,38,0.34)" };
-    if (s >= 55) return { label: "主升", icon: "🚀", col: "#EA580C", bg: "rgba(234,88,12,0.10)", border: "rgba(234,88,12,0.30)" };
-    if (s >= 32) return { label: "分歧", icon: "⚖️", col: "#D97706", bg: "rgba(217,119,6,0.10)", border: "rgba(217,119,6,0.28)" };
-    return { label: "冰点", icon: "❄️", col: "#2563EB", bg: "rgba(37,99,235,0.11)", border: "rgba(37,99,235,0.32)" };
+    if (s >= 75) return { label: "高潮", col: "#D9383E", bg: "rgba(217,56,62,0.09)", border: "rgba(217,56,62,0.28)" };
+    if (s >= 55) return { label: "主升", col: "#D96B27", bg: "rgba(217,107,39,0.09)", border: "rgba(217,107,39,0.26)" };
+    if (s >= 32) return { label: "分歧", col: "#C97A16", bg: "rgba(201,122,22,0.09)", border: "rgba(201,122,22,0.25)" };
+    return { label: "冰点", col: "#2B6CB0", bg: "rgba(43,108,176,0.09)", border: "rgba(43,108,176,0.28)" };
   }
 
-  function smoothCatmullPath(coords, minY, maxY) {
-    if (!coords.length) return "";
-    if (coords.length === 1) return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
-    const clamp = (v) => Math.max(minY, Math.min(maxY, v));
+  // Fritsch-Carlson Monotone Cubic Hermite Spline: silky smooth with ZERO fake valley/peak overshoot
+  function monotoneCubicPath(coords) {
+    const n = coords.length;
+    if (!n) return "";
+    if (n === 1) return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
+    if (n === 2) return `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)} L${coords[1][0].toFixed(1)},${coords[1][1].toFixed(1)}`;
+    const dx = new Array(n - 1), dy = new Array(n - 1), m = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      dx[i] = Math.max(0.001, coords[i + 1][0] - coords[i][0]);
+      dy[i] = coords[i + 1][1] - coords[i][1];
+      m[i] = dy[i] / dx[i];
+    }
+    const t = new Array(n);
+    t[0] = m[0];
+    t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      if (m[i - 1] * m[i] <= 0) t[i] = 0;
+      else {
+        const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1];
+        t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+      }
+    }
     let d = `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const p0 = coords[Math.max(0, i - 1)];
-      const p1 = coords[i];
-      const p2 = coords[i + 1];
-      const p3 = coords[Math.min(coords.length - 1, i + 2)];
-      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
-      const cp1y = clamp(p1[1] + (p2[1] - p0[1]) / 6);
-      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
-      const cp2y = clamp(p2[1] - (p3[1] - p1[1]) / 6);
-      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const h = dx[i] / 3;
+      const cp1x = coords[i][0] + h, cp1y = coords[i][1] + t[i] * h;
+      const cp2x = coords[i + 1][0] - h, cp2y = coords[i + 1][1] - t[i + 1] * h;
+      d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${coords[i + 1][0].toFixed(1)},${coords[i + 1][1].toFixed(1)}`;
     }
     return d;
-  }
-
-  function renderEmoTempWaveChart(pts, allPts, curI, curP, isDark, gridCol, axisCol) {
-    const svgBox = document.getElementById("emoTempWaveSvg");
-    const stripEl = document.getElementById("emoRecent7Strip");
-    const tipEl = document.getElementById("emoTempWaveTip");
-    const badgeEl = document.getElementById("emoTrendBadge");
-    if (!svgBox || !pts.length) return;
-
-    const n = pts.length;
-    // 1. Render Recent 7-Day Visual Temperature Cycle Cards (anchored to selected day or latest)
-    const selAllIdx = allPts.findIndex(p => p.ymd === ST.selectedYmd);
-    const end7 = selAllIdx >= 0 ? Math.min(allPts.length, Math.max(7, selAllIdx + 1)) : allPts.length;
-    const recent7 = allPts.slice(Math.max(0, end7 - 7), end7);
-    if (stripEl && recent7.length) {
-      stripEl.innerHTML = recent7.map((p, idx) => {
-        const st = emoStageMeta(p.emo);
-        const prev = idx > 0 ? recent7[idx - 1] : (end7 - recent7.length > 0 ? allPts[end7 - recent7.length - 1] : null);
-        const diff = prev ? Math.round(p.emo - prev.emo) : 0;
-        const isAct = p.ymd === ST.selectedYmd;
-        const diffHtml = prev
-          ? `<span class="e7-chg" style="color:${diff>=0?"#DC2626":"#2563EB"};">${diff>=0?"▲+":"▼"}${diff}°</span>`
-          : `<span class="e7-chg" style="color:var(--ink-3);">基准</span>`;
-        return `
-          <div class="emo-7d-card ${isAct?"active":""}" data-jump-ymd="${p.ymd}" style="${isAct?`border-color:${st.col};`:""}">
-            <div class="e7-top">
-              <span class="e7-date">${p.d}</span>
-              <span class="e7-tag" style="background:${st.bg};color:${st.col};border:1px solid ${st.border};">${st.icon}${st.label}</span>
-            </div>
-            <div class="e7-mid">
-              <span class="e7-deg" style="color:${st.col};">${Math.round(p.emo)}°</span>
-              ${diffHtml}
-            </div>
-            <div class="e7-bar-track"><div class="e7-bar-fill" style="width:${Math.max(4, Math.min(100, Math.round(p.emo)))}%;background:${st.col};"></div></div>
-            <div class="e7-sub">涨${p.zt} · 跌${p.dt} · 炸${Math.round(p.blow)}%</div>
-          </div>
-        `;
-      }).join("");
-      stripEl.querySelectorAll("[data-jump-ymd]").forEach(el => {
-        el.addEventListener("click", () => {
-          const ymd = el.dataset.jumpYmd;
-          if (ymd && ymd !== ST.selectedYmd) {
-            window.V9?.pushDateHistory?.(ST.selectedYmd, ymd);
-            bootOrRefresh(ymd);
-          }
-        });
-      });
-    }
-    if (badgeEl && curP) {
-      const curSt = emoStageMeta(curP.emo);
-      const prevCur = curI > 0 ? pts[curI - 1] : null;
-      const dEmo = prevCur ? Math.round(curP.emo - prevCur.emo) : 0;
-      badgeEl.textContent = `${curP.d} ${Math.round(curP.emo)}° ${curSt.icon}${curSt.label}${prevCur ? ` (${dEmo>=0?"+":""}${dEmo}°)` : ""}`;
-      badgeEl.style.background = curSt.bg;
-      badgeEl.style.color = curSt.col;
-      badgeEl.style.borderColor = curSt.border;
-    }
-
-    // 2. Smooth 0-100° Thermal Wave SVG
-    const W = 1460, H = 252, PL = 54, PR = 78, PT = 22, PB = 220;
-    const plotW = W - PL - PR, plotH = PB - PT;
-    const gx = i => PL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
-    const gy = v => PB - (Math.max(0, Math.min(100, v)) / 100) * plotH;
-
-    const y100 = gy(100), y75 = gy(75), y50 = gy(50), y30 = gy(30), y0 = gy(0);
-    const out = [
-      `<defs>
-        <linearGradient id="emoStrokeG" gradientUnits="userSpaceOnUse" x1="0" y1="${y100}" x2="0" y2="${y0}">
-          <stop offset="0%" stop-color="#DC2626"/>
-          <stop offset="30%" stop-color="#EA580C"/>
-          <stop offset="56%" stop-color="#D97706"/>
-          <stop offset="76%" stop-color="#3B82F6"/>
-          <stop offset="100%" stop-color="#1D4ED8"/>
-        </linearGradient>
-        <linearGradient id="emoAreaG" gradientUnits="userSpaceOnUse" x1="0" y1="${y100}" x2="0" y2="${y0}">
-          <stop offset="0%" stop-color="#DC2626" stop-opacity="${isDark?0.34:0.24}"/>
-          <stop offset="45%" stop-color="#F59E0B" stop-opacity="${isDark?0.18:0.12}"/>
-          <stop offset="75%" stop-color="#3B82F6" stop-opacity="${isDark?0.15:0.10}"/>
-          <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.02"/>
-        </linearGradient>
-      </defs>`
-    ];
-
-    // 4 Color-Coded Background Temperature Regime Zones
-    out.push(`<rect x="${PL}" y="${y100}" width="${plotW}" height="${(y75-y100).toFixed(1)}" fill="${isDark?"rgba(220,38,38,0.12)":"rgba(220,38,38,0.065)"}"/>`);
-    out.push(`<rect x="${PL}" y="${y75}" width="${plotW}" height="${(y50-y75).toFixed(1)}" fill="${isDark?"rgba(234,88,12,0.08)":"rgba(245,158,11,0.045)"}"/>`);
-    out.push(`<rect x="${PL}" y="${y30}" width="${plotW}" height="${(y0-y30).toFixed(1)}" fill="${isDark?"rgba(37,99,235,0.13)":"rgba(37,99,235,0.07)"}"/>`);
-
-    // Horizontal Regime Reference Lines + Left/Right Labels
-    [
-      { v: 100, col: "#DC2626", lbl: "🔥 100°" },
-      { v: 75,  col: "#DC2626", lbl: "🔥 高潮线", dash: "5,4" },
-      { v: 50,  col: "#D97706", lbl: "⚖️ 中枢线", dash: "4,4" },
-      { v: 30,  col: "#2563EB", lbl: "❄️ 冰点线", dash: "5,4" },
-      { v: 0,   col: "#1D4ED8", lbl: "❄️ 0°" }
-    ].forEach(t => {
-      const y = gy(t.v);
-      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${t.dash?t.col:gridCol}" stroke-width="${t.dash?1.15:1}" ${t.dash?`stroke-dasharray="${t.dash}" opacity="0.52"`:""}/>`);
-      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.2" font-family="var(--font-mono)" font-weight="700" fill="${t.col}">${t.v}°</text>`);
-      out.push(`<text x="${W-PR+8}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="9.8" font-weight="700" fill="${t.col}">${t.lbl}</text>`);
-    });
-
-    // Selected Day Vertical Glow Band
-    if (curI >= 0) {
-      const sx = gx(curI);
-      out.push(`<rect x="${(sx-14).toFixed(1)}" y="${PT}" width="28" height="${plotH}" rx="6" fill="rgba(220,38,38,0.09)"/>`);
-    }
-
-    // Smooth Thermal Curve + Area Fill
-    const coords = pts.map((p, i) => [gx(i), gy(p.emo)]);
-    const curveD = smoothCatmullPath(coords, PT, PB);
-    const areaD = `${curveD} L${gx(n-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
-    out.push(`<path d="${areaD}" fill="url(#emoAreaG)"/>`);
-    out.push(`<path d="${curveD}" fill="none" stroke="url(#emoStrokeG)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-
-    // Nodes + Anti-Collision Pill Callouts on Key Peaks, Ice Valleys, and Latest Day
-    const placedX = [];
-    const canPlace = (x, minGap = 54) => placedX.every(px => Math.abs(px - x) >= minGap);
-    const calloutIdx = new Set([curI, n - 1]);
-    // Collect candidate peaks & ice-point troughs sorted by extremity
-    const cands = [];
-    for (let i = 1; i < n - 1; i++) {
-      const v = pts[i].emo, pv = pts[i - 1].emo, nv = pts[i + 1].emo;
-      if (v >= pv && v >= nv && v >= 68) cands.push({ i, prio: v + 30, kind: "peak" });
-      else if (v <= pv && v <= nv && v <= 30) cands.push({ i, prio: (100 - v) + 25, kind: "ice" });
-    }
-    cands.sort((a, b) => b.prio - a.prio);
-
-    // Reserve latest / selected day first
-    [curI, n - 1].forEach(i => { if (i >= 0 && canPlace(gx(i), 48)) placedX.push(gx(i)); });
-    cands.forEach(c => {
-      const x = gx(c.i);
-      if (canPlace(x, 58)) { calloutIdx.add(c.i); placedX.push(x); }
-    });
-
-    pts.forEach((p, i) => {
-      const x = gx(i), y = gy(p.emo), st = emoStageMeta(p.emo);
-      const isSpecial = i === curI || i === n - 1 || calloutIdx.has(i);
-      if (n <= 50 || isSpecial) {
-        if (i === curI || i === n - 1) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${st.col}" opacity="0.20"/>`);
-        }
-        out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i===curI||i===n-1)?5.2:isSpecial?4.2:2.8}" fill="${st.col}" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.8"/>`);
-      }
-      if (calloutIdx.has(i)) {
-        const lbl = `${Math.round(p.emo)}°${p.emo>=75?"🔥":p.emo<=28?"❄️":""}`;
-        const pw = lbl.length >= 4 ? 42 : 34;
-        const above = p.emo < 84;
-        const py = above ? Math.max(PT + 2, y - 24) : Math.min(PB - 20, y + 10);
-        const px = Math.max(PL + 2, Math.min(W - PR - pw - 2, x - pw / 2));
-        out.push(`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="17" rx="8.5" fill="${isDark?"#18181B":"#FFFFFF"}" stroke="${st.col}" stroke-width="1.35"/>`);
-        out.push(`<text x="${(px + pw / 2).toFixed(1)}" y="${(py + 11.8).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="800" font-family="var(--font-mono)" fill="${st.col}">${lbl}</text>`);
-      }
-    });
-
-    // X-axis Dates
-    const stepLbl = Math.max(1, Math.ceil(n / 14));
-    pts.forEach((p, i) => {
-      if (i % stepLbl === 0 || i === n - 1) {
-        out.push(`<text x="${gx(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10.2" font-family="var(--font-mono)" fill="${i===curI?"#DC2626":axisCol}" font-weight="${i===curI?800:500}">${p.d}</text>`);
-      }
-    });
-
-    // Hover Crosshair
-    out.push(`<g id="emoCross" style="display:none;pointer-events:none;">
-      <line id="ecX" x1="0" y1="${PT}" x2="0" y2="${PB}" stroke="${axisCol}" stroke-width="1.2" stroke-dasharray="3,3"/>
-      <circle id="ecDot" cx="0" cy="0" r="6" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>
-    </g>`);
-
-    let svgEl = svgBox.querySelector("svg");
-    if (!svgEl) { svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svgBox.insertBefore(svgEl, tipEl); }
-    svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svgEl.innerHTML = out.join("");
-
-    svgBox._emoPts = pts;
-    if (!svgBox._boundEmo) {
-      svgBox._boundEmo = true;
-      const getIdx = (e) => {
-        const s = svgBox.querySelector("svg"), arr = svgBox._emoPts || [];
-        if (!s || !arr.length) return -1;
-        const rect = s.getBoundingClientRect();
-        const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
-        const ratio = (sx - PL) / Math.max(1, plotW);
-        return Math.max(0, Math.min(arr.length - 1, Math.round(ratio * (arr.length - 1))));
-      };
-      svgBox.addEventListener("mousemove", (e) => {
-        const idx = getIdx(e), arr = svgBox._emoPts || [], p = arr[idx];
-        const s = svgBox.querySelector("svg"), cg = s?.querySelector("#emoCross");
-        if (!p || !cg) return;
-        const cx = PL + (arr.length === 1 ? plotW / 2 : (idx / (arr.length - 1)) * plotW);
-        const cy = PB - (Math.max(0, Math.min(100, p.emo)) / 100) * plotH;
-        const st = emoStageMeta(p.emo);
-        cg.style.display = "block";
-        s.querySelector("#ecX").setAttribute("x1", cx); s.querySelector("#ecX").setAttribute("x2", cx);
-        const dot = s.querySelector("#ecDot");
-        dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("fill", st.col);
-        if (tipEl) {
-          tipEl.innerHTML = `
-            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${st.icon} ${Math.round(p.emo)}° · ${st.label}</span></div>
-            <div class="gt-row"><span>上证指数</span><span style="color:${p.pct>=0?"#FF8D85":"#6EE2C2"};">${p.pct>=0?"+":""}${p.pct.toFixed(2)}%</span></div>
-            <div class="gt-row"><span>涨停 / 跌停</span><span><b style="color:#FF8D85;">${p.zt}家</b> / <b style="color:#6EE2C2;">${p.dt}家</b></span></div>
-            <div class="gt-row"><span>炸板率 / 高度</span><span><b style="color:#F2D08A;">${p.blow.toFixed(1)}%</b> · ${p.maxB}板(${p.topName})</span></div>
-            <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击直接切换全页至当日复盘</div>
-          `;
-          tipEl.style.display = "block";
-          positionGlassTip(tipEl, svgBox, e.clientX, e.clientY);
-        }
-      });
-      svgBox.addEventListener("mouseleave", () => {
-        const cg = svgBox.querySelector("#emoCross");
-        if (cg) cg.style.display = "none";
-        if (tipEl) tipEl.style.display = "none";
-      });
-      svgBox.addEventListener("click", (e) => {
-        const idx = getIdx(e), p = (svgBox._emoPts || [])[idx];
-        if (p && p.ymd) {
-          window.V9?.pushDateHistory?.(ST.selectedYmd, p.ymd);
-          bootOrRefresh(p.ymd);
-        }
-      });
-    }
   }
 
   function renderZtDtBlowChart() {
     const svgBox = document.getElementById("ztDtBlowSvg");
     const stripEl = document.getElementById("ztDtBlowStrip");
     const tipEl = document.getElementById("ztDtBlowTip");
+    const strip7El = document.getElementById("emoRecent7Strip");
+    const badgeEl = document.getElementById("emoTrendBadge");
     if (!svgBox || !ST.sseBars.length) return;
 
     const allPts = ST.sseBars.map(b => {
@@ -3971,242 +3846,401 @@
 
     const curI = Math.max(0, pts.findIndex(p => p.ymd === ST.selectedYmd));
     const curP = pts[curI] || pts[n - 1];
-    const prevP = curI > 0 ? pts[curI - 1] : null;
     const avgZt = Math.round(pts.reduce((a, p) => a + p.zt, 0) / n);
     const avgDt = Math.round(pts.reduce((a, p) => a + p.dt, 0) / n);
     const avgBlow = +(pts.reduce((a, p) => a + p.blow, 0) / n).toFixed(1);
-    const dZt = prevP ? curP.zt - prevP.zt : 0;
-    const dDt = prevP ? curP.dt - prevP.dt : 0;
-    const dBlow = prevP ? +(curP.blow - prevP.blow).toFixed(1) : 0;
 
     const isDark = document.documentElement.classList.contains("dark");
-    const gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
-    const axisCol = isDark ? "#A1A1AA" : "#64748B";
+    const gridCol = isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)";
+    const divCol = isDark ? "rgba(255,255,255,0.11)" : "rgba(15,23,42,0.10)";
+    const axisCol = isDark ? "#9CA3AF" : "#6B7280";
+    const cRed = isDark ? "#E55358" : "#D9383E";
+    const cGreen = isDark ? "#1EB980" : "#0E9F6E";
+    const cGold = isDark ? "#E5A93C" : "#C97A16";
+    const cBlue = isDark ? "#5B9BF3" : "#2B6CB0";
 
-    // Render Panel 1: Graphical Emotion Temperature Wave Curve + 7-Day Cycle Strip
-    renderEmoTempWaveChart(pts, allPts, curI, curP, isDark, gridCol, axisCol);
-
-    // Live KPI Strip for Panel 2
-    if (stripEl) {
-      stripEl.innerHTML = `
-        <span style="font-family:var(--font-mono);font-weight:800;color:var(--ink-1);">${curP.full}</span>
-        <span class="pk-pill">
-          <span class="pk-dot" style="background:#DC2626;"></span>
-          <span>涨停</span>
-          <span class="pk-val" style="color:#DC2626;">${curP.zt} 家</span>
-          ${prevP ? `<span class="pk-delta" style="background:${dZt>=0?"var(--red-soft)":"var(--green-soft)"};color:${dZt>=0?"var(--red)":"var(--green)"};">${dZt>=0?"▲+":"▼"}${dZt}</span>` : ""}
-        </span>
-        <span class="pk-pill">
-          <span class="pk-dot" style="background:#059669;"></span>
-          <span>跌停</span>
-          <span class="pk-val" style="color:#059669;">${curP.dt} 家</span>
-          ${prevP ? `<span class="pk-delta" style="background:${dDt>0?"var(--red-soft)":"var(--green-soft)"};color:${dDt>0?"var(--red)":"var(--green)"};">${dDt>=0?"▲+":"▼"}${dDt}</span>` : ""}
-        </span>
-        <span class="pk-pill">
-          <span class="pk-dot" style="background:#D97706;"></span>
-          <span>炸板率</span>
-          <span class="pk-val" style="color:${curP.blow>=40?"#DC2626":"#D97706"};">${curP.blow.toFixed(1)}%</span>
-          ${prevP ? `<span class="pk-delta" style="background:${dBlow>0?"var(--gold-soft)":"var(--green-soft)"};color:${dBlow>0?"var(--gold)":"var(--green)"};">${dBlow>=0?"▲+":"▼"}${dBlow}%</span>` : ""}
-        </span>
-        <span style="margin-left:auto;font-size:10.8px;color:var(--ink-3);font-family:var(--font-mono);">近${n}日均值：涨停 ${avgZt}家 · 跌停 ${avgDt}家 · 炸板 ${avgBlow}%</span>
-      `;
+    // 1. Render Minimalist 7-Day Emotion Temperature Strip (Zero Emoji, 6px Signal Dots)
+    const end7 = selAllIdx >= 0 ? Math.min(allPts.length, Math.max(7, selAllIdx + 1)) : allPts.length;
+    const recent7 = allPts.slice(Math.max(0, end7 - 7), end7);
+    if (strip7El && recent7.length) {
+      strip7El.innerHTML = recent7.map((p, idx) => {
+        const st = emoStageMeta(p.emo);
+        const prev = idx > 0 ? recent7[idx - 1] : (end7 - recent7.length > 0 ? allPts[end7 - recent7.length - 1] : null);
+        const diff = prev ? Math.round(p.emo - prev.emo) : 0;
+        const isAct = p.ymd === ST.selectedYmd;
+        const diffHtml = prev
+          ? `<span class="e7-chg" style="color:${diff>=0?cRed:cBlue};">${diff>=0?"+":""}${diff}°</span>`
+          : `<span class="e7-chg" style="color:var(--ink-3);">--</span>`;
+        return `
+          <div class="emo-7d-card ${isAct?"active":""}" data-jump-ymd="${p.ymd}" style="${isAct?`border-color:${st.col};`:""}">
+            <div class="e7-top">
+              <span class="e7-date">${p.d}</span>
+              <span class="e7-tag" style="color:${st.col};"><span class="sig-dot" style="background:${st.col};"></span>${st.label}</span>
+            </div>
+            <div class="e7-mid">
+              <span class="e7-deg" style="color:${st.col};">${Math.round(p.emo)}°</span>
+              ${diffHtml}
+            </div>
+            <div class="e7-bar-track"><div class="e7-bar-fill" style="width:${Math.max(4, Math.min(100, Math.round(p.emo)))}%;background:${st.col};"></div></div>
+            <div class="e7-sub">涨${p.zt} · 跌${p.dt} · 炸${Math.round(p.blow)}%</div>
+          </div>
+        `;
+      }).join("");
+      strip7El.querySelectorAll("[data-jump-ymd]").forEach(el => {
+        el.addEventListener("click", () => {
+          const ymd = el.dataset.jumpYmd;
+          if (ymd && ymd !== ST.selectedYmd) {
+            window.V9?.pushDateHistory?.(ST.selectedYmd, ymd);
+            bootOrRefresh(ymd);
+          }
+        });
+      });
     }
 
-    // Panel 2: 2-Track Synchronized Layout (Upper Mirror Bars: ZT Up / DT Down; Lower Separate BlowRate% Track!)
-    const W = 1460, H = 324, PL = 62, PR = 58;
+    if (badgeEl && curP) {
+      const curSt = emoStageMeta(curP.emo);
+      const prevCur = curI > 0 ? pts[curI - 1] : null;
+      const dEmo = prevCur ? Math.round(curP.emo - prevCur.emo) : 0;
+      badgeEl.textContent = `${curP.d} · ${Math.round(curP.emo)}° ${curSt.label}${prevCur ? ` (${dEmo>=0?"+":""}${dEmo}°)` : ""}`;
+      badgeEl.style.background = curSt.bg;
+      badgeEl.style.color = curSt.col;
+      badgeEl.style.borderColor = curSt.border;
+    }
+
+    // Dynamic Readout Strip Updater (used both for selected day AND live hover sync!)
+    const updateReadout = (p, prevP) => {
+      if (!stripEl || !p) return;
+      const st = emoStageMeta(p.emo);
+      const dEmo = prevP ? Math.round(p.emo - prevP.emo) : 0;
+      const dZt = prevP ? p.zt - prevP.zt : 0;
+      const dDt = prevP ? p.dt - prevP.dt : 0;
+      const dBlow = prevP ? +(p.blow - prevP.blow).toFixed(1) : 0;
+      stripEl.innerHTML = `
+        <span style="font-family:var(--font-mono);font-weight:800;color:var(--ink-1);">${p.full}</span>
+        <span class="pk-pill">
+          <span class="pk-dot" style="background:${st.col};"></span>
+          <span>温度</span>
+          <span class="pk-val" style="color:${st.col};">${Math.round(p.emo)}°</span>
+          <span style="font-size:10.6px;color:${st.col};font-weight:700;">${st.label}</span>
+          ${prevP ? `<span class="pk-delta" style="background:${dEmo>=0?"var(--red-soft)":"var(--blue-soft)"};color:${dEmo>=0?cRed:cBlue};">${dEmo>=0?"+":""}${dEmo}°</span>` : ""}
+        </span>
+        <span class="pk-pill">
+          <span class="pk-dot" style="background:${cRed};"></span>
+          <span>涨停</span>
+          <span class="pk-val" style="color:${cRed};">${p.zt}</span>
+          ${prevP ? `<span class="pk-delta" style="background:${dZt>=0?"var(--red-soft)":"var(--green-soft)"};color:${dZt>=0?cRed:cGreen};">${dZt>=0?"+":""}${dZt}</span>` : ""}
+        </span>
+        <span class="pk-pill">
+          <span class="pk-dot" style="background:${cGreen};"></span>
+          <span>跌停</span>
+          <span class="pk-val" style="color:${cGreen};">${p.dt}</span>
+          ${prevP ? `<span class="pk-delta" style="background:${dDt>0?"var(--red-soft)":"var(--green-soft)"};color:${dDt>0?cRed:cGreen};">${dDt>=0?"+":""}${dDt}</span>` : ""}
+        </span>
+        <span class="pk-pill">
+          <span class="pk-dot" style="background:${cGold};"></span>
+          <span>炸板</span>
+          <span class="pk-val" style="color:${p.blow>=40?cRed:cGold};">${p.blow.toFixed(1)}%</span>
+          ${prevP ? `<span class="pk-delta" style="background:${dBlow>0?"var(--gold-soft)":"var(--green-soft)"};color:${dBlow>0?cGold:cGreen};">${dBlow>=0?"+":""}${dBlow}%</span>` : ""}
+        </span>
+        <span style="margin-left:auto;font-size:10.6px;color:var(--ink-3);font-family:var(--font-mono);">近${n}日均：涨${avgZt} · 跌${avgDt} · 炸${avgBlow}%</span>
+      `;
+    };
+    updateReadout(curP, curI > 0 ? pts[curI - 1] : null);
+
+    // 2. SINGLE UNIFIED TRADINGVIEW 3-TRACK SYNCHRONIZED SVG (viewBox 1460 x 448)
+    const W = 1460, H = 448, PL = 58, PR = 68;
     const plotW = W - PL - PR;
     const stepX = plotW / Math.max(1, n);
     const gx = i => PL + stepX * (i + 0.5);
-    const barW = Math.max(4, Math.min(22, stepX * 0.62));
+    const barW = Math.max(4, Math.min(20, stepX * 0.58));
 
-    // Upper Track Geometry: y=24..186 with Zero Axis at y=130
-    const T1_TOP = 24, Y_ZERO = 130, T1_BOT = 186;
-    const upH = Y_ZERO - T1_TOP, dnH = T1_BOT - Y_ZERO;
+    // Track 1: Emotion Temperature Wave (y: 22..166)
+    const T1_TOP = 22, T1_BOT = 166, T1_H = T1_BOT - T1_TOP;
+    const gyEmo = v => T1_BOT - (Math.max(0, Math.min(100, v)) / 100) * T1_H;
+    const yE100 = gyEmo(100), yE75 = gyEmo(75), yE50 = gyEmo(50), yE30 = gyEmo(30), yE0 = gyEmo(0);
+
+    // Track 2: Mirror ZT/DT Bars (y: 188..318, Zero Axis at y=268)
+    const T2_TOP = 188, Y_ZERO = 268, T2_BOT = 318;
+    const upH = Y_ZERO - T2_TOP, dnH = T2_BOT - Y_ZERO;
     const maxZtRaw = Math.max(80, ...pts.map(p => p.zt));
     const useNonLinZt = maxZtRaw > 220;
     const maxZt = useNonLinZt ? Math.ceil(maxZtRaw / 50) * 50 : Math.ceil(maxZtRaw / 20) * 20;
     const maxDt = Math.max(30, Math.ceil(Math.max(...pts.map(p => p.dt)) / 20) * 20);
-    const ztHeight = v => {
-      const r = Math.max(0, Math.min(1, v / maxZt));
-      return (useNonLinZt ? Math.pow(r, 0.72) : r) * upH;
-    };
-    const dtHeight = v => {
-      const r = Math.max(0, Math.min(1, v / maxDt));
-      return Math.pow(r, 0.85) * dnH;
-    };
+    const ztHeight = v => { const r = Math.max(0, Math.min(1, v / maxZt)); return (useNonLinZt ? Math.pow(r, 0.72) : r) * upH; };
+    const dtHeight = v => { const r = Math.max(0, Math.min(1, v / maxDt)); return Math.pow(r, 0.85) * dnH; };
 
-    // Lower Track Geometry (Separate Blow-Up Rate %): y=210..292
-    const T2_TOP = 210, T2_BOT = 292, T2_H = T2_BOT - T2_TOP;
+    // Track 3: Separate Blow-Up Rate % Risk Track (y: 340..418)
+    const T3_TOP = 340, T3_BOT = 418, T3_H = T3_BOT - T3_TOP;
     const maxBlow = Math.max(65, Math.ceil(Math.max(...pts.map(p => p.blow)) / 10) * 10);
-    const gyBlow = v => T2_BOT - (Math.max(0, Math.min(maxBlow, v)) / maxBlow) * T2_H;
+    const gyBlow = v => T3_BOT - (Math.max(0, Math.min(maxBlow, v)) / maxBlow) * T3_H;
     const y40 = gyBlow(40);
 
     const on = ST.ztBlowOn || { zt: true, dt: true, blow: true };
     const out = [
       `<defs>
-        <linearGradient id="ztBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="100%" stop-color="#DC2626" stop-opacity="0.82"/></linearGradient>
-        <linearGradient id="dtBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.85"/><stop offset="100%" stop-color="#10B981"/></linearGradient>
-        <linearGradient id="blowWarnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DC2626" stop-opacity="0.34"/><stop offset="100%" stop-color="#DC2626" stop-opacity="0.06"/></linearGradient>
-        <linearGradient id="blowBaseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D97706" stop-opacity="0.16"/><stop offset="100%" stop-color="#D97706" stop-opacity="0.01"/></linearGradient>
-        <clipPath id="clipAbove40"><rect x="${PL}" y="${T2_TOP}" width="${plotW}" height="${Math.max(0, y40 - T2_TOP).toFixed(1)}"/></clipPath>
+        <linearGradient id="emoStrokeG" gradientUnits="userSpaceOnUse" x1="0" y1="${yE100}" x2="0" y2="${yE0}">
+          <stop offset="0%" stop-color="${cRed}"/>
+          <stop offset="35%" stop-color="#D96B27"/>
+          <stop offset="60%" stop-color="${cGold}"/>
+          <stop offset="82%" stop-color="${cBlue}"/>
+          <stop offset="100%" stop-color="#1E4E8C"/>
+        </linearGradient>
+        <linearGradient id="emoAreaG" gradientUnits="userSpaceOnUse" x1="0" y1="${yE100}" x2="0" y2="${yE0}">
+          <stop offset="0%" stop-color="${cRed}" stop-opacity="${isDark?0.24:0.16}"/>
+          <stop offset="50%" stop-color="${cGold}" stop-opacity="${isDark?0.10:0.06}"/>
+          <stop offset="85%" stop-color="${cBlue}" stop-opacity="${isDark?0.10:0.06}"/>
+          <stop offset="100%" stop-color="${cBlue}" stop-opacity="0.01"/>
+        </linearGradient>
+        <linearGradient id="ztBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cRed}"/><stop offset="100%" stop-color="${cRed}" stop-opacity="0.72"/></linearGradient>
+        <linearGradient id="dtBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cGreen}" stop-opacity="0.75"/><stop offset="100%" stop-color="${cGreen}"/></linearGradient>
+        <linearGradient id="blowWarnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cRed}" stop-opacity="0.28"/><stop offset="100%" stop-color="${cRed}" stop-opacity="0.04"/></linearGradient>
+        <linearGradient id="blowBaseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${cGold}" stop-opacity="0.12"/><stop offset="100%" stop-color="${cGold}" stop-opacity="0.01"/></linearGradient>
+        <clipPath id="clipAbove40"><rect x="${PL}" y="${T3_TOP}" width="${plotW}" height="${Math.max(0, y40 - T3_TOP).toFixed(1)}"/></clipPath>
       </defs>`
     ];
 
-    // Upper Track Grid & Axis Labels
-    const ztTicks = useNonLinZt ? [50, 150, maxZt] : [Math.round(maxZt * 0.5), maxZt];
+    // Selected Day Vertical Highlight Band spanning ALL 3 TRACKS
+    if (curI >= 0) {
+      const sx = gx(curI), bw = Math.max(barW + 8, 22);
+      out.push(`<rect x="${(sx-bw/2).toFixed(1)}" y="${T1_TOP}" width="${bw.toFixed(1)}" height="${(T3_BOT-T1_TOP).toFixed(1)}" rx="5" fill="${isDark?"rgba(229,83,88,0.09)":"rgba(217,56,62,0.065)"}"/>`);
+    }
+
+    // ==================== TRACK 1: EMOTION TEMPERATURE MONOTONE CURVE ====================
+    out.push(`<rect x="${PL}" y="${yE100}" width="${plotW}" height="${(yE75-yE100).toFixed(1)}" fill="${isDark?"rgba(229,83,88,0.075)":"rgba(217,56,62,0.04)"}"/>`);
+    out.push(`<rect x="${PL}" y="${yE30}" width="${plotW}" height="${(yE0-yE30).toFixed(1)}" fill="${isDark?"rgba(91,155,243,0.08)":"rgba(43,108,176,0.045)"}"/>`);
+    out.push(`<text x="${PL+4}" y="${T1_TOP+11}" font-size="9.6" font-weight="700" fill="${axisCol}">轨 1 · 情绪周期温度（0°—100°）</text>`);
+
+    [
+      { v: 100, col: axisCol, lbl: "" },
+      { v: 75,  col: cRed,    lbl: "75° 高潮", dash: "4,4" },
+      { v: 50,  col: cGold,   lbl: "50° 中枢", dash: "3,4" },
+      { v: 30,  col: cBlue,   lbl: "30° 冰点", dash: "4,4" },
+      { v: 0,   col: axisCol, lbl: "" }
+    ].forEach(t => {
+      const y = gyEmo(t.v);
+      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${t.dash?t.col:gridCol}" stroke-width="1" ${t.dash?`stroke-dasharray="${t.dash}" opacity="0.42"`:""}/>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.6" font-family="var(--font-mono)" fill="${t.dash?t.col:axisCol}">${t.v}°</text>`);
+      if (t.lbl) out.push(`<text x="${W-PR+8}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="9.4" font-weight="700" fill="${t.col}">${t.lbl}</text>`);
+    });
+
+    const eCoords = pts.map((p, i) => [gx(i), gyEmo(p.emo)]);
+    const eCurve = monotoneCubicPath(eCoords);
+    const eArea = `${eCurve} L${gx(n-1).toFixed(1)},${T1_BOT} L${gx(0).toFixed(1)},${T1_BOT} Z`;
+    out.push(`<path d="${eArea}" fill="url(#emoAreaG)"/>`);
+    out.push(`<path d="${eCurve}" fill="none" stroke="url(#emoStrokeG)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>`);
+
+    // Smart Deduplicated Turning-Point Callouts (merges flat ice runs like 10°,10°,10° into ONE clean pill!)
+    const calloutIdx = new Set([curI, n - 1]);
+    const placedEX = [];
+    [curI, n - 1].forEach(i => { if (i >= 0) placedEX.push(gx(i)); });
+    const eCands = [];
+    // Detect peak turning points & merged plateau troughs
+    let iScan = 1;
+    while (iScan < n - 1) {
+      const v = pts[iScan].emo;
+      if (v >= 68 && v >= pts[iScan - 1].emo && v >= pts[iScan + 1].emo) {
+        let j = iScan;
+        while (j + 1 < n - 1 && Math.abs(pts[j + 1].emo - v) <= 2) j++;
+        const mid = Math.floor((iScan + j) / 2);
+        eCands.push({ i: mid, prio: v + 40 });
+        iScan = j + 1;
+      } else if (v <= 26 && v <= pts[iScan - 1].emo && v <= pts[iScan + 1].emo) {
+        let j = iScan;
+        while (j + 1 < n - 1 && pts[j + 1].emo <= 26 && Math.abs(pts[j + 1].emo - v) <= 4) j++;
+        const mid = Math.floor((iScan + j) / 2);
+        eCands.push({ i: mid, prio: (100 - v) + 25 });
+        iScan = j + 1;
+      } else {
+        iScan++;
+      }
+    }
+    eCands.sort((a, b) => b.prio - a.prio);
+    eCands.forEach(c => {
+      const x = gx(c.i);
+      const minGap = pts[c.i].emo >= 75 ? 44 : 88;
+      if (placedEX.every(px => Math.abs(px - x) >= minGap)) {
+        calloutIdx.add(c.i);
+        placedEX.push(x);
+      }
+    });
+
+    pts.forEach((p, i) => {
+      const x = gx(i), y = gyEmo(p.emo), st = emoStageMeta(p.emo);
+      const isFocus = i === curI || i === n - 1;
+      if (isFocus) {
+        out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${st.col}" opacity="0.18"/>`);
+        out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4" fill="${st.col}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="1.8"/>`);
+      } else if (calloutIdx.has(i)) {
+        out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${st.col}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="1.4"/>`);
+      }
+      if (calloutIdx.has(i)) {
+        const lbl = `${Math.round(p.emo)}°`;
+        const pw = 32;
+        const above = p.emo < 80;
+        const py = above ? Math.max(T1_TOP + 2, y - 22) : Math.min(T1_BOT - 18, y + 8);
+        const px = Math.max(PL + 2, Math.min(W - PR - pw - 2, x - pw / 2));
+        out.push(`<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw}" height="16" rx="8" fill="${isDark?"#141923":"#FFFFFF"}" stroke="${st.col}" stroke-width="1.15"/>`);
+        out.push(`<text x="${(px + pw / 2).toFixed(1)}" y="${(py + 11.2).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="var(--font-mono)" fill="${st.col}">${lbl}</text>`);
+      }
+    });
+
+    // ==================== TRACK 2: MIRROR BULL/BEAR ZT & DT BARS ====================
+    out.push(`<line x1="${PL}" y1="${T2_TOP-10}" x2="${W-PR}" y2="${T2_TOP-10}" stroke="${divCol}" stroke-width="1"/>`);
+    out.push(`<text x="${PL+4}" y="${T2_TOP+4}" font-size="9.6" font-weight="700" fill="${axisCol}">轨 2 · 涨停 / 跌停多空镜像柱（家）</text>`);
+
+    const ztTicks = useNonLinZt ? [60, 180, maxZt] : [Math.round(maxZt * 0.5), maxZt];
     ztTicks.forEach(tv => {
       const y = Y_ZERO - ztHeight(tv);
       out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1"/>`);
-      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="#DC2626">${tv}</text>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" fill="${cRed}">${tv}</text>`);
     });
-    // Zero Bull/Bear Baseline
-    out.push(`<line x1="${PL}" y1="${Y_ZERO}" x2="${W-PR}" y2="${Y_ZERO}" stroke="${isDark?"rgba(255,255,255,0.28)":"rgba(15,23,42,0.28)"}" stroke-width="1.3"/>`);
-    out.push(`<text x="${PL-8}" y="${Y_ZERO+3.5}" text-anchor="end" font-size="10" font-family="var(--font-mono)" font-weight="800" fill="${axisCol}">0</text>`);
-    // Downward DT Gridline
-    const dtMid = Math.round(maxDt * 0.6);
-    [dtMid, maxDt].forEach(dv => {
+    out.push(`<line x1="${PL}" y1="${Y_ZERO}" x2="${W-PR}" y2="${Y_ZERO}" stroke="${isDark?"rgba(255,255,255,0.24)":"rgba(15,23,42,0.22)"}" stroke-width="1.2"/>`);
+    out.push(`<text x="${PL-8}" y="${Y_ZERO+3.5}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" font-weight="700" fill="${axisCol}">0</text>`);
+    [maxDt].forEach(dv => {
       const y = Y_ZERO + dtHeight(dv);
       out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1" stroke-dasharray="3,3"/>`);
-      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="var(--font-mono)" fill="#059669">-${dv}</text>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" fill="${cGreen}">-${dv}</text>`);
     });
-    // Right Track Badges for Upper Panel
-    out.push(`<text x="${W-PR+8}" y="${T1_TOP+16}" text-anchor="start" font-size="10" font-weight="800" fill="#DC2626">▲ 涨停</text>`);
-    out.push(`<text x="${W-PR+8}" y="${T1_BOT-4}" text-anchor="start" font-size="10" font-weight="800" fill="#059669">▼ 跌停</text>`);
+    out.push(`<text x="${W-PR+8}" y="${T2_TOP+18}" text-anchor="start" font-size="9.4" font-weight="700" fill="${cRed}">▲ 涨停</text>`);
+    out.push(`<text x="${W-PR+8}" y="${T2_BOT-2}" text-anchor="start" font-size="9.4" font-weight="700" fill="${cGreen}">▼ 跌停</text>`);
 
-    // Selected Day Vertical Highlight Band across BOTH tracks
-    if (curI >= 0) {
-      const sx = gx(curI);
-      const bw = Math.max(barW + 8, 22);
-      out.push(`<rect x="${(sx-bw/2).toFixed(1)}" y="${T1_TOP}" width="${bw.toFixed(1)}" height="${(T2_BOT-T1_TOP).toFixed(1)}" rx="5" fill="rgba(220,38,38,0.085)"/>`);
-    }
-
-    // Track 1A: Upward Crimson Limit-Up Bars (Anti-collision peak labels)
     if (on.zt) {
       const ztLblX = [];
       pts.forEach((p, i) => {
-        const x = gx(i), h = Math.max(p.zt > 0 ? 2.5 : 0, ztHeight(p.zt)), y = Y_ZERO - h;
+        const x = gx(i), h = Math.max(p.zt > 0 ? 2 : 0, ztHeight(p.zt)), y = Y_ZERO - h;
         const isSel = i === curI || i === n - 1;
-        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3.5, barW/2).toFixed(1)}" fill="url(#ztBarG)" opacity="${isSel?1:0.86}"/>`);
-        const isPeak = (i > 0 && i < n - 1 && p.zt >= pts[i-1].zt && p.zt >= pts[i+1].zt && p.zt >= avgZt * 1.12) || isSel;
-        if (isPeak && ztLblX.every(px => Math.abs(px - x) >= 38)) {
+        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, barW/2).toFixed(1)}" fill="url(#ztBarG)" opacity="${isSel?1:0.84}"/>`);
+        const isPeak = (i > 0 && i < n - 1 && p.zt >= pts[i-1].zt && p.zt >= pts[i+1].zt && p.zt >= avgZt * 1.15) || isSel;
+        if (isPeak && ztLblX.every(px => Math.abs(px - x) >= 44)) {
           ztLblX.push(x);
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T1_TOP-4, y-4).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="800" font-family="var(--font-mono)" fill="#DC2626">${p.zt}</text>`);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T2_TOP+10, y-4).toFixed(1)}" text-anchor="middle" font-size="9.4" font-weight="800" font-family="var(--font-mono)" fill="${cRed}">${p.zt}</text>`);
         }
       });
     }
-
-    // Track 1B: Downward Emerald Limit-Down Bars (Zero overlap with upper bars!)
     if (on.dt) {
       const dtLblX = [];
       pts.forEach((p, i) => {
         if (p.dt <= 0) return;
-        const x = gx(i), h = Math.max(2.5, dtHeight(p.dt));
+        const x = gx(i), h = Math.max(2, dtHeight(p.dt));
         const isSel = i === curI || i === n - 1;
-        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${Y_ZERO}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3.5, barW/2).toFixed(1)}" fill="url(#dtBarG)" opacity="${isSel?1:0.88}"/>`);
-        const isNuke = (p.dt >= 15 && (i === 0 || i === n - 1 || p.dt >= pts[i-1].dt)) || (isSel && p.dt >= 5);
-        if (isNuke && dtLblX.every(px => Math.abs(px - x) >= 42)) {
+        out.push(`<rect x="${(x - barW / 2).toFixed(1)}" y="${Y_ZERO}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, barW/2).toFixed(1)}" fill="url(#dtBarG)" opacity="${isSel?1:0.86}"/>`);
+        const isNuke = (p.dt >= 18 && (i === 0 || i === n - 1 || p.dt >= pts[i-1].dt)) || (isSel && p.dt >= 5);
+        if (isNuke && dtLblX.every(px => Math.abs(px - x) >= 46)) {
           dtLblX.push(x);
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.min(T1_BOT+12, Y_ZERO + h + 11).toFixed(1)}" text-anchor="middle" font-size="9.6" font-weight="800" font-family="var(--font-mono)" fill="#059669">${p.dt}跌</text>`);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.min(T2_BOT+11, Y_ZERO + h + 10).toFixed(1)}" text-anchor="middle" font-size="9.2" font-weight="700" font-family="var(--font-mono)" fill="${cGreen}">${p.dt}</text>`);
         }
       });
     }
 
-    // Track Divider Line
-    out.push(`<line x1="${PL}" y1="${T2_TOP-8}" x2="${W-PR}" y2="${T2_TOP-8}" stroke="${gridCol}" stroke-width="1"/>`);
-    out.push(`<text x="${PL+4}" y="${T2_TOP+10}" font-size="9.8" font-weight="800" fill="#B45309">炸板率独立风险轨（超 40% 红色高危区）</text>`);
+    // ==================== TRACK 3: SEPARATE BLOW-UP RATE % RISK TRACK ====================
+    out.push(`<line x1="${PL}" y1="${T3_TOP-10}" x2="${W-PR}" y2="${T3_TOP-10}" stroke="${divCol}" stroke-width="1"/>`);
+    out.push(`<text x="${PL+4}" y="${T3_TOP+5}" font-size="9.6" font-weight="700" fill="${axisCol}">轨 3 · 真实炸板率（超 40% 红色高危区）</text>`);
 
-    // Track 2: Separate Blow-Up Rate % Curve + Clipped Red Danger Area above 40%
     [0, 40, Math.min(60, maxBlow)].forEach(bv => {
       const y = gyBlow(bv);
-      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${bv===40?"#DC2626":gridCol}" stroke-width="${bv===40?1.2:1}" ${bv===40?'stroke-dasharray="5,4" opacity="0.65"':""}/>`);
-      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.8" font-family="var(--font-mono)" font-weight="${bv===40?800:600}" fill="${bv===40?"#DC2626":axisCol}">${bv}%</text>`);
+      out.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="${bv===40?cRed:gridCol}" stroke-width="${bv===40?1.1:1}" ${bv===40?'stroke-dasharray="4,4" opacity="0.58"':""}/>`);
+      out.push(`<text x="${PL-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" fill="${bv===40?cRed:axisCol}">${bv}%</text>`);
     });
-    out.push(`<text x="${W-PR+8}" y="${(y40+3.5).toFixed(1)}" text-anchor="start" font-size="9.8" font-weight="800" fill="#DC2626">40%高危</text>`);
+    out.push(`<text x="${W-PR+8}" y="${(y40+3.5).toFixed(1)}" text-anchor="start" font-size="9.4" font-weight="700" fill="${cRed}">40% 警戒</text>`);
 
     if (on.blow) {
       const bCoords = pts.map((p, i) => [gx(i), gyBlow(p.blow)]);
-      const bPath = smoothCatmullPath(bCoords, T2_TOP, T2_BOT);
-      const bArea = `${bPath} L${gx(n-1).toFixed(1)},${T2_BOT} L${gx(0).toFixed(1)},${T2_BOT} Z`;
+      const bPath = monotoneCubicPath(bCoords);
+      const bArea = `${bPath} L${gx(n-1).toFixed(1)},${T3_BOT} L${gx(0).toFixed(1)},${T3_BOT} Z`;
       out.push(`<path d="${bArea}" fill="url(#blowBaseG)"/>`);
       out.push(`<path d="${bArea}" fill="url(#blowWarnG)" clip-path="url(#clipAbove40)"/>`);
-      out.push(`<path d="${bPath}" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+      out.push(`<path d="${bPath}" fill="none" stroke="${cGold}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`);
       const bLblX = [];
       pts.forEach((p, i) => {
         const x = gx(i), y = gyBlow(p.blow);
-        const isHigh = p.blow >= 40 || i === curI || i === n - 1;
-        if (n <= 48 || isHigh) {
-          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(i===curI||i===n-1)?4.4:isHigh?3.6:2.4}" fill="${p.blow>=40?"#DC2626":"#D97706"}" stroke="${isDark?"#18181B":"#FFFFFF"}" stroke-width="1.4"/>`);
+        const isFocus = i === curI || i === n - 1;
+        if (isFocus || p.blow >= 44) {
+          out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isFocus?4:2.8}" fill="${p.blow>=40?cRed:cGold}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="1.3"/>`);
         }
-        const showPct = ((p.blow >= 42 && (i === 0 || i === n - 1 || (p.blow >= pts[i-1].blow && p.blow >= pts[i+1].blow))) || i === n - 1 || i === curI);
-        if (showPct && bLblX.every(px => Math.abs(px - x) >= 46)) {
+        const showPct = ((p.blow >= 44 && (i === 0 || i === n - 1 || (p.blow >= pts[i-1].blow && p.blow >= pts[i+1].blow))) || isFocus);
+        if (showPct && bLblX.every(px => Math.abs(px - x) >= 52)) {
           bLblX.push(x);
-          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T2_TOP+10, y-7).toFixed(1)}" text-anchor="middle" font-size="9.6" font-weight="800" font-family="var(--font-mono)" fill="${p.blow>=40?"#DC2626":"#B45309"}">${Math.round(p.blow)}%</text>`);
+          out.push(`<text x="${x.toFixed(1)}" y="${Math.max(T3_TOP+12, y-6).toFixed(1)}" text-anchor="middle" font-size="9.2" font-weight="800" font-family="var(--font-mono)" fill="${p.blow>=40?cRed:cGold}">${Math.round(p.blow)}%</text>`);
         }
       });
     }
 
-    // X-axis date ticks (shared for both tracks!)
+    // Shared X-axis Dates at Bottom
     const stepLbl = Math.max(1, Math.ceil(n / 14));
     pts.forEach((p, i) => {
       if (i % stepLbl === 0 || i === n - 1) {
-        out.push(`<text x="${gx(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10.2" font-family="var(--font-mono)" fill="${i===curI?"#DC2626":axisCol}" font-weight="${i===curI?800:500}">${p.d}</text>`);
+        out.push(`<text x="${gx(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="${i===curI?cRed:axisCol}" font-weight="${i===curI?800:500}">${p.d}</text>`);
       }
     });
 
-    // Unified Vertical Crosshair across BOTH tracks
+    // UNIFIED LOCKSTEP CROSSHAIR + 3 SYNCHRONIZED NODES (Track 1 Temp + Track 2 ZT/DT + Track 3 BlowRate)
     out.push(`<g id="pulseCross" style="display:none;pointer-events:none;">
-      <line id="pcX" x1="0" y1="${T1_TOP}" x2="0" y2="${T2_BOT}" stroke="${axisCol}" stroke-width="1.2" stroke-dasharray="3,3"/>
+      <line id="pcX" x1="0" y1="${T1_TOP}" x2="0" y2="${T3_BOT}" stroke="${axisCol}" stroke-width="1.15" stroke-dasharray="3,3"/>
+      <circle id="pcDotEmo" cx="0" cy="0" r="5.2" fill="${cRed}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="2"/>
+      <circle id="pcDotZero" cx="0" cy="${Y_ZERO}" r="3.4" fill="${axisCol}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="1.5"/>
+      <circle id="pcDotBlow" cx="0" cy="0" r="4.6" fill="${cGold}" stroke="${isDark?"#141923":"#FFFFFF"}" stroke-width="1.8"/>
     </g>`);
 
+    // Remove cold-boot skeleton if present
+    svgBox.querySelectorAll(".lm-skel").forEach(el => el.remove());
     let svgEl = svgBox.querySelector("svg");
     if (!svgEl) { svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svgBox.insertBefore(svgEl, tipEl); }
     svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svgEl.innerHTML = out.join("");
 
-    // Interactive Hover & Click-to-Jump Date
-    svgBox._pulsePts = pts;
+    // Store geometry metadata for synchronized live hover & click
+    svgBox._pulseMeta = { pts, curI, maxBlow, updateReadout };
     if (!svgBox._boundPulse) {
       svgBox._boundPulse = true;
       const getIdxFromEvent = (e) => {
-        const s = svgBox.querySelector("svg");
-        const arr = svgBox._pulsePts || [];
-        if (!s || !arr.length) return -1;
+        const s = svgBox.querySelector("svg"), meta = svgBox._pulseMeta;
+        if (!s || !meta?.pts?.length) return -1;
         const rect = s.getBoundingClientRect();
         const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
         const ratio = (sx - PL) / Math.max(1, plotW);
-        return Math.max(0, Math.min(arr.length - 1, Math.floor(ratio * arr.length)));
+        return Math.max(0, Math.min(meta.pts.length - 1, Math.floor(ratio * meta.pts.length)));
       };
       svgBox.addEventListener("mousemove", (e) => {
-        const idx = getIdxFromEvent(e);
-        const arr = svgBox._pulsePts || [];
-        const p = arr[idx];
+        const meta = svgBox._pulseMeta;
+        if (!meta?.pts?.length) return;
+        const idx = getIdxFromEvent(e), arr = meta.pts, p = arr[idx];
         const s = svgBox.querySelector("svg"), cg = s?.querySelector("#pulseCross");
         if (!p || !cg) return;
         const cx = PL + (plotW / Math.max(1, arr.length)) * (idx + 0.5);
+        const cyEmo = T1_BOT - (Math.max(0, Math.min(100, p.emo)) / 100) * T1_H;
+        const cyBlow = T3_BOT - (Math.max(0, Math.min(meta.maxBlow, p.blow)) / meta.maxBlow) * T3_H;
         const st = emoStageMeta(p.emo);
         cg.style.display = "block";
         s.querySelector("#pcX").setAttribute("x1", cx); s.querySelector("#pcX").setAttribute("x2", cx);
+        const d1 = s.querySelector("#pcDotEmo"); d1.setAttribute("cx", cx); d1.setAttribute("cy", cyEmo); d1.setAttribute("fill", st.col);
+        const d2 = s.querySelector("#pcDotZero"); d2.setAttribute("cx", cx);
+        const d3 = s.querySelector("#pcDotBlow"); d3.setAttribute("cx", cx); d3.setAttribute("cy", cyBlow);
+        meta.updateReadout(p, idx > 0 ? arr[idx - 1] : null);
         if (tipEl) {
           tipEl.innerHTML = `
-            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${st.icon} ${Math.round(p.emo)}° ${st.label}</span></div>
-            <div class="gt-row"><span>▲ 真实涨停家数</span><span style="color:#FF8D85;font-weight:800;">${p.zt} 家</span></div>
-            <div class="gt-row"><span>▼ 真实跌停家数</span><span style="color:#6EE2C2;font-weight:800;">${p.dt} 家</span></div>
-            <div class="gt-row"><span>〰 真实炸板率</span><span style="color:${p.blow>=40?"#FF8D85":"#F2D08A"};font-weight:800;">${p.blow.toFixed(1)}%</span></div>
-            <div class="gt-row"><span>当日最高连板</span><span><b>${p.maxB}板 · ${p.topName}</b></span></div>
-            <div style="font-size:9.8px;color:#F2D08A;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击切换全页至当日复盘（支持撤回）</div>
+            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${Math.round(p.emo)}° · ${st.label}</span></div>
+            <div class="gt-row"><span>涨停 / 跌停</span><span><b style="color:#FF8D85;">${p.zt}家</b> / <b style="color:#6EE2C2;">${p.dt}家</b></span></div>
+            <div class="gt-row"><span>真实炸板率</span><span style="color:${p.blow>=40?"#FF8D85":"#F2D08A"};font-weight:800;">${p.blow.toFixed(1)}%</span></div>
+            <div class="gt-row"><span>当日最高板</span><span><b>${p.maxB}板 · ${p.topName}</b></span></div>
+            <div style="font-size:9.6px;color:#9CA3AF;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击直接切换全页至当日复盘</div>
           `;
           tipEl.style.display = "block";
           positionGlassTip(tipEl, svgBox, e.clientX, e.clientY);
         }
       });
       svgBox.addEventListener("mouseleave", () => {
+        const meta = svgBox._pulseMeta;
         const cg = svgBox.querySelector("#pulseCross");
         if (cg) cg.style.display = "none";
         if (tipEl) tipEl.style.display = "none";
+        if (meta?.pts?.length) {
+          const ci = meta.curI >= 0 ? meta.curI : meta.pts.length - 1;
+          meta.updateReadout(meta.pts[ci], ci > 0 ? meta.pts[ci - 1] : null);
+        }
       });
       svgBox.addEventListener("click", (e) => {
-        const idx = getIdxFromEvent(e);
-        const p = (svgBox._pulsePts || [])[idx];
+        const meta = svgBox._pulseMeta;
+        const idx = getIdxFromEvent(e), p = meta?.pts?.[idx];
         if (p && p.ymd) {
           window.V9?.pushDateHistory?.(ST.selectedYmd, p.ymd);
           bootOrRefresh(p.ymd);
@@ -6678,6 +6712,7 @@
   });
 
   startTimer();
+  hydrateFromBootSnapshot();
   bootOrRefresh();
   
   // =========================================================================
