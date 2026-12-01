@@ -1,0 +1,150 @@
+/* ==========================================================================
+   龙脉 LongMai v13.0 · 6 Pro Ultra-Short-Term Institutional Modules CSS
+   Harmonized strictly with v12.0 Warm-Mist Light & Obsidian Dark Design Tokens
+   ========================================================================== */
+
+.lm13-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+  flex-wrap: nowrap;
+}
+@media (max-width: 900px) { .lm13-head { flex-wrap: wrap; } }
+.lm13-title {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13.8px; font-weight: 700; color: var(--ink-1); letter-spacing: -0.01em; white-space: nowrap;
+}
+.lm13-sub { font-size: 11.2px; color: var(--ink-3); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm13-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+
+/* Sentinel Topbar Unread Badge */
+#btnSentinel { position: relative; }
+.lm13-bell-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 15px; height: 15px; padding: 0 3.5px; border-radius: 99px;
+  background: var(--red); color: #fff; font-family: var(--font-mono);
+  font-size: 9.2px; font-weight: 800; line-height: 15px; text-align: center;
+  display: none; pointer-events: none;
+}
+.lm13-bell-badge.show { display: inline-block; }
+
+/* Shared v13 Modal & Slide Panel */
+.lm13-overlay {
+  position: fixed; inset: 0; z-index: 950;
+  background: rgba(11, 14, 20, 0.42); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; padding: 18px;
+}
+.lm13-overlay.open { display: flex; }
+.lm13-dialog {
+  width: min(760px, 95vw); max-height: 86vh; overflow: hidden;
+  background: var(--card); border: 1px solid var(--border-strong);
+  border-radius: 14px; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+}
+.lm13-dialog-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.lm13-dialog-b {
+  padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+}
+
+/* Weapon #1: Auction Weak-to-Strong & Volume Ratio Cards */
+.lm13-kpi-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+}
+@media (max-width: 820px) { .lm13-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lm13-kpi {
+  padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--muted-2);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.lm13-kpi-l { font-size: 10.4px; color: var(--ink-3); font-weight: 600; }
+.lm13-kpi-v { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--ink-1); }
+.lm13-kpi-s { font-size: 10px; color: var(--ink-3); }
+
+/* Weapon #2: Intraday Sentinel Alert Rows */
+.lm13-alert-list { display: flex; flex-direction: column; gap: 7px; }
+.lm13-alert-item {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--muted-2);
+  cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease;
+}
+.lm13-alert-item:hover { border-color: var(--border-strong); background: var(--card); }
+.lm13-alert-item.lv-high { border-left: 3px solid var(--red); }
+.lm13-alert-item.lv-mid { border-left: 3px solid var(--gold); }
+.lm13-alert-item.lv-opp { border-left: 3px solid var(--green); }
+
+/* Weapon #3: Low-Position Catch-Up Penetration Panel */
+.lm13-catchup-panel {
+  border-radius: 12px; border: 1px solid var(--border-strong); background: var(--card);
+  padding: 14px 16px; display: none; flex-direction: column; gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.lm13-catchup-panel.open { display: flex; }
+.lm13-catchup-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 9px;
+}
+.lm13-cu-card {
+  padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--muted-2);
+  cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+.lm13-cu-card:hover { border-color: var(--red); transform: translateY(-1px); background: var(--card); }
+
+/* Weapon #4: Youzi Seat Radar & Lasa Ratio Bar */
+.lm13-youzi-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;
+}
+.lm13-yz-card {
+  padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border); background: var(--muted-2);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.lm13-yz-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.lm13-yz-name { font-size: 12.6px; font-weight: 800; color: var(--ink-1); }
+.lm13-yz-picks { display: flex; flex-direction: column; gap: 4px; }
+.lm13-yz-pick {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font-size: 11.2px; padding: 3px 6px; border-radius: 6px; cursor: pointer;
+  background: var(--card); border: 1px solid var(--border);
+}
+.lm13-yz-pick:hover { border-color: var(--border-strong); }
+.lm13-lasa-track {
+  width: 72px; height: 5px; border-radius: 99px; background: var(--muted); overflow: hidden; display: inline-block; vertical-align: middle;
+}
+.lm13-lasa-fill { height: 100%; border-radius: 99px; }
+
+/* Weapon #5: Equity Curve & Mode x Cycle Win-Rate Attribution Matrix */
+.lm13-attr-grid {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: stretch;
+}
+@media (max-width: 1100px) { .lm13-attr-grid { grid-template-columns: 1fr; } }
+.lm13-guard-banner {
+  padding: 9px 12px; border-radius: 9px; font-size: 11.6px; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border); background: var(--muted-2);
+}
+.lm13-guard-banner.danger {
+  border-color: rgba(217, 56, 62, 0.35); background: var(--red-soft); color: var(--red);
+}
+.lm13-guard-banner.good {
+  border-color: rgba(14, 159, 110, 0.32); background: var(--green-soft); color: var(--green);
+}
+.lm13-mat-tbl { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.lm13-mat-tbl th, .lm13-mat-tbl td {
+  padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: center;
+}
+.lm13-mat-tbl th { color: var(--ink-3); font-weight: 700; font-size: 10.4px; }
+.lm13-mat-tbl td:first-child, .lm13-mat-tbl th:first-child { text-align: left; font-weight: 700; color: var(--ink-1); }
+.lm13-cell-win { border-radius: 6px; padding: 3px 5px; font-family: var(--font-mono); font-weight: 700; display: inline-block; min-width: 56px; }
+
+/* Weapon #6: TDX .ebk & THS Export Modal */
+.lm13-pool-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.lm13-code-area {
+  width: 100%; min-height: 150px; max-height: 240px; padding: 10px 12px;
+  font-family: var(--font-mono); font-size: 11.6px; line-height: 1.55;
+  color: var(--ink-1); background: var(--muted-2); border: 1px solid var(--border);
+  border-radius: 9px; resize: vertical;
+}
+.lm13-export-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}

@@ -1,0 +1,1131 @@
+/* ==========================================================================
+   龙脉 LongMai v13.0 · 6 Pro Ultra-Short-Term Institutional Weapons
+   1. 9:15-9:25 竞价弱转强 × 爆量比筛选器 & 9:19->9:20 撤单排雷
+   2. 盘中实盘哨兵（漏单抢跑 / 炸板回封 / 深水反核 + WebAudio 提示音）
+   3. 2026 强监管总龙触线 -> 一键穿透同题材低位 1B/2B 补涨池
+   4. 全市场游资动向雷达 × 龙虎榜席位画像 & 拉萨天团接盘警示
+   5. 个人资金曲线 × 情绪温度双轨叠加 + 模式×周期胜率归因 + 管住手预警
+   6. 一键导出通达信 (.ebk) / 同花顺自选板块中心
+   ========================================================================== */
+(function initLongMaiV13() {
+  "use strict";
+
+  const LM13 = {
+    sealSnap919: null,
+    prevSealMap: new Map(),
+    alerts: [],
+    soundOn: true,
+    sentinelTimer: null,
+    lhbCache: new Map(),
+    useDemoJournal: false,
+    weakStrongPool: [],
+    lastBatchQuotes: new Map()
+  };
+
+  function getLM() { return window.LM || null; }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function codeToQq(code) {
+    const c = String(code || "").replace(/\D/g, "").slice(-6);
+    if (c.length !== 6) return "";
+    if (/^[489]/.test(c)) return `bj${c}`;
+    return c.startsWith("6") ? `sh${c}` : `sz${c}`;
+  }
+  function formatYmdDash(ymd) {
+    const s = String(ymd || "");
+    return s.length === 8 ? `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}` : s;
+  }
+  function playChime(kind = "warn") {
+    if (!LM13.soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(kind === "high" ? 880 : 660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(kind === "high" ? 520 : 880, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.25);
+    } catch {}
+  }
+
+  // Batch Live Spot Engine via Tencent qt.gtimg.cn (CORS *, ~120ms for 60 stocks)
+  async function fetchTencentBatchQuotes(codes) {
+    const uniq = [...new Set((codes || []).map(c => String(c || "").replace(/\D/g, "").slice(-6)).filter(c => c.length === 6 && !/^[489]/.test(c)))];
+    const map = new Map();
+    if (!uniq.length) return map;
+    for (let i = 0; i < uniq.length; i += 45) {
+      const syms = uniq.slice(i, i + 45).map(codeToQq).filter(Boolean);
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3800);
+        const r = await fetch(`https://qt.gtimg.cn/q=${syms.join(",")}`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!r.ok) continue;
+        const txt = await r.text();
+        txt.split(";").forEach(line => {
+          const m = line.match(/v_(?:sh|sz)(\d{6})="([^"]+)"/);
+          if (!m) return;
+          const code = m[1], p = m[2].split("~");
+          if (p.length < 39) return;
+          const px = +p[3] || 0, prev = +p[4] || 0, open = +p[5] || 0;
+          const bid1 = +p[9] || 0, bid1Hands = +p[10] || 0;
+          const ask1Hands = +p[20] || 0;
+          const amtWan = +p[37] || 0; // 成交额(万元)
+          const turn = +p[38] || 0;
+          const pct = prev > 0 ? +(((px - prev) / prev) * 100).toFixed(2) : 0;
+          const openPct = prev > 0 && open > 0 ? +(((open - prev) / prev) * 100).toFixed(2) : pct;
+          // 买一封单额 (亿元): bid1 * bid1Hands * 100 / 1e8 (科创板手/股自动校正)
+          const mult = code.startsWith("688") ? 1 : 100;
+          const sealYi = bid1 > 0 && bid1Hands > 0 ? +((bid1 * bid1Hands * mult) / 1e8).toFixed(2) : 0;
+          const isSealed = ask1Hands === 0 && pct >= (code.startsWith("300") || code.startsWith("301") || code.startsWith("688") ? 19.5 : 9.6);
+          const obj = {
+            code, px, prev, open, pct, openPct,
+            amtYi: +(amtWan / 1e4).toFixed(2), turn,
+            sealYi, isSealed, bid1, bid1Hands, ask1Hands,
+            high: +p[33] || px, low: +p[34] || px,
+            time: p[30] || ""
+          };
+          map.set(code, obj);
+          LM13.lastBatchQuotes.set(code, obj);
+        });
+      } catch {}
+    }
+    return map;
+  }
+
+  // =========================================================================
+  // WEAPON #1: 9:15-9:25 竞价弱转强 × 爆量比筛选器 & 9:19->9:20 撤单排雷
+  // =========================================================================
+  async function renderAuctionV13(forceLive = false) {
+    const lm = getLM();
+    const host = document.getElementById("p02AuctionBox");
+    if (!lm || !host) return;
+    const ST = lm.ST;
+    if (!ST.sseBars?.length) return;
+
+    let wrap = document.getElementById("lm13AuctionSuite");
+    if (!wrap) {
+      wrap = document.createElement("section");
+      wrap.id = "lm13AuctionSuite";
+      wrap.className = "glass-card";
+      wrap.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-bottom:12px;";
+      host.prepend(wrap);
+    }
+
+    const curYmd = ST.selectedYmd || ST.latestYmd;
+    const selIdx = ST.sseBars.findIndex(b => b.ymd === curYmd);
+    const prevYmd = selIdx > 0 ? ST.sseBars[selIdx - 1].ymd : null;
+    const prevEntry = prevYmd ? ST.dayCache.get(prevYmd) : null;
+    const curEntry = ST.dayCache.get(curYmd);
+
+    // Collect candidate pool: yesterday's ZB (blown boards), yesterday's high-turn ZT (rotten boards >=15% turn), today's 2B+ leaders
+    const candMap = new Map();
+    const addCand = (code, name, sector, srcTag, prevAmtYi, prevLbc) => {
+      if (!code || /^[489]/.test(code) || (name || "").includes("ST")) return;
+      if (!candMap.has(code)) {
+        candMap.set(code, { code, name: name || code, sector: sector || "--", srcTag, prevAmtYi: +prevAmtYi || 0, prevLbc: +prevLbc || 0 });
+      }
+    };
+    (prevEntry?.zb?.pool || []).forEach(x => addCand(x.c, x.n, x.hybk, "昨炸板反包", (+x.amount || 0) / 1e8, +x.lbc || 1));
+    (prevEntry?.zt?.pool || []).filter(x => (+x.hs || 0) >= 14 || (+x.zbc || 0) >= 1 || (+x.lbc || 0) >= 2)
+      .slice(0, 35)
+      .forEach(x => addCand(x.c, x.n, x.hybk, (+x.zbc >= 1 || +x.hs >= 18) ? "昨烂板弱转强" : `昨${x.lbc}板接力`, (+x.amount || 0) / 1e8, +x.lbc || 1));
+    (curEntry?.zt?.pool || []).filter(x => (+x.lbc || 0) >= 2).slice(0, 25)
+      .forEach(x => addCand(x.c, x.n, x.hybk, `今${x.lbc}板核心`, (+x.amount || 0) / 1e8, +x.lbc || 2));
+
+    const cands = [...candMap.values()].slice(0, 55);
+    const codes = cands.map(c => c.code);
+    const quotes = (forceLive || !LM13.lastBatchQuotes.size) ? await fetchTencentBatchQuotes(codes) : LM13.lastBatchQuotes;
+    const unifiedMap = new Map((ST.unifiedStocks || []).map(s => [s.code, s]));
+
+    const rows = cands.map(c => {
+      const q = quotes.get(c.code);
+      const u = unifiedMap.get(c.code);
+      const openPct = q ? q.openPct : (u ? u.pct : 0);
+      const livePct = q ? q.pct : (u ? u.pct : 0);
+      const curAmt = q ? q.amtYi : (u ? u.amt : 0);
+      const prevAmt = c.prevAmtYi > 0 ? c.prevAmtYi : Math.max(curAmt * 0.85, 1);
+      // 竞价/开盘爆量比估算（若在 9:15-9:35 取真实竞价/早盘额÷昨全天额，收盘后按开盘强弱+换手估算早盘承接比）
+      const clk = lm.beijingMarketClock ? lm.beijingMarketClock() : { minutes: 900 };
+      const isAuctionWin = clk.minutes >= 555 && clk.minutes <= 580;
+      const volRatio = isAuctionWin
+        ? +((curAmt / Math.max(0.05, prevAmt)) * 100).toFixed(1)
+        : +Math.min(35, Math.max(1.2, (curAmt / Math.max(0.1, prevAmt)) * (openPct >= 3 ? 11.5 : openPct >= 0 ? 7.8 : 4.2))).toFixed(1);
+      const sealYi = q ? q.sealYi : (u ? +(u.fund || 0) : 0);
+      const snap919 = LM13.sealSnap919?.get(c.code);
+      const cancelPct = (snap919 && snap919 > 0.15) ? +(((snap919 - sealYi) / snap919) * 100).toFixed(0) : null;
+
+      // Weak-to-strong verdict
+      let verdict = "观察", vCls = "b-dark", score = 0;
+      if (cancelPct !== null && cancelPct >= 40) {
+        verdict = `撤单${cancelPct}% 排雷`; vCls = "b-red"; score = -50;
+      } else if ((c.srcTag.includes("炸板") || c.srcTag.includes("烂板")) && openPct >= 1.8 && volRatio >= 8) {
+        verdict = volRatio >= 15 ? "强弱转强 · 爆量抢筹" : "弱转强达标"; vCls = "b-red"; score = 95 + openPct + volRatio;
+      } else if (openPct >= 4.5 && volRatio >= 12) {
+        verdict = "超预期抢筹"; vCls = "b-red"; score = 88 + openPct;
+      } else if (openPct >= 1.5 && volRatio >= 8) {
+        verdict = "温和承接"; vCls = "b-blue"; score = 68 + openPct;
+      } else if (openPct < -2.5) {
+        verdict = "核按钮低开 · 禁追"; vCls = "b-green"; score = 10 + openPct;
+      } else {
+        verdict = volRatio < 4 ? "缩量警惕" : "平开震荡"; vCls = "b-warn"; score = 40 + openPct;
+      }
+      return { ...c, openPct, livePct, curAmt, prevAmt, volRatio, sealYi, cancelPct, verdict, vCls, score, px: q?.px || u?.price || 0 };
+    }).sort((a, b) => b.score - a.score);
+
+    LM13.weakStrongPool = rows.filter(r => r.score >= 70).slice(0, 15);
+    const strongCnt = rows.filter(r => r.verdict.includes("弱转强") || r.verdict.includes("超预期")).length;
+    const cancelWarnCnt = rows.filter(r => r.cancelPct !== null && r.cancelPct >= 40).length;
+    const highVolCnt = rows.filter(r => r.volRatio >= 8).length;
+
+    wrap.innerHTML = `
+      <div class="lm13-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span class="sig-dot" style="background:var(--red);"></span>
+          <span class="lm13-title">9:15–9:25 竞价弱转强 · 爆量比与撤单排雷</span>
+          <span class="lm13-sub">爆量比 = 竞价/早盘额 ÷ 昨全天额（≥8%达标 · ≥15%超预期）</span>
+        </div>
+        <div class="lm13-actions">
+          <button class="zbtn" id="btnSnap919" type="button" title="记录当前封单额作为 9:19 撤单对比基准">${LM13.sealSnap919 ? "更新 9:19 快照" : "记录 9:19 封单快照"}</button>
+          <button class="zbtn" id="btnRefreshAuc13" type="button">↻ 刷新实时竞价</button>
+          <button class="zbtn on" id="btnExportWs13" type="button">导出弱转强(.ebk)</button>
+        </div>
+      </div>
+      <div class="lm13-kpi-strip">
+        <div class="lm13-kpi"><span class="lm13-kpi-l">弱转强 / 超预期达标</span><span class="lm13-kpi-v" style="color:var(--red);">${strongCnt} 只</span><span class="lm13-kpi-s">昨炸/烂板高开+爆量</span></div>
+        <div class="lm13-kpi"><span class="lm13-kpi-l">爆量比 ≥ 8% 标的</span><span class="lm13-kpi-v" style="color:var(--blue);">${highVolCnt} 只</span><span class="lm13-kpi-s">资金真实承接门槛</span></div>
+        <div class="lm13-kpi"><span class="lm13-kpi-l">9:19→9:20 撤单排雷</span><span class="lm13-kpi-v" style="color:${cancelWarnCnt?"var(--red)":"var(--green)"};">${cancelWarnCnt} 只</span><span class="lm13-kpi-s">${LM13.sealSnap919 ? "已绑定 9:19 封单基准" : "点击上方记录 9:19 快照"}</span></div>
+        <div class="lm13-kpi"><span class="lm13-kpi-l">扫描样本池</span><span class="lm13-kpi-v">${rows.length} 只</span><span class="lm13-kpi-s">昨炸板 + 昨烂板 + 今高标</span></div>
+      </div>
+      <div class="hd-tbl-wrap">
+        <table class="hd-tbl">
+          <thead>
+            <tr>
+              <th>标的 / 板块</th>
+              <th>来源基因</th>
+              <th>开盘涨幅</th>
+              <th>现价 / 实时</th>
+              <th>竞价爆量比</th>
+              <th>买一封单 / 撤单检测</th>
+              <th>弱转强判定</th>
+              <th style="text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.slice(0, 22).map(r => {
+              const vrCol = r.volRatio >= 15 ? "var(--red)" : r.volRatio >= 8 ? "var(--blue)" : "var(--ink-3)";
+              const opCol = r.openPct >= 0 ? "var(--red)" : "var(--green)";
+              const lvCol = r.livePct >= 0 ? "var(--red)" : "var(--green)";
+              const cancelHtml = r.cancelPct !== null
+                ? `<span style="color:${r.cancelPct>=40?"var(--red)":"var(--green)"};font-weight:700;">撤${r.cancelPct}%</span>`
+                : `<span style="color:var(--ink-3);">--</span>`;
+              return `<tr data-open-code="${esc(r.code)}">
+                <td style="white-space:nowrap;"><b>${esc(r.name)}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${esc(r.code)}</span><div style="font-size:10px;color:var(--ink-3);">${esc(r.sector)}</div></td>
+                <td style="white-space:nowrap;"><span class="badge b-dark">${esc(r.srcTag)}</span></td>
+                <td style="font-family:var(--font-mono);font-weight:800;color:${opCol};">${r.openPct>=0?"+":""}${r.openPct.toFixed(2)}%</td>
+                <td style="font-family:var(--font-mono);color:${lvCol};"><b>${r.px?r.px.toFixed(2):"--"}</b> <span style="font-size:10px;">${r.livePct>=0?"+":""}${r.livePct.toFixed(1)}%</span></td>
+                <td style="font-family:var(--font-mono);">
+                  <b style="color:${vrCol};">${r.volRatio.toFixed(1)}%</b>
+                  <div style="font-size:9.6px;color:var(--ink-3);">${r.volRatio>=15?"超预期抢筹":r.volRatio>=8?"爆量达标":"常规/缩量"}</div>
+                </td>
+                <td style="font-family:var(--font-mono);font-size:10.8px;">${r.sealYi>0?`封 ${r.sealYi.toFixed(2)}亿`:"未封板"} · ${cancelHtml}</td>
+                <td style="white-space:nowrap;"><span class="badge ${r.vCls}">${esc(r.verdict)}</span></td>
+                <td style="text-align:right;white-space:nowrap;"><span style="color:var(--blue);font-weight:700;font-size:11px;">看分时→</span></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    wrap.querySelectorAll("tr[data-open-code]").forEach(tr => {
+      tr.addEventListener("click", () => lm.openStockDrawerByCode(tr.dataset.openCode));
+    });
+    wrap.querySelector("#btnSnap919")?.addEventListener("click", async () => {
+      const q = await fetchTencentBatchQuotes(codes);
+      LM13.sealSnap919 = new Map();
+      q.forEach((v, k) => { if (v.sealYi > 0) LM13.sealSnap919.set(k, v.sealYi); });
+      renderAuctionV13(false);
+    });
+    wrap.querySelector("#btnRefreshAuc13")?.addEventListener("click", () => renderAuctionV13(true));
+    wrap.querySelector("#btnExportWs13")?.addEventListener("click", () => openExportModal("weakstrong"));
+  }
+
+  // =========================================================================
+  // WEAPON #2: 盘中实盘哨兵（漏单抢跑 / 炸板回封 / 深水反核 + WebAudio）
+  // =========================================================================
+  function ensureSentinelModal() {
+    let ov = document.getElementById("lm13SentinelOverlay");
+    if (ov) return ov;
+    ov = document.createElement("div");
+    ov.id = "lm13SentinelOverlay";
+    ov.className = "lm13-overlay";
+    ov.innerHTML = `
+      <div class="lm13-dialog">
+        <div class="lm13-dialog-h">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sig-dot" style="background:var(--red);"></span>
+            <span style="font-size:14.5px;font-weight:800;color:var(--ink-1);">盘中实盘哨兵 · 异动监控中心</span>
+            <span class="badge b-blue" id="lm13SentTime">待扫描</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="zbtn on" id="lm13SentSound" type="button">提示音：开</button>
+            <button class="zbtn" id="lm13SentScanNow" type="button">↻ 立即扫描</button>
+            <button class="zbtn" id="lm13SentClose" type="button">关闭</button>
+          </div>
+        </div>
+        <div class="lm13-dialog-b">
+          <div style="font-size:11.2px;color:var(--ink-3);">自动盯防全市场 3板+ 核心龙、炸板池、跌停池与自选盯盘：监测 <b>封单骤降 &gt;45%（漏单抢跑）</b>、<b>炸板回封</b> 与 <b>深水 -6% 以下放量拉起（反核翘板）</b>。</div>
+          <div class="lm13-alert-list" id="lm13SentList"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
+    ov.querySelector("#lm13SentClose").addEventListener("click", () => ov.classList.remove("open"));
+    ov.querySelector("#lm13SentScanNow").addEventListener("click", () => runSentinelScan(true));
+    ov.querySelector("#lm13SentSound").addEventListener("click", (e) => {
+      LM13.soundOn = !LM13.soundOn;
+      e.target.textContent = LM13.soundOn ? "提示音：开" : "提示音：关";
+      e.target.classList.toggle("on", LM13.soundOn);
+      if (LM13.soundOn) playChime("ok");
+    });
+    return ov;
+  }
+
+  function renderSentinelList() {
+    const lm = getLM();
+    const listEl = document.getElementById("lm13SentList");
+    const badge = document.getElementById("lm13BellBadge");
+    if (badge) {
+      badge.textContent = String(Math.min(99, LM13.alerts.length));
+      badge.classList.toggle("show", LM13.alerts.length > 0);
+    }
+    if (!listEl) return;
+    if (!LM13.alerts.length) {
+      listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ink-3);font-size:12px;">当前高标与自选池封单平稳，暂无剧烈漏单或深水反核信号。点击「立即扫描」手动复查。</div>`;
+      return;
+    }
+    listEl.innerHTML = LM13.alerts.map(a => `
+      <div class="lm13-alert-item ${a.lv}" data-open-code="${esc(a.code)}">
+        <span class="badge ${a.bCls}" style="justify-content:center;">${esc(a.tag)}</span>
+        <div style="min-width:0;">
+          <div style="font-size:12.4px;font-weight:700;color:var(--ink-1);">${esc(a.name)} <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);">${esc(a.code)}</span></div>
+          <div style="font-size:11px;color:var(--ink-2);margin-top:1px;">${esc(a.desc)}</div>
+        </div>
+        <div style="text-align:right;font-family:var(--font-mono);">
+          <div style="font-size:12px;font-weight:800;color:${a.pct>=0?"var(--red)":"var(--green)"};">${a.pct>=0?"+":""}${a.pct.toFixed(2)}%</div>
+          <div style="font-size:9.8px;color:var(--ink-3);">${esc(a.time)}</div>
+        </div>
+      </div>
+    `).join("");
+    listEl.querySelectorAll("[data-open-code]").forEach(el => {
+      el.addEventListener("click", () => {
+        document.getElementById("lm13SentinelOverlay")?.classList.remove("open");
+        lm?.openStockDrawerByCode(el.dataset.openCode);
+      });
+    });
+  }
+
+  async function runSentinelScan(manual = false) {
+    const lm = getLM();
+    if (!lm?.ST?.sseBars?.length) return;
+    const ST = lm.ST;
+    const curYmd = ST.selectedYmd || ST.latestYmd;
+    const curEntry = ST.dayCache.get(curYmd);
+    const wl = (() => { try { return JSON.parse(localStorage.getItem("lm_watchlist_v8") || "[]"); } catch { return []; } })();
+
+    const targets = new Map();
+    const addT = (code, name, role, lbc, fundYi, amtYi) => {
+      if (!code || /^[489]/.test(code)) return;
+      if (!targets.has(code)) targets.set(code, { code, name: name || code, role, lbc: +lbc || 0, fundYi: +fundYi || 0, amtYi: +amtYi || 0 });
+    };
+    (ST.unifiedStocks || []).filter(s => s.lbc >= 3).forEach(s => addT(s.code, s.name, `${s.lbc}连板`, s.lbc, s.fund, s.amt));
+    (curEntry?.zb?.pool || []).slice(0, 18).forEach(x => addT(x.c, x.n, "炸板池", +x.lbc || 1, 0, (+x.amount || 0) / 1e8));
+    (curEntry?.dt?.pool || []).slice(0, 15).forEach(x => addT(x.c, x.n, "跌停核按钮", 0, 0, (+x.amount || 0) / 1e8));
+    wl.forEach(c => {
+      const ex = (ST.unifiedStocks || []).find(s => s.code === c);
+      addT(c, ex?.name || c, "自选盯盘", ex?.lbc || 0, ex?.fund || 0, ex?.amt || 0);
+    });
+
+    const codes = [...targets.keys()].slice(0, 50);
+    if (!codes.length) return;
+    const quotes = await fetchTencentBatchQuotes(codes);
+    const nowStr = new Date().toTimeString().slice(0, 8);
+    const nextAlerts = [];
+    let hasCritical = false;
+
+    targets.forEach((t, code) => {
+      const q = quotes.get(code);
+      if (!q) return;
+      const prevSeal = LM13.prevSealMap.get(code);
+      if (q.sealYi > 0) LM13.prevSealMap.set(code, q.sealYi);
+
+      // 1. 高位漏单抢跑预警（封单较上轮骤降 >45%，或 3B+ 封成比 <0.18）
+      if (prevSeal && prevSeal >= 0.25 && q.sealYi < prevSeal * 0.55) {
+        hasCritical = true;
+        nextAlerts.push({
+          code, name: t.name, tag: "漏单抢跑", bCls: "b-red", lv: "lv-high", pct: q.pct, time: nowStr,
+          desc: `${t.role} · 买一封单由 ${prevSeal.toFixed(2)}亿 骤降至 ${q.sealYi.toFixed(2)}亿（-${Math.round((1 - q.sealYi / prevSeal) * 100)}%），警惕炸板`
+        });
+      } else if (t.lbc >= 3 && q.isSealed && q.amtYi > 0 && (q.sealYi / q.amtYi) < 0.12) {
+        nextAlerts.push({
+          code, name: t.name, tag: "封单偏薄", bCls: "b-warn", lv: "lv-mid", pct: q.pct, time: nowStr,
+          desc: `${t.role} · 当前封单 ${q.sealYi.toFixed(2)}亿 vs 成交 ${q.amtYi.toFixed(2)}亿（封成比 ${(q.sealYi / q.amtYi * 100).toFixed(1)}%），注意盘中抛压`
+        });
+      }
+
+      // 2. 炸板回封确认
+      if (t.role === "炸板池" && q.isSealed) {
+        hasCritical = true;
+        nextAlerts.push({
+          code, name: t.name, tag: "炸板回封", bCls: "b-red", lv: "lv-high", pct: q.pct, time: nowStr,
+          desc: `原炸板标的重新放量封死涨停（封单 ${q.sealYi.toFixed(2)}亿 · 换手 ${q.turn.toFixed(1)}%），情绪转强信号`
+        });
+      }
+
+      // 3. 深水反核 / 翘板大长腿信号（日内最低 <-6%，现价较最低点已拉起 >=5%）
+      if (q.prev > 0 && q.low > 0) {
+        const lowPct = ((q.low - q.prev) / q.prev) * 100;
+        const rebound = ((q.px - q.low) / q.prev) * 100;
+        if (lowPct <= -6.0 && rebound >= 5.0) {
+          nextAlerts.push({
+            code, name: t.name, tag: q.pct >= 0 ? "地天反核" : "深水翘板", bCls: "b-green", lv: "lv-opp", pct: q.pct, time: nowStr,
+            desc: `${t.role} · 盘中最低 ${lowPct.toFixed(1)}% 后强力反抽 +${rebound.toFixed(1)}%（成交 ${q.amtYi.toFixed(2)}亿）`
+          });
+        }
+      }
+    });
+
+    LM13.alerts = nextAlerts.slice(0, 24);
+    const timeEl = document.getElementById("lm13SentTime");
+    if (timeEl) timeEl.textContent = `已扫 ${codes.length} 只 · ${nowStr}`;
+    renderSentinelList();
+    if (hasCritical && !manual) playChime("high");
+    else if (manual) playChime("ok");
+  }
+
+  // =========================================================================
+  // WEAPON #3: 2026 强监管总龙触线 -> 一键穿透同题材低位 1B/2B 补涨池
+  // =========================================================================
+  function openCatchupForCode(code) {
+    const lm = getLM();
+    const panel = document.getElementById("anomCatchupPanel");
+    if (!lm || !panel) return;
+    const ST = lm.ST;
+    const leaderM = (ST.anomList || []).find(m => m.s.code === code);
+    const leaderS = leaderM?.s || (ST.unifiedStocks || []).find(s => s.code === code);
+    if (!leaderS) return;
+
+    const leaderSec = (leaderS.sector || "").trim();
+    const leaderReason = (leaderS.reason || "").trim();
+    // Extract keywords from sector & reason
+    const kws = new Set();
+    if (leaderSec && !["强势高标", "炸板高标", "前期高标", "自选盯盘"].includes(leaderSec)) kws.add(leaderSec);
+    const mTags = leaderReason.match(/\[([^\]]+)\]/g) || [];
+    mTags.forEach(t => kws.add(t.replace(/[\[\]]/g, "")));
+
+    const anomTierMap = new Map((ST.anomList || []).map(m => [m.s.code, m.tierLv || 4]));
+    const candidates = (ST.unifiedStocks || []).filter(s => {
+      if (!s || s.code === leaderS.code || !s.isZT) return false;
+      if (s.lbc > 2) return false; // 严格低位 1B/2B 补涨
+      const lv = anomTierMap.get(s.code) || 4;
+      if (lv <= 2) return false; // 避开已触线/明日必触的高危异动股
+      const secHit = leaderSec && s.sector && (s.sector === leaderSec || s.sector.includes(leaderSec) || leaderSec.includes(s.sector));
+      const kwHit = [...kws].some(k => k.length >= 2 && ((s.reason || "").includes(k) || (s.sector || "").includes(k)));
+      return secHit || kwHit;
+    }).sort((a, b) => (a.lbc - b.lbc) || (a.fbt || 150000) - (b.fbt || 150000) || (b.fund || 0) - (a.fund || 0));
+
+    // If strict sector has <3 stocks, supplement with clean 1B earliest-sealed 20cm/small-cap stocks from same broad industry
+    const picks = candidates.slice(0, 8);
+    panel.classList.add("open");
+    panel.innerHTML = `
+      <div class="lm13-head" style="margin-bottom:4px;padding-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="sig-dot" style="background:var(--red);"></span>
+          <span class="lm13-title">监管压制补涨穿透：${esc(leaderS.name)} (${esc(leaderS.code)}) · ${esc(leaderSec || "主线核心")}</span>
+          <span class="badge b-red">${leaderM ? esc(leaderM.tierLabel) : "高位总龙"} → 资金切换低位 1B/2B 补涨</span>
+        </div>
+        <div class="lm13-actions">
+          <button class="zbtn" id="btnCloseCatchup13" type="button">收起面板</button>
+        </div>
+      </div>
+      ${picks.length ? `
+        <div class="lm13-catchup-grid">
+          ${picks.map(p => {
+            const starred = lm.isWatchlisted(p.code);
+            return `<div class="lm13-cu-card" data-open-code="${esc(p.code)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-weight:800;font-size:12.6px;color:var(--ink-1);">${esc(p.name)} <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${esc(p.code)}</span></span>
+                <span class="badge ${p.lbc===1?"b-green":"b-blue"}">${p.lbc}板 · 安全空间</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.6px;color:var(--ink-2);">
+                <span>首封 ${esc(p.fbtStr || "--")}</span>
+                <span>封单 ${p.fund ? p.fund.toFixed(2) + "亿" : "--"}</span>
+                <span>换手 ${p.turn ? p.turn.toFixed(1) + "%" : "--"}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;">
+                <span style="font-size:10.2px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.sector)}</span>
+                <button class="zbtn" data-star-cu="${esc(p.code)}" type="button" style="padding:1.5px 7px;font-size:10px;">${starred?"★ 已自选":"☆ 加自选"}</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      ` : `<div style="padding:14px;text-align:center;color:var(--ink-3);font-size:11.6px;">当日涨停池中暂未检索到「${esc(leaderSec)}」同细分低位 1B/2B 补涨股（可切至 Tab 05 全池工作台按板块检索首板/20cm中军）。</div>`}
+    `;
+    panel.querySelector("#btnCloseCatchup13")?.addEventListener("click", () => panel.classList.remove("open"));
+    panel.querySelectorAll(".lm13-cu-card").forEach(card => {
+      card.addEventListener("click", (e) => {
+        const sb = e.target.closest("[data-star-cu]");
+        if (sb) {
+          e.stopPropagation();
+          lm.toggleWatchlist(sb.dataset.starCu);
+          openCatchupForCode(code);
+          return;
+        }
+        lm.openStockDrawerByCode(card.dataset.openCode);
+      });
+    });
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function injectCatchupButtonsIntoAnomGrid() {
+    const grid = document.getElementById("anomGrid");
+    if (!grid) return;
+    grid.querySelectorAll("tbody tr[data-open-code]").forEach(tr => {
+      const td = tr.lastElementChild;
+      if (!td || td.querySelector(".lm13-cu-btn")) return;
+      const code = tr.dataset.openCode;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "zbtn lm13-cu-btn";
+      btn.style.cssText = "padding:1.5px 6px;font-size:10px;margin-right:4px;color:var(--red);border-color:rgba(217,56,62,0.28);background:var(--red-soft);";
+      btn.textContent = "找补涨";
+      btn.title = "一键穿透同题材低位 1B/2B 补涨池";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openCatchupForCode(code);
+      });
+      td.prepend(btn);
+    });
+  }
+
+  // =========================================================================
+  // WEAPON #4: 全市场游资动向雷达 × 龙虎榜席位画像 & 拉萨天团接盘警示
+  // =========================================================================
+  const YOUZI_DICT = [
+    { kw: "大连黄河路", tag: "陈小群", kind: "youzi" },
+    { kw: "北京东城", tag: "呼家楼", kind: "youzi" },
+    { kw: "北京广渠门", tag: "呼家楼", kind: "youzi" },
+    { kw: "中信建投北京朝阳门", tag: "呼家楼", kind: "youzi" },
+    { kw: "上海江苏路", tag: "章盟主", kind: "youzi" },
+    { kw: "杭州延安路", tag: "章盟主", kind: "youzi" },
+    { kw: "南京太平南路", tag: "作手新一", kind: "youzi" },
+    { kw: "宜昌珍珠路", tag: "消闲派", kind: "youzi" },
+    { kw: "宜昌沿江大道", tag: "消闲派", kind: "youzi" },
+    { kw: "西安朱雀大街", tag: "方新侠", kind: "youzi" },
+    { kw: "陕西分公司", tag: "方新侠", kind: "youzi" },
+    { kw: "上海红宝石路", tag: "炒股养家", kind: "youzi" },
+    { kw: "上海宛平南路", tag: "炒股养家", kind: "youzi" },
+    { kw: "宁波桑田路", tag: "桑田路", kind: "youzi" },
+    { kw: "绍兴解放北路", tag: "赵老哥", kind: "youzi" },
+    { kw: "上海溧阳路", tag: "孙哥", kind: "youzi" },
+    { kw: "佛山绿景路", tag: "佛山系", kind: "youzi" },
+    { kw: "佛山季华六路", tag: "佛山系", kind: "youzi" },
+    { kw: "深圳益田路", tag: "欢乐海岸/深圳帮", kind: "youzi" },
+    { kw: "北京中关村", tag: "中关村", kind: "youzi" },
+    { kw: "成都南北一环", tag: "成都系", kind: "youzi" },
+    { kw: "上海新闸路", tag: "六一中路/上海帮", kind: "youzi" },
+    { kw: "福州五四路", tag: "六一中路", kind: "youzi" },
+    { kw: "华鑫证券上海分公司", tag: "量化高频", kind: "quant" },
+    { kw: "开源证券西安西大街", tag: "量化打板", kind: "quant" },
+    { kw: "中国国际金融上海分公司", tag: "量化/机构", kind: "quant" },
+    { kw: "瑞银证券上海", tag: "外资量化", kind: "quant" },
+    { kw: "机构专用", tag: "机构专用", kind: "inst" },
+    { kw: "深股通专用", tag: "北向资金", kind: "inst" },
+    { kw: "沪股通专用", tag: "北向资金", kind: "inst" },
+    { kw: "拉萨", tag: "拉萨天团", kind: "lasa" }
+  ];
+
+  function classifySeat(deptName) {
+    const s = String(deptName || "");
+    for (const r of YOUZI_DICT) {
+      if (s.includes(r.kw)) return r;
+    }
+    return null;
+  }
+
+  async function renderYouziRadar(force = false) {
+    const lm = getLM();
+    const box = document.getElementById("p03SubYouzi");
+    if (!lm || !box) return;
+    const ST = lm.ST;
+    const selDash = formatYmdDash(ST.selectedYmd || ST.latestYmd);
+
+    box.innerHTML = `<div class="glass-card" style="padding:22px;text-align:center;color:var(--ink-3);font-size:12px;">正在拉取全市场龙虎榜席位与游资动向画像（${esc(selDash)}）...</div>`;
+
+    let data = !force ? LM13.lhbCache.get(selDash) : null;
+    if (!data) {
+      try {
+        // Fetch recent LHB stock details up to selDash (auto-falls back to latest published LHB date!)
+        const uList = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILSNEW&columns=SECURITY_CODE,SECURITY_NAME_ABBR,TRADE_DATE,CLOSE_PRICE,CHANGE_RATE,BILLBOARD_NET_AMT,BILLBOARD_BUY_AMT,BILLBOARD_SELL_AMT,EXPLANATION,TURNOVERRATE&pageNumber=1&pageSize=120&sortColumns=TRADE_DATE,BILLBOARD_NET_AMT&sortTypes=-1,-1&filter=(TRADE_DATE%3C%3D%27${selDash}%27)`;
+        const r1 = await fetch(uList).then(r => r.json());
+        const listAll = r1?.result?.data || [];
+        if (!listAll.length) throw new Error("Empty LHB");
+        const actualDate = String(listAll[0].TRADE_DATE || "").slice(0, 10);
+        const dayStocks = listAll.filter(x => String(x.TRADE_DATE || "").slice(0, 10) === actualDate);
+
+        // Fetch all buy seats for actualDate (up to 500 seats in 1 call!)
+        const uSeats = `https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=SECURITY_CODE,TRADE_DATE,OPERATEDEPT_NAME,BUY,SELL,NET&pageNumber=1&pageSize=500&sortColumns=BUY&sortTypes=-1&filter=(TRADE_DATE%3D%27${actualDate}%27)`;
+        const r2 = await fetch(uSeats).then(r => r.json());
+        const seatsAll = r2?.result?.data || [];
+
+        data = { actualDate, dayStocks, seatsAll };
+        LM13.lhbCache.set(selDash, data);
+      } catch (e) {
+        box.innerHTML = `<div class="glass-card" style="padding:20px;text-align:center;color:var(--ink-3);font-size:12px;">龙虎榜数据暂未更新或网络波动，请稍后重试（盘后 16:30 后发布当日完整龙虎榜）。</div>`;
+        return;
+      }
+    }
+
+    const { actualDate, dayStocks, seatsAll } = data;
+    const stockMap = new Map();
+    dayStocks.forEach(s => {
+      if (!stockMap.has(s.SECURITY_CODE)) {
+        stockMap.set(s.SECURITY_CODE, {
+          code: s.SECURITY_CODE, name: s.SECURITY_NAME_ABBR,
+          pct: +s.CHANGE_RATE || 0, px: +s.CLOSE_PRICE || 0,
+          netWan: Math.round((+s.BILLBOARD_NET_AMT || 0) / 1e4),
+          buyWan: Math.round((+s.BILLBOARD_BUY_AMT || 0) / 1e4),
+          turn: +s.TURNOVERRATE || 0, reason: s.EXPLANATION || "",
+          seats: [], youziTags: new Set(), lasaBuyWan: 0, totalSeatBuyWan: 0, instNetWan: 0
+        });
+      }
+    });
+
+    const youziAgg = new Map(); // tag -> { tag, kind, totalBuyWan, picks: Map(code -> {code,name,buyWan,pct}) }
+    seatsAll.forEach(seat => {
+      const st = stockMap.get(seat.SECURITY_CODE);
+      if (!st) return;
+      const buyW = Math.round((+seat.BUY || 0) / 1e4);
+      const netW = Math.round((+seat.NET || 0) / 1e4);
+      st.totalSeatBuyWan += Math.max(0, buyW);
+      const cls = classifySeat(seat.OPERATEDEPT_NAME);
+      if (cls) {
+        if (cls.kind === "lasa") {
+          st.lasaBuyWan += Math.max(0, buyW);
+        } else {
+          st.youziTags.add(cls.tag);
+          if (cls.kind === "inst") st.instNetWan += netW;
+          if (cls.kind === "youzi" || cls.kind === "quant") {
+            if (!youziAgg.has(cls.tag)) youziAgg.set(cls.tag, { tag: cls.tag, kind: cls.kind, totalBuyWan: 0, picks: new Map() });
+            const ag = youziAgg.get(cls.tag);
+            ag.totalBuyWan += buyW;
+            const prevP = ag.picks.get(st.code);
+            ag.picks.set(st.code, { code: st.code, name: st.name, pct: st.pct, buyWan: (prevP?.buyWan || 0) + buyW });
+          }
+        }
+      }
+    });
+
+    const stockRows = [...stockMap.values()].map(st => {
+      const lasaRatio = st.totalSeatBuyWan > 0 ? Math.min(100, Math.round((st.lasaBuyWan / st.totalSeatBuyWan) * 100)) : 0;
+      return { ...st, lasaRatio, tagsArr: [...st.youziTags] };
+    }).sort((a, b) => (b.tagsArr.length - a.tagsArr.length) || (b.netWan - a.netWan));
+
+    const topYouzi = [...youziAgg.values()].sort((a, b) => b.totalBuyWan - a.totalBuyWan).slice(0, 8);
+    const lasaWarnCnt = stockRows.filter(x => x.lasaRatio >= 35).length;
+
+    box.innerHTML = `
+      <section class="glass-card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="lm13-head" style="margin-bottom:0;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sig-dot" style="background:var(--red);"></span>
+            <span class="lm13-title">全市场游资动向雷达 · 龙虎榜席位画像（${esc(actualDate)}）</span>
+            <span class="lm13-sub">共 ${stockRows.length} 只上榜 · ${topYouzi.length} 路知名游资/量化现身 · ${lasaWarnCnt} 只拉萨接盘高危</span>
+          </div>
+          <div class="lm13-actions">
+            <button class="zbtn" id="btnRefreshYouzi13" type="button">↻ 刷新龙虎榜</button>
+          </div>
+        </div>
+
+        ${topYouzi.length ? `
+          <div class="lm13-youzi-grid">
+            ${topYouzi.map(y => {
+              const picks = [...y.picks.values()].sort((a, b) => b.buyWan - a.buyWan).slice(0, 3);
+              return `<div class="lm13-yz-card">
+                <div class="lm13-yz-head">
+                  <span class="lm13-yz-name">${esc(y.tag)}</span>
+                  <span class="badge ${y.kind==="youzi"?"b-red":"b-blue"}" style="font-family:var(--font-mono);">买 ${(y.totalBuyWan/1e4).toFixed(2)}亿</span>
+                </div>
+                <div class="lm13-yz-picks">
+                  ${picks.map(p => `<div class="lm13-yz-pick" data-open-code="${esc(p.code)}">
+                    <span><b>${esc(p.name)}</b> <span style="font-family:var(--font-mono);font-size:10px;color:${p.pct>=0?"var(--red)":"var(--green)"};">${p.pct>=0?"+":""}${p.pct.toFixed(1)}%</span></span>
+                    <span style="font-family:var(--font-mono);font-weight:700;color:var(--red);">+${p.buyWan}万</span>
+                  </div>`).join("")}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        ` : ""}
+
+        <div class="hd-tbl-wrap">
+          <table class="hd-tbl">
+            <thead>
+              <tr>
+                <th>标的 / 代码</th>
+                <th>涨跌幅</th>
+                <th>龙虎榜净买</th>
+                <th>现身顶级游资 / 机构 / 量化</th>
+                <th>拉萨天团买入占比（&gt;35%警示）</th>
+                <th>上榜原因</th>
+                <th style="text-align:right;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stockRows.slice(0, 40).map(r => {
+                const lasaCol = r.lasaRatio >= 35 ? "var(--red)" : r.lasaRatio >= 20 ? "var(--gold)" : "var(--green)";
+                return `<tr data-open-code="${esc(r.code)}">
+                  <td style="white-space:nowrap;"><b>${esc(r.name)}</b> <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${esc(r.code)}</span></td>
+                  <td style="font-family:var(--font-mono);font-weight:800;color:${r.pct>=0?"var(--red)":"var(--green)"};">${r.pct>=0?"+":""}${r.pct.toFixed(1)}%</td>
+                  <td style="font-family:var(--font-mono);font-weight:700;color:${r.netWan>=0?"var(--red)":"var(--green)"};">${r.netWan>=0?"+":""}${r.netWan}万</td>
+                  <td>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                      ${r.tagsArr.length ? r.tagsArr.slice(0, 4).map(t => `<span class="badge ${t.includes("机构")||t.includes("北向")?"b-blue":t.includes("量化")?"b-warn":"b-red"}">${esc(t)}</span>`).join("") : `<span style="color:var(--ink-3);font-size:10.5px;">普通席位博弈</span>`}
+                    </div>
+                  </td>
+                  <td style="white-space:nowrap;font-family:var(--font-mono);font-size:10.6px;">
+                    <span class="lm13-lasa-track"><span class="lm13-lasa-fill" style="width:${r.lasaRatio}%;background:${lasaCol};"></span></span>
+                    <b style="color:${lasaCol};margin-left:5px;">${r.lasaRatio}%</b>
+                    ${r.lasaRatio>=35 ? `<span class="badge b-red" style="margin-left:4px;font-size:9.4px;">散户接盘高危</span>` : ""}
+                  </td>
+                  <td style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.4px;color:var(--ink-3);">${esc(r.reason)}</td>
+                  <td style="text-align:right;white-space:nowrap;"><span style="color:var(--blue);font-weight:700;font-size:11px;">看席位→</span></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+
+    box.querySelector("#btnRefreshYouzi13")?.addEventListener("click", () => renderYouziRadar(true));
+    box.querySelectorAll("[data-open-code]").forEach(el => {
+      el.addEventListener("click", () => lm.openStockDrawerByCode(el.dataset.openCode));
+    });
+  }
+
+  // =========================================================================
+  // WEAPON #5: 个人资金曲线 × 情绪温度双轨叠加 + 模式×周期胜率归因 + 管住手预警
+  // =========================================================================
+  const DEMO_JOURNAL = [
+    { date: "2026-11-10", stock: "示范·龙头A", mode: "龙头接力", cycle: "主升", pnl: 9.8, disc: "执行" },
+    { date: "2026-11-12", stock: "示范·弱转强B", mode: "弱转强", cycle: "主升", pnl: 7.4, disc: "执行" },
+    { date: "2026-11-14", stock: "示范·分歧C", mode: "低吸", cycle: "分歧", pnl: -3.2, disc: "偏差" },
+    { date: "2026-11-17", stock: "示范·退潮D", mode: "龙头接力", cycle: "退潮", pnl: -6.5, disc: "手痒" },
+    { date: "2026-11-18", stock: "示范·冰点E", mode: "低吸", cycle: "退潮", pnl: -4.8, disc: "手痒" },
+    { date: "2026-11-20", stock: "示范·首板F", mode: "首板", cycle: "冰点", pnl: 5.1, disc: "执行" },
+    { date: "2026-11-23", stock: "示范·接力G", mode: "龙头接力", cycle: "主升", pnl: 11.2, disc: "执行" },
+    { date: "2026-11-24", stock: "示范·20cmH", mode: "20cm趋势", cycle: "分歧", pnl: 6.3, disc: "执行" },
+    { date: "2026-11-25", stock: "示范·反核I", mode: "弱转强", cycle: "冰点", pnl: -2.4, disc: "止损" },
+    { date: "2026-11-26", stock: "示范·启动J", mode: "弱转强", cycle: "分歧", pnl: 8.5, disc: "执行" },
+    { date: "2026-11-27", stock: "示范·主升K", mode: "龙头接力", cycle: "主升", pnl: 10.0, disc: "执行" },
+    { date: "2026-11-30", stock: "示范·高潮L", mode: "20cm趋势", cycle: "主升", pnl: 6.2, disc: "执行" }
+  ];
+
+  function normalizeCycleBucket(txt) {
+    const s = String(txt || "");
+    if (s.includes("主升") || s.includes("高潮") || s.includes("1-3") || s.includes("左")) return "主升";
+    if (s.includes("分歧") || s.includes("震荡") || s.includes("4-6")) return "分歧";
+    if (s.includes("退潮") || s.includes("7-9") || s.includes("右")) return "退潮";
+    if (s.includes("冰点") || s.includes("试错") || s.includes("点1")) return "冰点";
+    return "分歧";
+  }
+
+  function renderEquityAttribution() {
+    const lm = getLM();
+    const card = document.getElementById("equityAttrCard");
+    if (!lm || !card) return;
+    const ST = lm.ST;
+    const realList = (lm.getJournal ? lm.getJournal() : []) || [];
+    const list = (realList.length >= 2 && !LM13.useDemoJournal) ? realList : (LM13.useDemoJournal ? DEMO_JOURNAL : realList);
+    const isDemo = LM13.useDemoJournal || false;
+
+    // Determine today's market cycle bucket
+    const curSum = lm.getDaySummary ? lm.getDaySummary(ST.selectedYmd || ST.latestYmd) : null;
+    const todayEmo = curSum ? (+curSum.emoScore || 50) : 50;
+    const todayBucket = todayEmo >= 55 ? "主升" : todayEmo >= 32 ? "分歧" : todayEmo >= 18 ? "退潮" : "冰点";
+
+    // Build chronological equity curve & attribution matrix
+    const sorted = [...list].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    let nav = 100, peak = 100, maxDD = 0;
+    const eqPts = sorted.map(x => {
+      const p = +x.pnl || 0;
+      nav = +(nav * (1 + p / 100)).toFixed(2);
+      if (nav > peak) peak = nav;
+      const dd = +(((nav - peak) / peak) * 100).toFixed(2);
+      if (dd < maxDD) maxDD = dd;
+      const ymd = String(x.date || "").replace(/-/g, "");
+      const ds = lm.getDaySummary ? lm.getDaySummary(ymd) : null;
+      return { date: x.date, nav, dd, pnl: p, emo: ds ? (+ds.emoScore || 50) : 50, mode: x.mode || "其他", cycle: normalizeCycleBucket(x.cycle) };
+    });
+
+    const totalRet = eqPts.length ? +(eqPts[eqPts.length - 1].nav - 100).toFixed(1) : 0;
+    const wins = sorted.filter(x => (+x.pnl || 0) > 0);
+    const losses = sorted.filter(x => (+x.pnl || 0) < 0);
+    const winRate = sorted.length ? Math.round((wins.length / sorted.length) * 100) : 0;
+    const avgWin = wins.length ? +(wins.reduce((a, x) => a + (+x.pnl || 0), 0) / wins.length).toFixed(1) : 0;
+    const avgLoss = losses.length ? Math.abs(+(losses.reduce((a, x) => a + (+x.pnl || 0), 0) / losses.length).toFixed(1)) : 0;
+    const pf = avgLoss > 0 ? +(avgWin / avgLoss).toFixed(2) : (avgWin > 0 ? 9.9 : 0);
+
+    // Cross Matrix: Mode x Cycle
+    const cycles = ["主升", "分歧", "退潮", "冰点"];
+    const modes = [...new Set(sorted.map(x => x.mode || "龙头接力"))].slice(0, 6);
+    const mat = {};
+    sorted.forEach(x => {
+      const m = x.mode || "龙头接力", c = normalizeCycleBucket(x.cycle);
+      const k = `${m}__${c}`;
+      if (!mat[k]) mat[k] = { cnt: 0, win: 0, sum: 0 };
+      mat[k].cnt++;
+      if ((+x.pnl || 0) > 0) mat[k].win++;
+      mat[k].sum += (+x.pnl || 0);
+    });
+
+    // Live "管住手" Guard Check for Today's Bucket
+    const todayHist = sorted.filter(x => normalizeCycleBucket(x.cycle) === todayBucket);
+    const todayWin = todayHist.length ? Math.round((todayHist.filter(x => (+x.pnl || 0) > 0).length / todayHist.length) * 100) : null;
+    const todayAvg = todayHist.length ? +(todayHist.reduce((a, x) => a + (+x.pnl || 0), 0) / todayHist.length).toFixed(1) : null;
+    let guardCls = "", guardTxt = `今日大盘处于「${todayBucket}」期（温度 ${Math.round(todayEmo)}°）· 录入实盘台账后自动激活个人胜率归因风控提醒。`;
+    if (todayHist.length >= 2) {
+      if (todayWin < 45 || todayAvg < 0) {
+        guardCls = "danger";
+        guardTxt = `管住手警示：今日处于「${todayBucket}」期（${Math.round(todayEmo)}°），你在该周期的历史胜率仅 ${todayWin}%（均亏 ${todayAvg}%，样本 ${todayHist.length} 笔）——强烈建议降仓至 1 成或空仓观望。`;
+      } else {
+        guardCls = "good";
+        guardTxt = `优势周期确认：今日处于「${todayBucket}」期（${Math.round(todayEmo)}°），你在该周期的历史胜率达 ${todayWin}%（均盈 +${todayAvg}%，样本 ${todayHist.length} 笔）——按体系计划果断执行。`;
+      }
+    }
+
+    // Build Equity vs Emotion SVG
+    let svgHtml = `<div style="padding:36px 14px;text-align:center;color:var(--ink-3);font-size:11.6px;">当前台账不足 2 笔交易，录入记录或点击右上角「预览 12 笔示范样本」查看资金曲线与胜率归因矩阵。</div>`;
+    if (eqPts.length >= 2) {
+      const W = 640, H = 200, PL = 44, PR = 38, PT = 18, PB = 172;
+      const plotW = W - PL - PR, plotH = PB - PT;
+      const navs = eqPts.map(p => p.nav);
+      const minN = Math.min(96, ...navs) - 2, maxN = Math.max(104, ...navs) + 2;
+      const gx = i => PL + (i / (eqPts.length - 1)) * plotW;
+      const gyN = v => PB - ((v - minN) / Math.max(1, maxN - minN)) * plotH;
+      const gyE = v => PB - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+      const y100 = gyN(100);
+      const nPath = eqPts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyN(p.nav).toFixed(1)}`).join(" ");
+      const nArea = `${nPath} L${gx(eqPts.length-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
+      const ePath = eqPts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyE(p.emo).toFixed(1)}`).join(" ");
+      const col = totalRet >= 0 ? "#D9383E" : "#0E9F6E";
+      svgHtml = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+          <defs>
+            <linearGradient id="eqAreaG13" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.20"/><stop offset="100%" stop-color="${col}" stop-opacity="0.01"/></linearGradient>
+          </defs>
+          <line x1="${PL}" y1="${y100.toFixed(1)}" x2="${W-PR}" y2="${y100.toFixed(1)}" stroke="rgba(107,114,128,0.35)" stroke-dasharray="4,4"/>
+          <text x="${PL-6}" y="${(y100+3).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-3)">100</text>
+          <text x="${PL-6}" y="${PT+6}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="${col}">${maxN.toFixed(0)}</text>
+          <text x="${W-PR+6}" y="${PT+6}" font-size="9.2" font-family="var(--font-mono)" fill="#2B6CB0">100°</text>
+          <text x="${W-PR+6}" y="${PB}" font-size="9.2" font-family="var(--font-mono)" fill="#2B6CB0">0°</text>
+          <path d="${ePath}" fill="none" stroke="#2B6CB0" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.55"/>
+          <path d="${nArea}" fill="url(#eqAreaG13)"/>
+          <path d="${nPath}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${eqPts.map((p, i) => `<circle cx="${gx(i).toFixed(1)}" cy="${gyN(p.nav).toFixed(1)}" r="3.2" fill="${p.pnl>=0?"#D9383E":"#0E9F6E"}" stroke="var(--card)" stroke-width="1.4"/>`).join("")}
+          <text x="${PL}" y="${H-6}" font-size="9.4" font-family="var(--font-mono)" fill="var(--ink-3)">${esc(eqPts[0].date)}</text>
+          <text x="${W-PR}" y="${H-6}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" fill="var(--ink-3)">${esc(eqPts[eqPts.length-1].date)}（实线=净值 · 蓝虚线=情绪温度）</text>
+        </svg>
+      `;
+    }
+
+    card.innerHTML = `
+      <div class="lm13-head" style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sig-dot" style="background:var(--blue);"></span>
+          <span class="lm13-title">个人资金净值曲线 × 模式/周期胜率归因</span>
+          ${isDemo ? `<span class="badge b-warn">当前为 12 笔示范样本预览</span>` : `<span class="badge b-dark">基于真实台账 ${sorted.length} 笔</span>`}
+        </div>
+        <div class="lm13-actions">
+          <button class="zbtn ${isDemo?"on":""}" id="btnToggleDemoJ13" type="button">${isDemo ? "切回我的真实台账" : "预览 12 笔示范样本"}</button>
+        </div>
+      </div>
+
+      <div class="lm13-guard-banner ${guardCls}">
+        <span>${esc(guardTxt)}</span>
+        <span style="font-family:var(--font-mono);white-space:nowrap;">累计 ${totalRet>=0?"+":""}${totalRet}% · 胜率 ${winRate}% · 盈亏比 ${pf} · 最大回撤 ${maxDD}%</span>
+      </div>
+
+      <div class="lm13-attr-grid">
+        <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--muted-2);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.2px;font-weight:700;color:var(--ink-2);">
+            <span>账户净值曲线 vs 市场情绪温度</span>
+            <span style="font-family:var(--font-mono);color:${totalRet>=0?"var(--red)":"var(--green)"};">净值 ${(100+totalRet).toFixed(1)}</span>
+          </div>
+          ${svgHtml}
+        </div>
+        <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--muted-2);overflow-x:auto;">
+          <div style="font-size:11.2px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">交易模式 × 情绪周期 交叉胜率矩阵</div>
+          ${modes.length ? `
+            <table class="lm13-mat-tbl">
+              <thead><tr><th>模式</th>${cycles.map(c => `<th style="${c===todayBucket?"color:var(--red);":""}">${c}${c===todayBucket?"*":""}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${modes.map(m => `<tr>
+                  <td>${esc(m)}</td>
+                  ${cycles.map(c => {
+                    const cell = mat[`${m}__${c}`];
+                    if (!cell) return `<td style="color:var(--ink-3);">--</td>`;
+                    const wr = Math.round((cell.win / cell.cnt) * 100);
+                    const avg = +(cell.sum / cell.cnt).toFixed(1);
+                    const bg = wr >= 60 ? "var(--red-soft)" : wr <= 40 ? "var(--green-soft)" : "var(--muted)";
+                    const col = wr >= 60 ? "var(--red)" : wr <= 40 ? "var(--green)" : "var(--ink-2)";
+                    return `<td><span class="lm13-cell-win" style="background:${bg};color:${col};" title="${cell.cnt}笔 · 均${avg>=0?"+":""}${avg}%">${wr}%<span style="font-size:9px;opacity:0.75;">(${cell.cnt})</span></span></td>`;
+                  }).join("")}
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          ` : `<div style="padding:28px 10px;text-align:center;color:var(--ink-3);font-size:11.2px;">暂无归因数据</div>`}
+        </div>
+      </div>
+    `;
+
+    card.querySelector("#btnToggleDemoJ13")?.addEventListener("click", () => {
+      LM13.useDemoJournal = !LM13.useDemoJournal;
+      renderEquityAttribution();
+    });
+  }
+
+  // =========================================================================
+  // WEAPON #6: 一键导出通达信 (.ebk) / 同花顺自选板块中心
+  // =========================================================================
+  function getPoolForExport(kind) {
+    const lm = getLM();
+    const ST = lm?.ST;
+    if (!ST) return [];
+    const uMap = new Map((ST.unifiedStocks || []).map(s => [s.code, s]));
+    if (kind === "watch") {
+      let wl = [];
+      try { wl = JSON.parse(localStorage.getItem("lm_watchlist_v8") || "[]"); } catch {}
+      return wl.map(c => ({ code: c, name: uMap.get(c)?.name || c, tag: "自选盯盘" }));
+    }
+    if (kind === "relay2b") {
+      return (ST.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2)
+        .sort((a, b) => b.lbc - a.lbc || b.fund - a.fund)
+        .map(s => ({ code: s.code, name: s.name, tag: `${s.lbc}连板` }));
+    }
+    if (kind === "weakstrong") {
+      const src = LM13.weakStrongPool.length ? LM13.weakStrongPool : (ST.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2).slice(0, 12);
+      return src.map(s => ({ code: s.code, name: s.name, tag: s.verdict || "弱转强" }));
+    }
+    if (kind === "anom") {
+      return (ST.anomList || []).filter(m => (m.tierLv || 4) <= 2)
+        .map(m => ({ code: m.s.code, name: m.s.name, tag: m.tierLabel }));
+    }
+    if (kind === "allzt") {
+      return (ST.unifiedStocks || []).filter(s => s.isZT).slice(0, 120)
+        .map(s => ({ code: s.code, name: s.name, tag: `${s.lbc}B` }));
+    }
+    return [];
+  }
+
+  function toTdxEbkContent(codes) {
+    // Official Tongdaxin .ebk format: 1+6digits for SH (6xxxxx), 0+6digits for SZ (0/3xxxxx), CRLF line endings
+    return codes.map(raw => {
+      const c = String(raw || "").replace(/\D/g, "").slice(-6);
+      if (c.length !== 6) return "";
+      const prefix = c.startsWith("6") ? "1" : "0";
+      return `${prefix}${c}`;
+    }).filter(Boolean).join("\r\n") + "\r\n";
+  }
+
+  function ensureExportModal() {
+    let ov = document.getElementById("lm13ExportOverlay");
+    if (ov) return ov;
+    ov = document.createElement("div");
+    ov.id = "lm13ExportOverlay";
+    ov.className = "lm13-overlay";
+    ov.innerHTML = `
+      <div class="lm13-dialog">
+        <div class="lm13-dialog-h">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sig-dot" style="background:var(--blue);"></span>
+            <span style="font-size:14.5px;font-weight:800;color:var(--ink-1);">实盘软件自选导出中心（通达信 .ebk / 同花顺代码表）</span>
+          </div>
+          <button class="zbtn" id="lm13ExpClose" type="button">关闭</button>
+        </div>
+        <div class="lm13-dialog-b">
+          <div class="lm13-pool-tabs" id="lm13ExpTabs">
+            <button class="zbtn on" data-exp-pool="relay2b" type="button">明日 2B+ 接力池</button>
+            <button class="zbtn" data-exp-pool="watch" type="button">我的自选盯盘</button>
+            <button class="zbtn" data-exp-pool="weakstrong" type="button">弱转强备选池</button>
+            <button class="zbtn" data-exp-pool="anom" type="button">异动高危避雷池</button>
+            <button class="zbtn" data-exp-pool="allzt" type="button">今日涨停全池</button>
+          </div>
+          <div id="lm13ExpSummary" style="font-size:11.4px;color:var(--ink-2);font-weight:600;">--</div>
+          <textarea class="lm13-code-area" id="lm13ExpArea" spellcheck="false" placeholder="每行一只 6 位 A 股代码（可直接增删微调后再导出）"></textarea>
+          <div class="lm13-export-foot">
+            <span style="font-size:10.6px;color:var(--ink-3);">通达信导入路径：系统设置 → 板块设置 → 导入板块 (.ebk)；同花顺：自选股 → 批量导入代码</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="zbtn" id="lm13BtnCopyThs" type="button">一键复制同花顺 6 位代码</button>
+              <button class="zbtn on" id="lm13BtnDownEbk" type="button">下载通达信 .ebk 板块文件</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
+    ov.querySelector("#lm13ExpClose").addEventListener("click", () => ov.classList.remove("open"));
+    ov.querySelector("#lm13ExpTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-exp-pool]");
+      if (!b) return;
+      ov.querySelectorAll("[data-exp-pool]").forEach(x => x.classList.toggle("on", x === b));
+      fillExportPool(b.dataset.expPool);
+    });
+    ov.querySelector("#lm13BtnCopyThs").addEventListener("click", async (e) => {
+      const codes = (ov.querySelector("#lm13ExpArea").value || "").match(/\d{6}/g) || [];
+      if (!codes.length) return;
+      try {
+        await navigator.clipboard.writeText(codes.join("\n"));
+        e.target.textContent = `已复制 ${codes.length} 只代码`;
+        setTimeout(() => { e.target.textContent = "一键复制同花顺 6 位代码"; }, 1800);
+      } catch {}
+    });
+    ov.querySelector("#lm13BtnDownEbk").addEventListener("click", () => {
+      const codes = (ov.querySelector("#lm13ExpArea").value || "").match(/\d{6}/g) || [];
+      if (!codes.length) return;
+      const activePool = ov.querySelector("[data-exp-pool].on")?.dataset.expPool || "longmai";
+      const ymd = getLM()?.ST?.selectedYmd || new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const content = toTdxEbkContent(codes);
+      const blob = new Blob([content], { type: "text/plain;charset=ascii" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `LM_${activePool}_${ymd}.ebk`;
+      a.click();
+    });
+    return ov;
+  }
+
+  function fillExportPool(kind) {
+    const ov = ensureExportModal();
+    const items = getPoolForExport(kind);
+    const area = ov.querySelector("#lm13ExpArea");
+    const sum = ov.querySelector("#lm13ExpSummary");
+    area.value = items.map(x => `${x.code}  ${x.name}  [${x.tag}]`).join("\n");
+    sum.textContent = items.length
+      ? `已载入 ${items.length} 只标的（可直接在下方增删代码，导出时自动提取纯 6 位股票代码）`
+      : `当前分类暂无标的，请切换其他池子或先点个股 ☆ 加入自选盯盘。`;
+  }
+
+  function openExportModal(defaultPool = "relay2b") {
+    const ov = ensureExportModal();
+    ov.querySelectorAll("[data-exp-pool]").forEach(x => x.classList.toggle("on", x.dataset.expPool === defaultPool));
+    fillExportPool(defaultPool);
+    ov.classList.add("open");
+  }
+
+  // =========================================================================
+  // BOOTSTRAP & EVENT WIRING (Non-destructive integration with index.html)
+  // =========================================================================
+  function wireV13() {
+    // 1. Wire Topbar Sentinel Bell (#btnSentinel) with unread counter badge
+    const bell = document.getElementById("btnSentinel");
+    if (bell && !bell._lm13Wired) {
+      bell._lm13Wired = true;
+      const badge = document.createElement("span");
+      badge.id = "lm13BellBadge";
+      badge.className = "lm13-bell-badge";
+      bell.appendChild(badge);
+      bell.addEventListener("click", (e) => {
+        e.stopImmediatePropagation();
+        ensureSentinelModal().classList.add("open");
+        runSentinelScan(true);
+      }, true);
+    }
+
+    // 2. Wire Export .ebk buttons (topbar + sidebar watchlist)
+    document.getElementById("btnExportEbk")?.addEventListener("click", () => openExportModal("relay2b"));
+    document.getElementById("btnWatchExportEbk")?.addEventListener("click", () => openExportModal("watch"));
+
+    // 3. Wire Tab 03 5th sub-tab (Youzi LHB Radar)
+    document.getElementById("p03SubNav")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-p03-sub]");
+      if (!b) return;
+      const sub = b.dataset.p03Sub;
+      const yzBox = document.getElementById("p03SubYouzi");
+      if (yzBox) {
+        if (sub === "youzi") {
+          ["p03SubLadder", "p03SubHeatmap", "p03SubIntraday", "p03SubBroken"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = "none";
+          });
+          yzBox.style.display = "flex";
+          document.querySelectorAll("#p03SubNav [data-p03-sub]").forEach(x => x.classList.toggle("active", x === b));
+          renderYouziRadar(false);
+        } else {
+          yzBox.style.display = "none";
+        }
+      }
+    });
+
+    // 4. Wire Tab 02 Auction sub-tab click to render Weapon #1
+    document.getElementById("p02SubNav")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-p02-sub]");
+      if (b?.dataset.p02Sub === "auction") {
+        setTimeout(() => renderAuctionV13(true), 120);
+      }
+    });
+
+    // 5. Observe Tab 04 #anomGrid to inject "找补涨" buttons seamlessly
+    const anomGrid = document.getElementById("anomGrid");
+    if (anomGrid) {
+      const mo = new MutationObserver(() => injectCatchupButtonsIntoAnomGrid());
+      mo.observe(anomGrid, { childList: true, subtree: true });
+      injectCatchupButtonsIntoAnomGrid();
+    }
+
+    // 6. Hook Tab 06 click & journal updates for Weapon #5 Equity Attribution
+    document.querySelectorAll('[data-tab-go="p06"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(renderEquityAttribution, 80));
+    });
+    document.getElementById("btnAddJournal")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
+    document.getElementById("jTbody")?.addEventListener("click", () => setTimeout(renderEquityAttribution, 120));
+
+    // Initial background render once main app hydrates
+    setTimeout(() => {
+      renderEquityAttribution();
+      injectCatchupButtonsIntoAnomGrid();
+      runSentinelScan(false);
+    }, 3200);
+
+    // Periodic intraday sentinel scan every 60s
+    if (!LM13.sentinelTimer) {
+      LM13.sentinelTimer = setInterval(() => runSentinelScan(false), 60000);
+    }
+  }
+
+  window.LM13 = {
+    state: LM13,
+    renderAuctionV13,
+    runSentinelScan,
+    openCatchupForCode,
+    renderYouziRadar,
+    renderEquityAttribution,
+    openExportModal
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireV13);
+  } else {
+    wireV13();
+  }
+})();
