@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v14.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v15.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=6">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=7">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1874,7 +1874,7 @@
               </div>
               <div class="sec-h" id="secAnom">
                 <div class="sec-t"><span class="sec-n">04</span><span>严重异动监管雷达 · 2026 新规</span></div>
-                <span class="sec-sub">覆盖连板与近 30 日断板控异动牛股 · 深红已触 / 橙红明日必触 / 琥珀逼近 / 绿安全</span>
+                <span class="sec-sub">监管安全空间阶梯塔 · 0板禁区 → &lt;1板高压压异动 → 剩1~2板主战场 → 安全缓冲与MA5回踩</span>
               </div>
               <details class="glass-card" style="padding:10px 14px;margin-bottom:2px;">
                 <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--ink-1);">
@@ -1906,7 +1906,8 @@
                   <span id="anomStatus" style="font-size:11.2px;font-weight:600;color:var(--blue);">正在计算全市场高标 10日/30日 异动偏离空间...</span>
                   <button class="zbtn" id="btnReScanAnom" type="button" title="强制重新扫描全市场异动高标">↻ 重新测算</button>
                   <div class="hd-view-seg" id="anomViewSeg">
-                    <button class="hd-view-btn active" data-anom-view="table" type="button">☰ 极速横表</button>
+                    <button class="hd-view-btn active" data-anom-view="stair" type="button">▦ 监管阶梯塔</button>
+                    <button class="hd-view-btn" data-anom-view="table" type="button">☰ 极速横表</button>
                     <button class="hd-view-btn" data-anom-view="cards" type="button">⊞ 展开卡片</button>
                   </div>
                 </div>
@@ -2139,7 +2140,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v14.0 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
+          <span>龙脉 LongMai v15.0 · 职业超短线全链路作战终端 · 160日归档 · 2026最新监管全规则监控</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2615,7 +2616,8 @@
       let done = false;
       const finish = (arr) => {
         if (done) return; done = true; clearTimeout(t);
-        try { delete window[cb]; } catch { window[cb] = undefined; }
+        window[cb] = () => {};
+        setTimeout(() => { try { delete window[cb]; } catch { window[cb] = undefined; } }, 15000);
         s.remove(); resolve(arr);
       };
       const t = setTimeout(() => finish([]), timeoutMs);
@@ -3074,7 +3076,7 @@
     selectedCode: "", customStock: null, currentDetail: null, currentStockObj: null, currentChipData: null,
     wbCode: "", wbDetail: null, wbStockObj: null, wbChipData: null,
     activeTab: "p01", anomFilter: "all", anomList: [], anomExtraMap: new Map(), qsPoolCache: new Map(),
-    anomView: "table", ladderView: "excel", planView: "table",
+    anomView: "stair", anomExpandSafe: false, ladderView: "excel", planView: "stair",
     excelDays: 20, excelScope: "smart", excelFusion: "both",
     pyrSector: "", pyrSort: "fund", pyrShowGhosts: true, pyrShow1B: false,
     ztBlowDays: 40, ztBlowOn: { zt: true, dt: true, blow: true },
@@ -3543,6 +3545,7 @@
     renderSidebarWatchlist();
     refreshCalcQuickPicks();
     if (window.V9?.onDataRendered) window.V9.onDataRendered();
+    if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
   }
 
   // =========================================================================
@@ -4539,14 +4542,106 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="hd-view-seg" id="planViewSeg">
+            <button class="hd-view-btn ${ST.planView==="stair"?"active":""}" data-plan-view="stair" type="button">▦ 阶梯预案</button>
             <button class="hd-view-btn ${ST.planView==="table"?"active":""}" data-plan-view="table" type="button">☰ 极速横排</button>
             <button class="hd-view-btn ${ST.planView==="cards"?"active":""}" data-plan-view="cards" type="button">⊞ 详细卡片</button>
           </div>
-          ${filtered.length > (ST.planView==="table"?20:6) ? `<button class="exp-btn" id="btnPlanExpand" type="button" style="width:auto;margin-top:0;padding:4px 12px;">${ST.planExpand ? "收起 ▲" : `展开全部 ${filtered.length} 只 ▼`}</button>` : ""}
+          ${ST.planView !== "stair" && filtered.length > (ST.planView==="table"?20:6) ? `<button class="exp-btn" id="btnPlanExpand" type="button" style="width:auto;margin-top:0;padding:4px 12px;">${ST.planExpand ? "收起 ▲" : `展开全部 ${filtered.length} 只 ▼`}</button>` : ""}
         </div>
       </div>
 
-      ${ST.planView === "table" ? (() => {
+      ${ST.planView === "stair" ? (() => {
+        if (!filtered.length) return `<div class="glass-card" style="text-align:center;padding:24px;color:var(--ink-3);font-weight:600;">当前分类暂无标的，点击「全部核心」查看完整梯队预案。</div>`;
+        const anomMap = new Map((ST.anomList || []).map(a => [a.s?.code, a]));
+        const yzRows = window.LM13?.state?.yzCache?.rows || [];
+        const yzMap = new Map(yzRows.map(r => [r.code, r]));
+        const grpMap = new Map();
+        filtered.forEach(c => {
+          const b = Math.max(1, c.s.lbc || 1);
+          if (!grpMap.has(b)) grpMap.set(b, []);
+          grpMap.get(b).push(c);
+        });
+        const boards = [...grpMap.keys()].sort((a, b) => b - a);
+        const topB = boards[0] || 2;
+        return `<div class="v15-stairs">${boards.map(b => {
+          const listB = grpMap.get(b);
+          const isTop = b === topB && b >= 3;
+          const pCls = isTop || b >= 5 ? "p-lv1" : b === 4 ? "p-lv2" : b === 3 ? "p-lv3" : b === 2 ? "p-b2" : "p-lv4";
+          const fCls = isTop || b >= 5 ? "fl-lv1" : b === 4 ? "fl-lv2" : b === 3 ? "fl-lv3" : "";
+          const stCol = isTop || b >= 5 ? "#A91B22" : b === 4 ? "#D1262E" : b === 3 ? "#E34F56" : "#E7747B";
+          const title = b >= 2 ? `${b}进${b + 1}` : `首板/趋势`;
+          const roleLbl = isTop ? "最高空间龙晋级" : b >= 4 ? "高位主升换手" : b === 3 ? "中位卡位淘汰" : b === 2 ? "2进3 题材补涨" : "趋势/首板备选";
+          const desc = isTop ? "全市场情绪锚点 · 核查 9:25 竞价量比与 2026 异动红线" : b >= 3 ? "去弱留强 · 只做同身位竞价最强或弱转强卡位" : "紧跟最高龙同题材 · 优先早盘首封与高封单比";
+          return `
+            <div class="v15-floor ${fCls}">
+              <div class="v15-pillar ${pCls}">
+                <div class="v15-p-top">
+                  <span class="v15-p-title">${title}</span>
+                  <span class="v15-p-cnt">${listB.length}只</span>
+                </div>
+                <span class="v15-p-badge">${roleLbl}</span>
+                <div class="v15-p-desc">${desc}</div>
+              </div>
+              <div class="v15-body">
+                <div class="v15-grid plan-grid">
+                  ${listB.map(c => {
+                    const s = c.s, scCnt = secCounts[s.sector] || 1, starred = isWatchlisted(s.code);
+                    const rObj = window.V9?.reasonMap?.get(s.code);
+                    const theme = (rObj?.plate || "").trim() || s.sector;
+                    const rTxt = rObj?.reason || "";
+                    const anom = anomMap.get(s.code);
+                    const regBadge = anom
+                      ? (anom.tierLv === 1 ? `<span class="badge b-red">已触严重异动</span>`
+                        : anom.tierLv === 2 ? `<span class="badge b-red">明日必触 · 压≤${anom.w10.trigPrice.toFixed(2)}</span>`
+                        : anom.tierLv === 3 ? `<span class="badge b-warn">异动警戒 · 剩${Math.min(anom.w10.remBoards, anom.w30.remBoards)}板</span>`
+                        : `<span class="badge b-green">异动安全</span>`)
+                      : "";
+                    const yz = yzMap.get(s.code);
+                    const yzBadge = yz
+                      ? (yz.hasDump || yz.lasaRatio >= 35
+                        ? `<span class="badge b-red">龙虎榜:${yz.lasaRatio>=35?`拉萨${yz.lasaRatio}%`:"砸盘席"}</span>`
+                        : yz.tags?.length
+                          ? `<span class="badge b-blue">游资:${yz.tags.slice(0,2).map(t=>t.tag).join("·")}</span>`
+                          : "")
+                      : "";
+                    return `
+                      <div class="plan-st-card" style="--st-col:${stCol};" data-open-code="${s.code}">
+                        <div class="anom-st-head">
+                          <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+                            <span class="anom-st-name">${s.name}</span>
+                            <span style="font-family:var(--font-mono);font-size:10.4px;color:var(--ink-3);">${s.code}</span>
+                            <span class="badge" style="background:${c.tagBg};color:#FFF;font-size:9.6px;padding:1px 6px;">${c.tag}</span>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                            <span style="font-family:var(--font-mono);font-size:11.6px;font-weight:800;color:${s.pct>=0?"#C8232C":"#129A63"};">${s.price.toFixed(2)}</span>
+                            <button class="tsort" data-add-pk="${s.code}" type="button" title="加入PK">+PK</button>
+                            <button class="star-btn ${starred?"starred":""}" data-star-code="${s.code}" type="button" style="width:21px;height:21px;">${starred?"★":"☆"}</button>
+                          </div>
+                        </div>
+                        <div class="plan-st-sigs">
+                          <span class="badge b-dark">${theme} · ${scCnt}涨</span>
+                          <span style="font-family:var(--font-mono);font-size:10.2px;color:var(--ink-2);">首封${s.fbtStr} · <b style="color:#C8232C;">封${s.fund}亿</b> · 换${s.turn}%</span>
+                          ${regBadge}${yzBadge}
+                        </div>
+                        <div class="plan-st-rules">
+                          <div class="plan-st-rline"><span class="plan-st-rlbl">竞价门槛</span><span style="font-weight:700;color:var(--ink-1);">${c.kv.bid}</span></div>
+                          <div class="plan-st-rline"><span class="plan-st-rlbl" style="color:#129A63;">IF 买点</span><span style="font-weight:700;color:#129A63;">${c.kv.buy}</span></div>
+                          <div class="plan-st-rline"><span class="plan-st-rlbl" style="color:#C8232C;">ELSE 禁</span><span style="font-weight:600;color:#C8232C;">${c.kv.ban}</span></div>
+                        </div>
+                        <div class="anom-st-foot">
+                          <span class="v11-reason-slot" data-reason-code="${s.code}" style="color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;" title="${rTxt}">${rTxt || `身位 ${s.spanTxt} · 成交${s.amt}亿`}</span>
+                          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                            <span class="bid-verdict ${c.verdict.cls}">${c.verdict.label}</span>
+                            <button type="button" class="zbtn" data-muzi-go="auction" data-muzi-code="${s.code}" style="padding:1.5px 7px;font-size:10.2px;">核查</button>
+                          </div>
+                        </div>
+                      </div>`;
+                  }).join("")}
+                </div>
+              </div>
+            </div>`;
+        }).join("")}</div>`;
+      })() : ST.planView === "table" ? (() => {
         const tblVis = ST.planExpand ? filtered : filtered.slice(0, 20);
         const tblHidden = Math.max(0, filtered.length - tblVis.length);
         return `
@@ -6512,7 +6607,7 @@
     const marketDate = ST.selectedYmd && ST.selectedYmd !== date ? " · 雷达测算 " + tradingDateLabel(ST.selectedYmd) : "";
     const message = tradingDateLabel(date) + " · " + status + source + marketDate;
     if (label.textContent !== message) label.textContent = message;
-    const items = entries.map(entry => {
+    const buildItem = (entry) => {
       const item = document.createElement("li");
       const name = document.createElement("button");
       name.type = "button";
@@ -6529,8 +6624,25 @@
       const link = tradingSourceLink(entry);
       if (link) item.append(link);
       return item;
-    });
-    list.replaceChildren(...items);
+    };
+    const nonSt = entries.filter(e => !/ST|退/i.test(e.name || ""));
+    const stEntries = entries.filter(e => /ST|退/i.test(e.name || ""));
+    const nodes = nonSt.map(buildItem);
+    if (stEntries.length) {
+      const li = document.createElement("li");
+      const det = document.createElement("details");
+      det.className = "halt-st-details";
+      const sum = document.createElement("summary");
+      sum.textContent = `含 ${stEntries.length} 只 ST 停牌 ▾`;
+      const wrap = document.createElement("ul");
+      wrap.className = "halt-list";
+      wrap.style.marginTop = "6px";
+      stEntries.forEach(e => wrap.appendChild(buildItem(e)));
+      det.append(sum, wrap);
+      li.appendChild(det);
+      nodes.push(li);
+    }
+    list.replaceChildren(...nodes);
     list.hidden = !entries.length;
   }
 
@@ -6547,12 +6659,15 @@
 
   function updateAnomalySidebar(list) {
     const sub = document.getElementById("tabSub04");
-    if (!sub) return;
-    const active = list.filter(item => stockTradingStatus(item.s.code)?.status !== "halted");
-    const danger = active.filter(item => item.tierLv <= 2).length;
-    const warn = active.filter(item => item.tierLv === 3).length;
-    sub.textContent = danger ? ("高危 " + danger + " 只 · 警戒 " + warn + " 只")
-      : list.length ? ("已测 " + list.length + " 只 · 暂无触线") : "10日100% · 30日200%";
+    if (sub) {
+      const active = list.filter(item => stockTradingStatus(item.s.code)?.status !== "halted");
+      const danger = active.filter(item => item.tierLv <= 2).length;
+      const warn = active.filter(item => item.tierLv === 3).length;
+      sub.textContent = danger ? ("高危 " + danger + " 只 · 警戒 " + warn + " 只")
+        : list.length ? ("已测 " + list.length + " 只 · 暂无触线") : "10日100% · 30日200%";
+    }
+    if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
+    if (window.LM13?.injectDrawerSynergy) window.LM13.injectDrawerSynergy();
   }
 
   function renderAnomalyProgress(loading, count) {
@@ -6735,6 +6850,7 @@
 
     const kpiBox = document.getElementById("anomKpis");
     if (kpiBox) {
+      kpiBox.style.display = ST.anomView === "stair" ? "none" : "";
       kpiBox.innerHTML = `
         <div class="anom-kpi" style="border-top-color:#991B1B;">
           <div class="ak-l"><span class='sdot' style="background:#991B1B;"></span>L1 已触发严重异动（深红）</div>
@@ -6789,6 +6905,147 @@
     if (!filtered.length) {
       grid.className = "";
       grid.innerHTML = `<div class="glass-card" style="text-align:center;padding:28px;color:var(--ink-3);font-weight:700;">${loading ? `正在并发测算全市场 ${totalTarget} 只连板与阶段高度板异动数据...` : "当前分类暂无标的，点击「全部高标」查看完整监管雷达。"}</div>`;
+      return;
+    }
+
+    if (ST.anomView === "stair") {
+      grid.className = "";
+      const f1 = [], f2 = [], f3 = [], f4 = [];
+      filtered.forEach(m => {
+        if (halted(m) || m.tierLv === 1 || (m.monitorRemDays || 0) > 0) f1.push(m);
+        else if (m.tierLv === 2) f2.push(m);
+        else if (m.tierLv === 3) f3.push(m);
+        else f4.push(m);
+      });
+      f1.sort((a, b) => Number(halted(b)) - Number(halted(a)) || (b.tierLv === 1 ? 1 : 0) - (a.tierLv === 1 ? 1 : 0) || b.w10.dev - a.w10.dev);
+      f2.sort((a, b) => (b.s.lbc || 0) - (a.s.lbc || 0) || b.w10.dev - a.w10.dev);
+      f3.sort((a, b) => (b.s.lbc || 0) - (a.s.lbc || 0) || b.w10.dev - a.w10.dev);
+      const f4Ma5 = f4.filter(m => m.s.isNonZtStrong || Math.abs(m.ma5Bias) <= 6)
+        .sort((a, b) => Math.abs(a.ma5Bias) - Math.abs(b.ma5Bias));
+      const f4Ma5Set = new Set(f4Ma5.map(m => m.s.code));
+      const f4Rest = f4.filter(m => !f4Ma5Set.has(m.s.code));
+
+      const renderAnomCard = (m, stCol, showCatchup = true) => {
+        const s = m.s;
+        const suspended = halted(m);
+        const tradingEntry = trading.get(s.code);
+        const starred = isWatchlisted(s.code);
+        const rObj = window.V9?.reasonMap?.get(s.code);
+        const theme = (rObj?.plate || "").trim() || s.sector || "";
+        const p10 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w10.dev))));
+        const p30 = Math.max(4, Math.min(100, Math.round(Math.max(0, m.w30.dev) / 2)));
+        const c10 = m.w10.hitToday ? "#A91B22" : m.w10.hitTomorrow ? "#D1262E" : (m.w10.dev >= 62 ? "#E34F56" : "#129A63");
+        const c30 = m.w30.hitToday ? "#A91B22" : m.w30.hitTomorrow ? "#D1262E" : (m.w30.dev >= 135 ? "#C97A16" : "#2563EB");
+        const pxCol = s.pct >= 0 ? "#C8232C" : "#129A63";
+        const ceilList = [m.w10.trigPrice, m.w30.trigPrice].filter(v => Number.isFinite(v) && v > 0);
+        const ceilPx = ceilList.length ? Math.min(...ceilList) : 0;
+        const remMin = Math.min(m.w10.remBoards ?? 9, m.w30.remBoards ?? 9);
+        const sdCnt = m.sameDirCount || 0, sdLim = m.limitSameDir || 4;
+        const statusLine = suspended
+          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>⛔ 停牌核查（${tradingDateLabel(tradingEntry.since)}起）</span><span>收 ${m.lastC.toFixed(2)}</span></div>`
+          : m.tierLv === 1
+          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>🚨 已触发严重异动红线</span><span>${m.monitorRemDays>0?`🔒监控剩${m.monitorRemDays}日`:"严禁追高"}</span></div>`
+          : m.tierLv === 2
+          ? `<div class="anom-st-ceil" style="color:#D1262E;font-weight:800;"><span>🔥 压异动封顶 ≤ ${ceilPx > 0 ? ceilPx.toFixed(2) + "元" : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
+          : (m.monitorRemDays || 0) > 0
+          ? `<div class="anom-st-ceil" style="color:#A91B22;font-weight:800;"><span>🔒 10日重点监控锁定（剩${m.monitorRemDays}日）</span><span>1分&gt;1000万预警</span></div>`
+          : m.tierLv === 3
+          ? `<div class="anom-st-ceil"><span>距红线 <b style="color:#D1262E;">剩 ${remMin} 板</b> · 触 ${ceilPx > 0 ? ceilPx.toFixed(2) : "--"}</span><span>同向 ${sdCnt}/${sdLim}次</span></div>`
+          : `<div class="anom-st-ceil"><span>MA5 <b>${m.ma5.toFixed(2)}元</b></span><span style="color:${Math.abs(m.ma5Bias)<=5?"#129A63":m.ma5Bias>=18?"#C97A16":"var(--ink-2)"};font-weight:700;">乖离 ${m.ma5Bias>=0?"+":""}${m.ma5Bias}%</span></div>`;
+        return `
+          <div class="anom-st-card ${suspended?"trade-halted-row":""}" style="--st-col:${stCol};" data-open-code="${s.code}">
+            <div class="anom-st-head">
+              <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
+                <span class="anom-st-name">${s.name}</span>
+                <span style="font-family:var(--font-mono);font-size:10.2px;color:var(--ink-3);">${s.code}</span>
+                <span class="badge b-dark">${s.spanTxt}</span>
+                ${s.isNonZtStrong ? `<span class="badge b-warn" style="font-size:9.4px;padding:0.5px 5px;">${s.role.replace("⚡ ","")}</span>` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                <span style="font-family:var(--font-mono);font-size:11.8px;font-weight:800;color:${suspended?"var(--ink-2)":pxCol};">${m.lastC.toFixed(2)} ${suspended?"":`<small>(${s.pct>=0?"+":""}${s.pct.toFixed(1)}%)</small>`}</span>
+                <button class="star-btn ${starred?"starred":""}" data-star-code="${s.code}" type="button" style="width:20px;height:20px;">${starred?"★":"☆"}</button>
+              </div>
+            </div>
+            ${statusLine}
+            <div class="anom-st-bars">
+              <div class="hd-pbar-wrap" style="min-width:0;">
+                <div class="hd-pbar-top"><span style="color:${c10};">10日 ${m.w10.dev>=0?"+":""}${m.w10.dev}%</span><span style="color:var(--ink-3);font-size:9.4px;">/100%</span></div>
+                <div class="hd-pbar-track"><div class="hd-pbar-fill" style="width:${p10}%;background:${c10};"></div></div>
+              </div>
+              <div class="hd-pbar-wrap" style="min-width:0;">
+                <div class="hd-pbar-top"><span style="color:${c30};">30日 ${m.w30.dev>=0?"+":""}${m.w30.dev}%</span><span style="color:var(--ink-3);font-size:9.4px;">/200%</span></div>
+                <div class="hd-pbar-track"><div class="hd-pbar-fill" style="width:${p30}%;background:${c30};"></div></div>
+              </div>
+            </div>
+            <div class="anom-st-foot">
+              <span style="color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${theme} · MA5 ${m.ma5.toFixed(2)} (${m.ma5Bias>=0?"+":""}${m.ma5Bias}%)</span>
+              <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                ${showCatchup ? `<button class="zbtn" data-catchup-code="${s.code}" type="button" style="padding:1.5px 7px;font-size:10px;color:#C8232C;border-color:rgba(200,35,44,0.34);background:rgba(200,35,44,0.08);font-weight:700;">找补涨 →</button>` : `<span style="color:var(--blue);font-weight:700;">看盘→</span>`}
+              </div>
+            </div>
+          </div>`;
+      };
+
+      const floors = [
+        {
+          id: "f1", cls: "fl-lv1", pCls: "p-lv1", col: "#A91B22",
+          title: "0板禁区", badge: "停牌 / 已触线 / 重点监控",
+          desc: "触发 10日100% / 30日200% 或处10日重点监控期 · 严禁追高，一键切低位补涨",
+          items: f1, showCatchup: true
+        },
+        {
+          id: "f2", cls: "fl-lv2", pCls: "p-lv2", col: "#D1262E",
+          title: "<1板高压", badge: "明日涨停必触线",
+          desc: "紧盯「压异动封顶价」 · 谨防主力盘中压盘控异动或兑现，备好同题材低位切换",
+          items: f2, showCatchup: true
+        },
+        {
+          id: "f3", cls: "fl-lv3", pCls: "p-lv3", col: "#E34F56",
+          title: "剩1~2板警戒", badge: "短线接力主战场",
+          desc: "按当前板高倒序 · 空间尚存 1~2 板，重点核对同身位竞价强度与 MA5 承接",
+          items: f3, showCatchup: true
+        },
+        {
+          id: "f4", cls: "fl-lv4", pCls: "p-lv4", col: "#475569",
+          title: "安全缓冲 ≥3板", badge: "断板回踩五日线",
+          desc: "优先展示回踩 MA5（±6%内）与断板强趋势牛股 · 其余安全趋势股可按需展开",
+          items: f4, showCatchup: false, isSafe: true
+        }
+      ].filter(fl => fl.items.length > 0 || (ST.anomFilter === "all" && fl.id !== "f4"));
+
+      grid.innerHTML = `<div class="v15-stairs">${floors.map(fl => {
+        let bodyHtml = "";
+        if (!fl.items.length) {
+          bodyHtml = `<div style="padding:12px 6px;font-size:11.6px;color:var(--ink-3);font-weight:600;">当前该层级暂无高标，全市场处于安全监管水位。</div>`;
+        } else if (fl.isSafe) {
+          const topList = f4Ma5.length ? f4Ma5.slice(0, 8) : f4.slice(0, 8);
+          const vis = ST.anomExpandSafe ? [...f4Ma5, ...f4Rest] : topList;
+          const hiddenCnt = Math.max(0, fl.items.length - vis.length);
+          bodyHtml = `
+            ${f4Ma5.length ? `<div style="font-size:11px;font-weight:800;color:var(--ink-2);">🎯 断板回踩 MA5 低吸观察（${f4Ma5.length} 只近五日线/强趋势）</div>` : ""}
+            <div class="v15-grid">${vis.map(m => renderAnomCard(m, fl.col, false)).join("")}</div>
+            ${(hiddenCnt > 0 || ST.anomExpandSafe) ? `<button class="exp-btn" id="btnAnomExpandSafe" type="button" style="margin-top:2px;">${ST.anomExpandSafe ? `收起安全区趋势股（共 ${fl.items.length} 只）▲` : `展开全部 ${fl.items.length} 只安全缓冲趋势高标（剩余 ${hiddenCnt} 只）▾`}</button>` : ""}`;
+        } else {
+          bodyHtml = `<div class="v15-grid">${fl.items.map(m => renderAnomCard(m, fl.col, fl.showCatchup)).join("")}</div>`;
+        }
+        return `
+          <div class="v15-floor ${fl.cls}">
+            <div class="v15-pillar ${fl.pCls}">
+              <div class="v15-p-top">
+                <span class="v15-p-title">${fl.title}</span>
+                <span class="v15-p-cnt">${fl.items.length}只</span>
+              </div>
+              <span class="v15-p-badge">${fl.badge}</span>
+              <div class="v15-p-desc">${fl.desc}</div>
+            </div>
+            <div class="v15-body">${bodyHtml}</div>
+          </div>`;
+      }).join("")}</div>`;
+
+      grid.querySelector("#btnAnomExpandSafe")?.addEventListener("click", () => {
+        ST.anomExpandSafe = !ST.anomExpandSafe;
+        renderAnomalyRadar(loading, totalTarget);
+      });
       return;
     }
 
@@ -7599,6 +7856,9 @@
     const sb = document.getElementById("appSidebar"), sbb = document.getElementById("sbBackdrop");
     if (sb) sb.classList.remove("mobile-open");
     if (sbb) sbb.classList.remove("open");
+    if (tabId === "p02" && _lastPlanArgs) {
+      renderTomorrowPlan(..._lastPlanArgs);
+    }
     if (tabId === "p04") {
       renderRadarTradingStatus();
       renderAnomalyRadar(!!_anomScanDate && !ST.anomList.length, ST.anomList.length);
@@ -8320,6 +8580,6 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=6"></script>
+  <script src="./js/longmai-v13.js?v=7"></script>
 </body>
 </html>

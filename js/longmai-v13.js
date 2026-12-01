@@ -499,6 +499,15 @@
   function injectCatchupButtonsIntoAnomGrid() {
     const grid = document.getElementById("anomGrid");
     if (!grid) return;
+    if (!grid._lm13CatchupWired) {
+      grid._lm13CatchupWired = true;
+      grid.addEventListener("click", (e) => {
+        const cuBtn = e.target.closest("[data-catchup-code]");
+        if (!cuBtn) return;
+        e.stopPropagation();
+        openCatchupForCode(cuBtn.dataset.catchupCode);
+      });
+    }
     grid.querySelectorAll("tbody tr[data-open-code]").forEach(tr => {
       const td = tr.lastElementChild;
       if (!td || td.querySelector(".lm13-cu-btn")) return;
@@ -766,6 +775,9 @@
 
       return { ...st, lasaRatio, tags, hasPattern, hasDump, hasQuant, hasBanker, lockups, addOns, exits, verdict, vCls };
     }).sort((a, b) => (b.addOns.length + b.lockups.length) * 3 - (a.addOns.length + a.lockups.length) * 3 || (b.tags.length - a.tags.length) || (b.netWan - a.netWan));
+
+    LM13.yzCache = { date: actualDate, rows: allRows };
+    injectDrawerSynergy();
 
     const topYouzi = [...youziAgg.values()].sort((a, b) => b.totalBuyWan - a.totalBuyWan).slice(0, 8);
     const cntPattern = allRows.filter(x => x.hasPattern).length;
@@ -1270,7 +1282,6 @@
     const cur = lm?.ST?.currentStockObj;
     if (!dr || !cur || !dr.classList.contains("open")) return;
     const syn = computeSectorSynergy(cur);
-    if (!syn) return;
     let strip = document.getElementById("lm13DrawerSyn");
     const target = dr.querySelector(".dr-body") || dr.querySelector(".drawer-body") || dr;
     if (!strip) {
@@ -1280,15 +1291,92 @@
       strip.style.marginBottom = "8px";
       target.prepend(strip);
     }
-    const peerNames = syn.peers.filter(p => p.code !== cur.code).slice(0, 5).map(p => `${p.name}(${p.lbc}B)`).join("、");
+    const rObj = window.V9?.reasonMap?.get(cur.code);
+    const theme = (rObj?.plate || "").trim() || cur.sector || "--";
+    const anom = (lm?.ST?.anomList || []).find(a => a.s?.code === cur.code);
+    const regTxt = anom
+      ? (anom.tierLv === 1 ? "⚠ 已触严重异动"
+        : anom.tierLv === 2 ? `🔥 明日必触 (压≤${anom.w10.trigPrice.toFixed(2)})`
+        : anom.tierLv === 3 ? `警戒 · 剩${Math.min(anom.w10.remBoards, anom.w30.remBoards)}板`
+        : `✓ 安全 (10D +${anom.w10.dev}%)`)
+      : (cur.hasHardRed ? "⚠ 关注异动红线" : "✓ 暂无红线压制");
+    const regCol = anom ? (anom.tierLv <= 2 ? "#C8232C" : anom.tierLv === 3 ? "#C97A16" : "#0E9F6E") : "var(--ink-2)";
+    const yzRow = LM13.yzCache?.rows?.find?.(r => r.code === cur.code);
+    const yzTxt = yzRow
+      ? (yzRow.tags?.length ? `${yzRow.tags.slice(0, 2).map(t => t.tag || t.label).join("·")} (${yzRow.verdict})` : `拉萨 ${yzRow.lasaRatio}%`)
+      : "未上近期龙虎榜";
+    const yzCol = yzRow ? (yzRow.hasDump || yzRow.lasaRatio >= 35 ? "#C8232C" : "#2563EB") : "var(--ink-3)";
+    const dayEntry = lm?.ST?.dayCache?.get(lm?.ST?.selectedYmd);
+    const maxB = dayEntry?.maxB || 0;
+    const posTxt = cur.isZT
+      ? (cur.lbc >= maxB && maxB >= 2 ? `🏆 ${cur.lbc}板空间龙 (${cur.spanTxt})` : `${cur.spanTxt} · 封${cur.fund || 0}亿`)
+      : (cur.pct <= -8 ? `断板核按钮 (${cur.pct.toFixed(1)}%)` : `${cur.spanTxt || "趋势/断板"} (${cur.pct >= 0 ? "+" : ""}${cur.pct.toFixed(1)}%)`);
+    const peerCnt = syn ? syn.ztCnt : 0;
+    const synTxt = syn ? `${theme} · ${peerCnt}家涨停 (${syn.grade})` : theme;
+
     strip.innerHTML = `
-      <span style="display:inline-flex;align-items:center;gap:6px;">
-        <span class="sig-dot" style="background:${syn.cls==="st-pattern"?"var(--red)":syn.cls==="st-quant"?"var(--blue)":"var(--gold)"};"></span>
-        <b>板块联动评估（${esc(cur.sector || "--")}）：</b>
-        <span class="lm13-style-tag ${syn.cls}">${syn.grade}</span>
-        <span style="color:var(--ink-2);">同板块 ${syn.ztCnt} 家涨停（${syn.b2Cnt} 只 2B+）${peerNames ? ` · 助攻：${esc(peerNames)}` : " · 无后排助攻"}</span>
-      </span>
+      <div class="lm13-dna-grid">
+        <div class="lm13-dna-cell">
+          <span class="lm13-dna-k">周期身位</span>
+          <span class="lm13-dna-v" style="color:${cur.isZT?"#C8232C":"var(--ink-1)"};" title="${esc(posTxt)}">${esc(posTxt)}</span>
+        </div>
+        <div class="lm13-dna-cell">
+          <span class="lm13-dna-k">题材纵深</span>
+          <span class="lm13-dna-v" title="${esc(synTxt)}">${esc(synTxt)}</span>
+        </div>
+        <div class="lm13-dna-cell">
+          <span class="lm13-dna-k">2026 监管红线</span>
+          <span class="lm13-dna-v" style="color:${regCol};" title="${esc(regTxt)}">${esc(regTxt)}</span>
+        </div>
+        <div class="lm13-dna-cell">
+          <span class="lm13-dna-k">龙虎榜席位</span>
+          <span class="lm13-dna-v" style="color:${yzCol};" title="${esc(yzTxt)}">${esc(yzTxt)}</span>
+        </div>
+      </div>
     `;
+  }
+
+  function renderTab01CommandStrip() {
+    const lm = getLM();
+    const ST = lm?.ST;
+    const targetCard = document.getElementById("ztDtBlowCard");
+    if (!ST || !targetCard) return;
+    const cur = ST.dayCache?.get(ST.selectedYmd);
+    if (!cur) return;
+    let bar = document.getElementById("v15CmdStrip");
+    if (!bar) {
+      bar = document.createElement("section");
+      bar.id = "v15CmdStrip";
+      bar.className = "v15-cmd-strip";
+      targetCard.parentNode.insertBefore(bar, targetCard);
+    }
+    const topName = cur.topName || "--";
+    const anomHigh = (ST.anomList || []).filter(x => x.tierLv <= 2);
+    const anomNames = anomHigh.slice(0, 3).map(x => x.s?.name).filter(Boolean).join("、");
+    const b2Cnt = (ST.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2).length;
+    const emo = cur.emoScore ?? 50;
+    const cycHint = emo >= 70 ? "高潮防首分歧 · 去弱留强" : emo <= 30 ? "冰点防守 · 仅盯穿越龙与点1" : "震荡轮动 · 聚焦前排核心";
+
+    bar.innerHTML = `
+      <div class="v15-cmd-cell">
+        <span class="v15-cmd-l">今日 3 秒定调 · 情绪 ${emo}°</span>
+        <span class="v15-cmd-v" style="color:${emo>=70?"#C8232C":emo<=30?"#129A63":"var(--ink-1)"};">${cycHint}</span>
+      </div>
+      <div class="v15-cmd-cell">
+        <span class="v15-cmd-l">最高空间龙 &amp; 2B+ 接力池</span>
+        <span class="v15-cmd-v" style="color:#C8232C;">${cur.maxB}连板 · ${esc(topName)} <span style="color:var(--ink-3);font-weight:600;font-size:11px;">(共 ${b2Cnt} 只 2B+)</span></span>
+      </div>
+      <div class="v15-cmd-cell">
+        <span class="v15-cmd-l">2026 异动红线高危</span>
+        <span class="v15-cmd-v" style="color:${anomHigh.length?"#C8232C":"#129A63"};">${anomHigh.length ? `${anomHigh.length} 只触线/明日必触 · ${esc(anomNames)}` : "暂无触线或明日必触高危标"}</span>
+      </div>
+      <div class="v15-cmd-acts">
+        <button class="zbtn on" id="v15GoLadder" type="button">周期龙再龙同轴总控 →</button>
+        <button class="zbtn" id="v15GoAnom" type="button">异动阶梯塔排雷 →</button>
+      </div>
+    `;
+    bar.querySelector("#v15GoLadder")?.addEventListener("click", () => lm?.switchTab?.("p03"));
+    bar.querySelector("#v15GoAnom")?.addEventListener("click", () => lm?.switchTab?.("p04"));
   }
 
   // =========================================================================
@@ -1543,8 +1631,14 @@
     // 8. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
     injectMobileDock();
 
+    // 9. Keep Tab 01 3-Second Command Strip synced when switching back to Tab 01
+    document.querySelectorAll('[data-tab-go="p01"]').forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(renderTab01CommandStrip, 80));
+    });
+
     // Initial background render once main app hydrates
     setTimeout(() => {
+      renderTab01CommandStrip();
       renderSectorSynergyBar();
       renderEquityAttribution();
       injectCatchupButtonsIntoAnomGrid();
@@ -1565,6 +1659,8 @@
     renderYouziRadar,
     renderEquityAttribution,
     renderSectorSynergyBar,
+    renderTab01CommandStrip,
+    injectDrawerSynergy,
     openRitualModal,
     openExportModal
   };

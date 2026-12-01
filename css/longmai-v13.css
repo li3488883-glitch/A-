@@ -878,7 +878,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   background: #18181B;
   color: #FFFFFF;
 }
-[data-theme="dark"] .ex-row-date th.ex-cur-col {
+html.dark .ex-row-date th.ex-cur-col {
   background: #E4E4E7;
   color: #09090B;
 }
@@ -890,7 +890,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   font-family: var(--font-mono);
   padding: 5px 6px;
 }
-[data-theme="dark"] .ex-row-cream td {
+html.dark .ex-row-cream td {
   background: rgba(201, 122, 22, 0.12);
   color: #F3D18A;
 }
@@ -921,12 +921,12 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   color: #334155;
   border-bottom: 2px solid #64748B;
 }
-[data-theme="dark"] .ex-row-regime td.ex-reg-hot {
+html.dark .ex-row-regime td.ex-reg-hot {
   background: rgba(217, 56, 62, 0.28);
   color: #FECACA;
   border-bottom-color: #EF4444;
 }
-[data-theme="dark"] .ex-row-regime td.ex-reg-cold {
+html.dark .ex-row-regime td.ex-reg-cold {
   background: rgba(100, 116, 139, 0.22);
   color: #CBD5E1;
   border-bottom-color: #64748B;
@@ -950,8 +950,8 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 .ex-h-3 { background: #F5B8BC; color: #7F1D1D; }
 .ex-h-2 { background: #FCE1E3; color: #991B1B; }
 .ex-h-1 { background: var(--muted); color: var(--ink-2); }
-[data-theme="dark"] .ex-h-3 { background: rgba(225, 75, 83, 0.35); color: #FECACA; }
-[data-theme="dark"] .ex-h-2 { background: rgba(225, 75, 83, 0.22); color: #FCA5A5; }
+html.dark .ex-h-3 { background: rgba(225, 75, 83, 0.35); color: #FECACA; }
+html.dark .ex-h-2 { background: rgba(225, 75, 83, 0.22); color: #FCA5A5; }
 
 /* Pure White Negative Space */
 .ex-cell-empty {
@@ -998,11 +998,11 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   color: #6B1419;
   box-shadow: inset 3px 0 0 0 #E34F56;
 }
-[data-theme="dark"] .ex-cell-stair.st-peak { background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%); color: #FFFFFF; }
-[data-theme="dark"] .ex-cell-stair.st-r45 { background: rgba(220, 38, 38, 0.62); color: #FFF5F5; }
-[data-theme="dark"] .ex-cell-stair.st-r23 { background: rgba(225, 75, 83, 0.42); color: #FFE4E6; }
-[data-theme="dark"] .ex-cell-stair.st-r1 { background: rgba(225, 75, 83, 0.26); color: #FECACA; }
-[data-theme="dark"] .ex-cell-stair.st-follow { background: rgba(225, 75, 83, 0.16); color: #FCA5A5; }
+html.dark .ex-cell-stair.st-peak { background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%); color: #FFFFFF; }
+html.dark .ex-cell-stair.st-r45 { background: rgba(220, 38, 38, 0.62); color: #FFF5F5; }
+html.dark .ex-cell-stair.st-r23 { background: rgba(225, 75, 83, 0.42); color: #FFE4E6; }
+html.dark .ex-cell-stair.st-r1 { background: rgba(225, 75, 83, 0.26); color: #FECACA; }
+html.dark .ex-cell-stair.st-follow { background: rgba(225, 75, 83, 0.16); color: #FCA5A5; }
 
 /* Stock Labels Inside Solid Red Staircase Cells */
 .ex-stk-wrap {
@@ -1093,7 +1093,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transition: opacity 0.15s ease, box-shadow 0.15s ease;
 }
-[data-theme="dark"] .ex-cell-green {
+html.dark .ex-cell-green {
   background: linear-gradient(180deg, #0F8A57 0%, #0A6840 100%);
   color: #ECFDF5;
 }
@@ -1134,7 +1134,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   position: relative;
   z-index: 4;
 }
-[data-theme="dark"] .ex-tbl.spotting td.ex-spot-hit {
+html.dark .ex-tbl.spotting td.ex-spot-hit {
   box-shadow: inset 0 0 0 2.5px #FBBF24, 0 0 0 1px #FBBF24;
 }
 .ex-tbl.spotting .ex-stk-item.ex-chip-hit {
@@ -1142,7 +1142,7 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   color: #FFFFFF !important;
   transform: scale(1.06);
 }
-[data-theme="dark"] .ex-tbl.spotting .ex-stk-item.ex-chip-hit {
+html.dark .ex-tbl.spotting .ex-stk-item.ex-chip-hit {
   background: #FBBF24 !important;
   color: #18181B !important;
 }
@@ -1174,10 +1174,10 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 .ex-emo-warm { background: rgba(201, 122, 22, 0.14); color: #B45309; }
 .ex-emo-cold { background: rgba(71, 85, 105, 0.13); color: #334155; }
 .ex-emo-ice { background: rgba(14, 159, 110, 0.15); color: #047857; }
-[data-theme="dark"] .ex-emo-hot { color: #FCA5A5; }
-[data-theme="dark"] .ex-emo-warm { color: #FCD34D; }
-[data-theme="dark"] .ex-emo-cold { color: #CBD5E1; }
-[data-theme="dark"] .ex-emo-ice { color: #6EE7B7; }
+html.dark .ex-emo-hot { color: #FCA5A5; }
+html.dark .ex-emo-warm { color: #FCD34D; }
+html.dark .ex-emo-cold { color: #CBD5E1; }
+html.dark .ex-emo-ice { color: #6EE7B7; }
 .ex-row-stats td {
   background: var(--muted-2);
   font-family: var(--font-mono);
@@ -1281,6 +1281,322 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   border-color: var(--red);
   transform: translateY(-1px);
 }
+
+/* =========================================================================
+   v15.0 UNIFIED STAIRCASE LANGUAGE (TAB 04 异动阶梯塔 + TAB 02 分层预案 + TAB 01 作战条)
+   ========================================================================= */
+.v15-stairs {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.v15-floor {
+  display: grid;
+  grid-template-columns: 158px minmax(0, 1fr);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+.v15-floor.fl-lv1 { border-color: rgba(185, 28, 28, 0.42); }
+.v15-floor.fl-lv2 { border-color: rgba(209, 38, 46, 0.34); }
+.v15-floor.fl-lv3 { border-color: rgba(227, 79, 86, 0.28); }
+
+.v15-pillar {
+  padding: 13px 13px 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  color: #FFFFFF;
+  position: relative;
+}
+.v15-pillar.p-lv1 { background: linear-gradient(180deg, #A91B22 0%, #86151B 100%); }
+.v15-pillar.p-lv2 { background: linear-gradient(180deg, #D1262E 0%, #B81D24 100%); }
+.v15-pillar.p-lv3 { background: linear-gradient(180deg, #E34F56 0%, #D23C44 100%); }
+.v15-pillar.p-lv4 { background: var(--muted-2); color: var(--ink-1); border-right: 1px solid var(--border); }
+.v15-pillar.p-b2  { background: linear-gradient(180deg, #F1898F 0%, #E7747B 100%); color: #2B0709; }
+html.dark .v15-pillar.p-b2 { background: rgba(225, 75, 83, 0.48); color: #FFE4E6; }
+
+.v15-p-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.v15-p-title {
+  font-size: 16.5px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.v15-p-cnt {
+  font-size: 12px;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  opacity: 0.92;
+}
+.v15-p-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.20);
+  color: #FFFFFF;
+}
+.v15-pillar.p-lv4 .v15-p-badge { background: var(--muted); color: var(--ink-2); }
+.v15-pillar.p-b2 .v15-p-badge { background: rgba(43, 7, 9, 0.14); color: #2B0709; }
+html.dark .v15-pillar.p-b2 .v15-p-badge { background: rgba(0, 0, 0, 0.25); color: #FFE4E6; }
+.v15-p-desc {
+  font-size: 10.4px;
+  line-height: 1.42;
+  opacity: 0.88;
+  font-weight: 600;
+}
+
+.v15-body {
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.v15-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 9px;
+}
+.v15-grid.plan-grid {
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+}
+
+/* Tab 04 Regulatory Card */
+.anom-st-card {
+  background: var(--surface, var(--card));
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--st-col, #D1262E);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.13s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.anom-st-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--st-col, #D1262E);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
+}
+.anom-st-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.anom-st-name {
+  font-size: 13.6px;
+  font-weight: 800;
+  color: var(--ink-1);
+}
+.anom-st-ceil {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+}
+.anom-st-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.anom-st-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border);
+  font-size: 10.4px;
+  font-family: var(--font-mono);
+}
+
+/* Tab 02 IF-THEN Staircase Card */
+.plan-st-card {
+  background: var(--surface, var(--card));
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--st-col, #D1262E);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.13s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.plan-st-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--st-col, #D1262E);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
+}
+.plan-st-sigs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.plan-st-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--muted-2);
+  font-size: 10.8px;
+  line-height: 1.42;
+}
+.plan-st-rline {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+}
+.plan-st-rlbl {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-3);
+}
+
+/* Tab 01 3-Second Tactical Command Strip */
+.v15-cmd-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+.v15-cmd-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.v15-cmd-cell:last-of-type { border-right: none; padding-right: 0; }
+.v15-cmd-l { font-size: 10px; font-weight: 700; color: var(--ink-3); }
+.v15-cmd-v {
+  font-size: 12.2px; font-weight: 800; color: var(--ink-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.v15-cmd-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Upgraded 4-Signal Dragon DNA Bar inside Stock Drawer */
+.lm13-dna-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.lm13-dna-cell {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lm13-dna-k { font-size: 9.6px; font-weight: 700; color: var(--ink-3); }
+.lm13-dna-v { font-size: 11px; font-weight: 800; color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Collapsible ST Suspensions Pill */
+.halt-st-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.halt-st-details summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 2.5px 8px;
+  border-radius: 99px;
+  border: 1px dashed var(--border-strong);
+  background: var(--muted-2);
+  color: var(--ink-3);
+  font-weight: 700;
+  font-size: 10.4px;
+}
+
+@media (max-width: 960px) {
+  .v15-floor { grid-template-columns: 1fr; }
+  .v15-cmd-strip { grid-template-columns: 1fr; }
+  .v15-cmd-cell { border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 6px 0; }
+  .lm13-dna-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Dark-Mode Crisp Contrast Polish (v15.0) */
+html.dark .v15-floor { background: #141418; border-color: rgba(255, 255, 255, 0.12); }
+html.dark .v15-floor.fl-lv1 { border-color: rgba(220, 38, 38, 0.55); }
+html.dark .v15-floor.fl-lv2 { border-color: rgba(239, 68, 68, 0.45); }
+html.dark .v15-floor.fl-lv3 { border-color: rgba(248, 113, 113, 0.35); }
+html.dark .anom-st-card,
+html.dark .plan-st-card {
+  background: #1C1C22;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+html.dark .anom-st-ceil,
+html.dark .plan-st-rules {
+  background: rgba(255, 255, 255, 0.06);
+}
+html.dark .anom-st-ceil[style*="#A91B22"],
+html.dark .anom-st-ceil[style*="#D1262E"] {
+  color: #FDA4AF !important;
+}
+html.dark .anom-st-foot [data-catchup-code] {
+  color: #FCA5A5 !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  background: rgba(220, 38, 38, 0.22) !important;
+}
+html.dark .v15-cmd-strip {
+  background: #141418;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .lm13-dna-cell {
+  background: #1C1C22;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+html.dark .ex-cell-stair.st-r23 .ex-stk-item,
+html.dark .ex-cell-stair.st-r1 .ex-stk-item,
+html.dark .ex-cell-stair.st-follow .ex-stk-item {
+  color: #FFE4E6;
+}
+html.dark .ex-cell-stair.st-r23 .ex-stk-theme,
+html.dark .ex-cell-stair.st-r1 .ex-stk-theme,
+html.dark .ex-cell-stair.st-follow .ex-stk-theme {
+  color: rgba(255, 228, 230, 0.78);
+}
+html.dark .ex-more-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFE4E6;
+}
+
 
 
 
