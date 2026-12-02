@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v18.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=11">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=12">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1585,7 +1585,7 @@
               <span id="statusTxt">正在连接东方财富实时行情与 160 日 K 线...</span>
               <span id="cdTxt">60s</span>
             </div>
-            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v18.0 更新日志</button>
+            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.0 更新日志</button>
           </div>
           <div class="hdr-right">
             <div class="gsearch-wrap">
@@ -1814,7 +1814,7 @@
               <div id="p03SubKanpan" style="display:none;flex-direction:column;gap:12px;"></div>
               <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec03">
-                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 × 情绪三轨同轴总控（饱满红阶梯 × 森林绿断板柱 × 温度波形）</span></div>
+                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 × 情绪三轨同轴总控（高对比中国红阶梯 × 雾青玉断板 × 金色龙脉轨迹）</span></div>
                 <span class="sec-sub">上下像素级 1:1 对齐同一交易日 · 同步拖拽横滑 · 悬停高亮 45° 晋级斜线与当日情绪三轨 · 支持一键拆合</span>
               </div>
               <section class="ladder-layout pyramid-mode" id="ladderLayout">
@@ -2044,7 +2044,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v18.0 · 全市场指数全景 × 同花顺热股/成交前十 × 周期龙再龙 × 看盘吧Pro × 2026监管异动日历</span>
+          <span>龙脉 LongMai v19.0 · 高对比中国红周期龙再龙 × 12指数全景看盘 × 昨/今成交前十 × 抽屉K线板标 × 2026监管异动日历</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2516,6 +2516,25 @@
     });
   }
 
+  const IDX_DEFAULT_YPS = { "1.000001": 17.0, "0.399107": 15.5, "0.399001": 15.5, "0.399006": 24.5 };
+  function getIdxYuanPerShare(secid) {
+    return ST._idxYuanPerShare?.[secid] || IDX_DEFAULT_YPS[secid] || 16.0;
+  }
+  function recalibrateIndexBarsAmt(secid, rows) {
+    if (!Array.isArray(rows) || !rows.length) return rows;
+    const yps = getIdxYuanPerShare(secid);
+    rows.forEach(b => {
+      if (b.amountYuan && b.amountYuan > 0) return;
+      if (b.historySource === "新浪财经日K" && b.volumeShares > 0) {
+        b.amt = Math.round((b.volumeShares * yps) / 1e8);
+      } else if ((secid === "1.000001" || secid === "0.399107") && b.v > 100 && b.amt > 0 && b.amt < 2600) {
+        // Self-heal any legacy cached rows where old /4.2e5 divisor underestimated turnover by ~5x
+        b.amt = Math.round((b.v * 1e6 * yps) / 1e8);
+      }
+    });
+    return rows;
+  }
+
   function fetchSinaKlineJsonp(secid, lmt = 65, timeoutMs = 5000) {
     const sym = secidToQqSym(secid);
     if (!sym) return Promise.resolve([]);
@@ -2535,19 +2554,21 @@
       window[cb] = (data) => {
         if (!Array.isArray(data) || !data.length) { finish([]); return; }
         let prevC = 0;
+        const yps = getIdxYuanPerShare(secid);
         const rows = data.map(x => {
           const full = String(x.day || "").slice(0, 10);
           const o = +x.open, c = +x.close, h = +x.high, l = +x.low, vol = +x.volume || 0;
           const pct = prevC > 0 ? +(((c - prevC) / prevC) * 100).toFixed(2) : 0;
           prevC = c;
+          const exactYuan = Number.isFinite(+x.amount) && +x.amount > 0 ? +x.amount : 0;
           const amt = isIdx
-            ? Math.round(vol / 9e6)
-            : +((+x.amount || (vol * c)) / 1e8).toFixed(2);
+            ? (exactYuan > 0 ? Math.round(exactYuan / 1e8) : Math.round((vol * yps) / 1e8))
+            : +((exactYuan || (vol * c)) / 1e8).toFixed(2);
           return {
             full, ymd: full.replace(/-/g, ""), d: full.slice(5).replace("-", "."),
             o, c, h, l, v: +(vol / (isIdx ? 1e6 : 1e4)).toFixed(1), amt, pct, turn: 0,
             volumeShares: vol > 0 ? vol : undefined,
-            amountYuan: Number.isFinite(+x.amount) && +x.amount > 0 ? +x.amount : undefined,
+            amountYuan: exactYuan > 0 ? exactYuan : undefined,
             historySource: "新浪财经日K",
           };
         });
@@ -2560,20 +2581,20 @@
   }
 
   async function apiIndexKline(secid, lmt = 160) {
-    const [rEm, rQq] = await Promise.allSettled([
-      jsonpOnce(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59&klt=101&fqt=1&end=20500101&lmt=${lmt}`, 1800),
-      fetchTencentKline(secid, lmt)
+    // v19.0: Race Eastmoney push2his (exact f57 yuan turnover) + Sina JSONP (zero-CORS, zero-501).
+    // Removed fetchTencentKline here because web.ifzq.gtimg.cn returns HTTP 501 on A-share indices!
+    const [rEm, rSn] = await Promise.allSettled([
+      jsonpOnce(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59&klt=101&fqt=1&end=20500101&lmt=${lmt}`, 2200),
+      fetchSinaKlineJsonp(secid, lmt, 5000)
     ]);
     const emRows = rEm.status === "fulfilled" ? (rEm.value?.data?.klines || []).map(x => {
       const p = x.split(",");
-      return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e6).toFixed(2), amt:+(+p[6]/1e8).toFixed(0), pct:+p[7] };
+      const amtYuan = +p[6] || 0;
+      return { full: p[0], ymd: p[0].replace(/-/g,""), d: p[0].slice(5).replace("-","."), o:+p[1], c:+p[2], h:+p[3], l:+p[4], v:+(+p[5]/1e6).toFixed(2), amt:+(amtYuan/1e8).toFixed(0), amountYuan: amtYuan > 0 ? amtYuan : undefined, pct:+p[7], historySource: "东方财富日K" };
     }) : [];
-    const qqRows = rQq.status === "fulfilled" ? rQq.value : [];
-    if (emRows.length && (!qqRows.length || emRows.at(-1).ymd >= qqRows.at(-1).ymd)) return attachMAs(emRows);
-    if (qqRows.length) return qqRows;
-    // Engine 3: Sina JSONP (independent backbone, zero CORS, zero Tencent WAF)
-    const snRows = await fetchSinaKlineJsonp(secid, lmt, 5000);
-    if (snRows.length) return snRows;
+    const snRows = rSn.status === "fulfilled" ? rSn.value : [];
+    if (emRows.length && (!snRows.length || emRows.at(-1).ymd >= snRows.at(-1).ymd)) return attachMAs(emRows);
+    if (snRows.length) return recalibrateIndexBarsAmt(secid, snRows);
     throw new Error("Index kline unavailable");
   }
 
@@ -2622,16 +2643,23 @@
     });
     if (!response.ok) return new Map();
     const quotes = new Map();
+    if (!ST._idxYuanPerShare) ST._idxYuanPerShare = { ...IDX_DEFAULT_YPS };
     for (const [, symbol, data] of (await response.text()).matchAll(/v_([a-z]+\d+)="([^"]+)"/g)) {
       const secid = codes[symbol], fields = data.split("~");
       if (!secid || fields[2] !== secid.split(".")[1]) continue;
+      // Extract exact lots & yuan turnover (f35 = px/lots/yuan; fallback f36 lots & f37 万元)
+      const f35Parts = (fields[35] || "").split("/").map(Number);
+      const volume = Number.isFinite(f35Parts[1]) && f35Parts[1] > 0 ? f35Parts[1] : (+fields[36] || 0);
+      const turnover = Number.isFinite(f35Parts[2]) && f35Parts[2] > 0 ? f35Parts[2] : ((+fields[37] || 0) * 10000);
+      if (volume > 0 && turnover > 0) {
+        const yps = turnover / (volume * 100);
+        if (yps >= 3 && yps <= 80) ST._idxYuanPerShare[secid] = yps;
+      }
       const time = fields[30]?.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
       if (!time) continue;
       const [, year, month, day, hour, minute, second] = time;
       const timestamp = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}+08:00`);
       const [o, c, h, l, prev] = [5, 3, 33, 34, 4].map(index => +fields[index]);
-      // Tencent's combined quote field stores price/shares traded in lots/turnover in yuan.
-      const [, volume, turnover] = (fields[35] || "").split("/").map(Number);
       const quote = makeIndexSpot({ o, c, h, l, prev, volume, turnover, timestamp, source: "腾讯行情" }, session);
       if (quote) quotes.set(secid, quote);
     }
@@ -2769,10 +2797,10 @@
           });
           return requireDaily({ name: result?.data?.name || "", klines: attachMAs(klines) });
         }),
-        fetchTencentKline(secid, lmt).then(klines => requireDaily({ name: "", klines })),
+        fetchSinaKlineJsonp(secid, lmt, 4000).then(klines => requireDaily({ name: "", klines })),
       ]);
     } catch {
-      return { name: "", klines: await fetchSinaKlineJsonp(secid, lmt, 3800) };
+      return { name: "", klines: await fetchSinaKlineJsonp(secid, lmt, 4500) };
     }
   }
 
@@ -3148,7 +3176,7 @@
     if (mobile) mobile.textContent = text;
   }
 
-  const BOOT_SNAP_KEY = "lm12_boot_snap_v1";
+  const BOOT_SNAP_KEY = "lm19_boot_snap_v1";
   function saveBootSnapshot() {
     try {
       if (!ST.sseBars.length || !ST.latestYmd) return;
@@ -3179,9 +3207,9 @@
       if (!raw) return false;
       const snap = JSON.parse(raw);
       if (!snap?.sseBars?.length || !snap?.latestYmd || (Date.now() - (snap.ts || 0) > 36 * 3600 * 1000)) return false;
-      ST.sseBars = snap.sseBars;
-      ST.cybBars = snap.cybBars?.length ? snap.cybBars : snap.sseBars;
-      ST.szaBars = snap.szaBars?.length ? snap.szaBars : snap.sseBars;
+      ST.sseBars = recalibrateIndexBarsAmt("1.000001", snap.sseBars);
+      ST.cybBars = recalibrateIndexBarsAmt("0.399006", snap.cybBars?.length ? snap.cybBars : snap.sseBars);
+      ST.szaBars = recalibrateIndexBarsAmt("0.399107", snap.szaBars?.length ? snap.szaBars : snap.sseBars);
       ST.idxMaps = {
         sse: new Map(ST.sseBars.map(b => [b.ymd, b.c])),
         sza: new Map(ST.szaBars.map(b => [b.ymd, b.c])),
@@ -3207,7 +3235,9 @@
     ST.followLatest = followLatest;
     const session = beijingMarketClock();
     try {
-      const tencentSpots = followLatest && session.weekday && session.minutes >= 570
+      // v19.0: Always query qt.gtimg.cn on followLatest to capture live yuan/share turnover calibration
+      // (makeIndexSpot inside apiTencentIndexSpots still gates live intraday bar injection to session hours!)
+      const tencentSpots = followLatest
         ? apiTencentIndexSpots(session).catch(() => new Map()) : Promise.resolve(new Map());
       const loadIndex = (secid, cached) => followLatest || !cached.length
         ? loadIndexSnapshot(secid, cached, session, tencentSpots)
@@ -3223,12 +3253,15 @@
         loadIndex("0.399006", ST.cybBars),
         loadIndex("0.399107", ST.szaBars),
         fastMetaP,
-        loadStaticHistoryArchive()
+        loadStaticHistoryArchive(),
+        tencentSpots
       ]);
       if (myTok !== _hydrateTok) return;
       if (!sh.rows.length) throw new Error("SSE empty");
       if (followLatest) ST.liveSse = sh.quote;
-      ST.sseBars = sh.rows; ST.cybBars = growth.rows; ST.szaBars = sz.rows;
+      ST.sseBars = recalibrateIndexBarsAmt("1.000001", sh.rows);
+      ST.cybBars = recalibrateIndexBarsAmt("0.399006", growth.rows);
+      ST.szaBars = recalibrateIndexBarsAmt("0.399107", sz.rows);
       let selected = targetYmd || ST.sseBars.at(-1).ymd;
       let todayUnavailable = false;
       if (followLatest && selected === session.ymd) {
@@ -3568,7 +3601,8 @@
       </linearGradient>
     </defs>`];
 
-    out.push(`<rect x="${PL}" y="${PT}" width="${plotW}" height="${PB-PT}" fill="rgba(255,255,255,0.58)" rx="4"/>`);
+    const isDark = document.documentElement.classList.contains("dark");
+    out.push(`<rect x="${PL}" y="${PT}" width="${plotW}" height="${PB-PT}" fill="${isDark ? "rgba(22,23,30,0.78)" : "rgba(255,255,255,0.62)"}" rx="4"/>`);
     out.push(`<rect x="${PL}" y="${ST_Y}" width="${plotW}" height="${(SB_Y-ST_Y)*0.33}" fill="#E11D48" fill-opacity="0.05"/>`);
     out.push(`<rect x="${PL}" y="${ST_Y+(SB_Y-ST_Y)*0.69}" width="${plotW}" height="${(SB_Y-ST_Y)*0.31}" fill="#059669" fill-opacity="0.06"/>`);
     out.push(`<text x="${PL+8}" y="${ST_Y+13}" font-size="9.5" font-weight="800" fill="#E11D48" opacity="0.86">左半区 · 条件放松带（主升 / 高潮）</text>`);
@@ -3586,14 +3620,14 @@
 
     for (let k = 0; k <= 4; k++) {
       const p = lo + (hi - lo) * k / 4, y = gy(p);
-      out.push(`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="rgba(186,178,162,0.38)" stroke-dasharray="3 3"/>`);
+      out.push(`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="${isDark ? "rgba(255,255,255,0.09)" : "rgba(186,178,162,0.38)"}" stroke-dasharray="3 3"/>`);
       out.push(`<text x="${PL-8}" y="${y+3.5}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10" font-weight="600" fill="#7A8292">${p.toFixed(0)}</text>`);
     }
-    out.push(`<line x1="${PL}" y1="301" x2="${W-PR}" y2="301" stroke="rgba(180,172,158,0.65)" stroke-width="1.2"/>`);
+    out.push(`<line x1="${PL}" y1="301" x2="${W-PR}" y2="301" stroke="${isDark ? "rgba(255,255,255,0.16)" : "rgba(180,172,158,0.65)"}" stroke-width="1.2"/>`);
     out.push(`<text x="${PL-8}" y="${ST_Y+10}" text-anchor="end" font-size="9.5" font-weight="800" fill="#E11D48">100°</text>`);
     out.push(`<text x="${PL-8}" y="${(ST_Y+SB_Y)/2+3}" text-anchor="end" font-size="9.5" font-weight="700" fill="#7A8292">50°</text>`);
     out.push(`<text x="${PL-8}" y="${SB_Y}" text-anchor="end" font-size="9.5" font-weight="800" fill="#059669">冰点</text>`);
-    out.push(`<line x1="${PL}" y1="${(ST_Y+SB_Y)/2}" x2="${PL+plotW}" y2="${(ST_Y+SB_Y)/2}" stroke="rgba(186,178,162,0.45)" stroke-dasharray="4 3"/>`);
+    out.push(`<line x1="${PL}" y1="${(ST_Y+SB_Y)/2}" x2="${PL+plotW}" y2="${(ST_Y+SB_Y)/2}" stroke="${isDark ? "rgba(255,255,255,0.12)" : "rgba(186,178,162,0.45)"}" stroke-dasharray="4 3"/>`);
 
     // MA curves (clipped to K-line plot box; MA5 bold Gold, MA10 bold Cobalt Blue!)
     out.push(`<g clip-path="url(#heroKlineClip)">`);
@@ -3643,8 +3677,10 @@
       const bigMove = Math.abs(b.pct) >= (n <= 30 ? 0.8 : 1.5);
       if (showPct && (isSel || i === n - 1 || (bigMove && cx - lastPctLblX >= (n <= 30 ? 38 : 48)))) {
         lastPctLblX = cx;
-        const pCol = b.pct >= 0 ? "#E11D48" : "#059669";
-        const pBg = b.pct >= 0 ? "rgba(255,241,242,0.94)" : "rgba(236,253,245,0.94)";
+        const pCol = b.pct >= 0 ? (isDark ? "#FB7185" : "#E11D48") : (isDark ? "#34D399" : "#059669");
+        const pBg = isDark
+          ? (b.pct >= 0 ? "rgba(136,19,55,0.85)" : "rgba(6,78,59,0.85)")
+          : (b.pct >= 0 ? "rgba(255,241,242,0.94)" : "rgba(236,253,245,0.94)");
         const pTxt = `${b.pct >= 0 ? "+" : ""}${b.pct.toFixed(1)}%`;
         const pw = pTxt.length * 5.8 + 7;
         const py = b.pct >= 0 ? Math.max(PT + 9, yh - 8) : Math.min(PB - 5, yl + 13);
@@ -3654,9 +3690,9 @@
 
       const nodeCol = pt.sc >= 68 ? "#E11D48" : (pt.sc <= 35 ? "#059669" : "#BC7E1D");
       if (isSel) {
-        out.push(`<circle cx="${cx}" cy="${pt.y}" r="9.5" fill="${nodeCol}" fill-opacity="0.22"/><circle cx="${cx}" cy="${pt.y}" r="4.8" fill="#FFF" stroke="${nodeCol}" stroke-width="2.6"/>`);
+        out.push(`<circle cx="${cx}" cy="${pt.y}" r="9.5" fill="${nodeCol}" fill-opacity="0.22"/><circle cx="${cx}" cy="${pt.y}" r="4.8" fill="${isDark ? "#111318" : "#FFF"}" stroke="${nodeCol}" stroke-width="2.6"/>`);
       } else if (pt.real || n <= 35) {
-        out.push(`<circle cx="${cx}" cy="${pt.y}" r="${pt.real?3.6:2.2}" fill="#FFF" stroke="${nodeCol}" stroke-width="1.8"/>`);
+        out.push(`<circle cx="${cx}" cy="${pt.y}" r="${pt.real?3.6:2.2}" fill="${isDark ? "#111318" : "#FFF"}" stroke="${nodeCol}" stroke-width="1.8"/>`);
       }
 
       const isIcePt = minReal && pt === minReal, isMaxPt = maxReal && pt === maxReal && maxReal !== minReal;
@@ -3665,19 +3701,19 @@
         lastDragonLblX = cx;
         let lblY = isMaxPt ? Math.min(SB_Y-14, pt.y+25) : isIcePt ? Math.max(ST_Y+20, pt.y-16) : ((pt.y < ST_Y+38 || (i%2===1 && pt.y < SB_Y-36)) ? Math.min(SB_Y-14, pt.y+18) : Math.max(ST_Y+18, pt.y-12));
         const txt = `${pt.maxB}B·${pt.topName.slice(0,2)}`, tw = txt.length * 7.6 + 9;
-        out.push(`<rect x="${(cx-tw/2).toFixed(1)}" y="${(lblY-9.5).toFixed(1)}" width="${tw.toFixed(1)}" height="13.5" rx="3" fill="rgba(255,254,250,0.95)" stroke="${isSel?"#E11D48":"#D5CEBF"}" stroke-width="0.8"/>`);
-        out.push(`<text x="${cx}" y="${lblY}" text-anchor="middle" font-size="8.6" font-weight="900" fill="${isSel?"#E11D48":"#22517A"}">${txt}</text>`);
+        out.push(`<rect x="${(cx-tw/2).toFixed(1)}" y="${(lblY-9.5).toFixed(1)}" width="${tw.toFixed(1)}" height="13.5" rx="3" fill="${isDark ? "rgba(24,25,32,0.94)" : "rgba(255,254,250,0.95)"}" stroke="${isSel?"#E11D48":(isDark ? "rgba(255,255,255,0.22)" : "#D5CEBF")}" stroke-width="0.8"/>`);
+        out.push(`<text x="${cx}" y="${lblY}" text-anchor="middle" font-size="8.6" font-weight="900" fill="${isSel?"#E11D48":(isDark ? "#E2E8F0" : "#22517A")}">${txt}</text>`);
       }
       if (isIcePt) out.push(`<rect x="${(cx-34).toFixed(1)}" y="${SB_Y-16}" width="68" height="14" rx="3.5" fill="#059669"/><text x="${cx}" y="${SB_Y-6}" text-anchor="middle" font-size="8.4" font-weight="900" fill="#FFF">★ 冰点出清</text>`);
       else if (isMaxPt) out.push(`<rect x="${(cx-34).toFixed(1)}" y="${ST_Y-9}" width="68" height="14" rx="3.5" fill="#E11D48"/><text x="${cx}" y="${ST_Y+1}" text-anchor="middle" font-size="8.4" font-weight="900" fill="#FFF">🔥 情绪高潮</text>`);
 
       if (i % labelStride === 0 || isSel || i === n - 1) {
-        out.push(`<text x="${cx}" y="${SB_Y+18}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="${isSel?900:600}" fill="${isSel?"#E11D48":"#6E7480"}">${b.d}</text>`);
+        out.push(`<text x="${cx}" y="${SB_Y+18}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="${isSel?900:600}" fill="${isSel?"#E11D48":"#7A8292"}">${b.d}</text>`);
       }
     });
 
     if (ST.heroView.endOffset === 0) {
-      out.push(`<rect x="${divX}" y="${PT-6}" width="${W-PR-divX}" height="${SB_Y-PT+8}" rx="6" fill="rgba(242,238,228,0.72)" stroke="#D5CEBF" stroke-dasharray="4 3"/>`);
+      out.push(`<rect x="${divX}" y="${PT-6}" width="${W-PR-divX}" height="${SB_Y-PT+8}" rx="6" fill="${isDark ? "rgba(28,30,40,0.78)" : "rgba(242,238,228,0.72)"}" stroke="${isDark ? "rgba(255,255,255,0.18)" : "#D5CEBF"}" stroke-dasharray="4 3"/>`);
       out.push(`<rect x="${divX+6}" y="${PT-4}" width="${W-PR-divX-12}" height="17" rx="4" fill="#22517A"/><text x="${(divX+W-PR)/2}" y="${PT+7.5}" text-anchor="middle" font-size="9.3" font-weight="800" fill="#FAF8F3">明日双分支</text>`);
       const lastPt = emoPts[n - 1];
       [gA, gB].forEach((g, gi) => {
@@ -5128,7 +5164,8 @@
 
     if (isExcel) {
       const prevWrap = document.getElementById("exScrollWrap");
-      const savedScrollDistFromRight = prevWrap
+      const hasLiveScroll = window._exNeedsSnapRight === false && prevWrap && prevWrap.clientWidth > 0 && prevWrap.scrollWidth > prevWrap.clientWidth;
+      const savedScrollDistFromRight = hasLiveScroll
         ? Math.max(0, prevWrap.scrollWidth - prevWrap.clientWidth - prevWrap.scrollLeft)
         : null;
 
@@ -5234,12 +5271,13 @@
       }
 
       // Compute daily metadata, nuanced soft-floor temperature & continuous regime duration
+      const cleanSec = (raw) => String(raw || "").trim().replace(/\s+/g, "").slice(0, 12);
       const dayMeta = days.map(d => {
-        if (!d.entry) return { theme: "加载中…", topSec: "", regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: null, zt: 0, dt: 0, blow: 0, maxB: 0, topName: "-" };
+        if (!d.entry) return { theme: "加载中…", topSec: "", topSecs: [], regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: null, zt: 0, dt: 0, blow: 0, maxB: 0, topName: "-" };
         const e = d.entry;
         const sc = {};
         e.uniqPool.forEach(x => {
-          const p = (d.isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "其他";
+          const p = cleanSec((d.isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "其他") || "其他";
           sc[p] = (sc[p] || 0) + ((+x.lbc || 1) >= 2 ? 2 : 1);
         });
         const topSecs = Object.entries(sc).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
@@ -5261,44 +5299,28 @@
         else if (emo >= 50) { emoLbl = "回暖试探"; emoCls = "ex-emo-warm"; }
         else { emoLbl = "混沌分歧"; emoCls = "ex-emo-cold"; }
         const topName = e.uniqPool[0]?.n || e.topName || "-";
-        return { theme, topSec: topSecs[0] || "轮动", regime, emoLbl, emoCls, emo, zt: e.zt.total, dt: e.dt.total, blow: e.blowRate, maxB: e.realMaxB || e.maxB, topName };
+        return { theme, topSec: topSecs[0] || "轮动", topSecs, regime, emoLbl, emoCls, emo, zt: e.zt.total, dt: e.dt.total, blow: e.blowRate, maxB: e.realMaxB || e.maxB, topName };
       });
 
-      const regimeSpans = [];
-      for (let i = 0; i < days.length; ) {
-        const reg = dayMeta[i].regime;
-        let j = i + 1;
-        while (j < days.length && dayMeta[j].regime === reg) j++;
-        const secCounts = {};
-        for (let k = i; k < j; k++) {
-          const s = dayMeta[k].topSec;
-          if (s) secCounts[s] = (secCounts[s] || 0) + 1;
-        }
-        const domSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
-        const lbl = reg === "hot"
-          ? (domSec ? `主升周期 · ${domSec}` : "主升发酵期")
-          : (j - i >= 2 ? "混沌分歧 / 冰点期" : "分歧 / 冰点");
-        regimeSpans.push({ span: j - i, regime: reg, lbl });
-        i = j;
-      }
-
-      // Continuous cycle duration counter (resets ONLY when macro regime flips!)
+      // Continuous cycle duration counter + pill styling (resets ONLY when macro regime flips!)
       let cycDay = 0;
-      const cycDayLabels = days.map((d, ci) => {
-        if (!d.entry) return "--";
+      const cycDayMeta = days.map((d, ci) => {
+        if (!d.entry) return { txt: "--", cls: "m-cold" };
         if (ci === 0 || dayMeta[ci].regime !== dayMeta[ci - 1].regime) cycDay = 1;
         else cycDay++;
         const t = dayMeta[ci].emo;
         const prefix = dayMeta[ci].regime === "hot" ? "主升" : "冰/分";
-        const tCol = t >= 70 ? "#C8232C" : t <= 30 ? "#0E8755" : "#B45309";
-        return `${prefix}D${cycDay} <b style="color:${tCol};margin-left:3px;">${t}°</b>`;
+        const cls = t >= 70 ? "m-hot" : t <= 32 ? "m-ice" : (dayMeta[ci].regime === "hot" ? "m-warm" : "m-cold");
+        return { txt: `${prefix}D${cycDay} · ${t}°`, cls };
       });
 
-      // Build Full-Cell Solid Chinese-Crimson Red Staircase Rows (A1 + A2)
+      // Build v19.0 Ultra-High-Contrast Ruby-Red Cushioned Staircase + Misty-Jade Waterfalls
       const cellFullMap = new Map();
-      const scope = ST.excelScope || "smart"; // "smart" (history core red staircase + latest day full expand) | "full3" (all 20d >=3B)
-      const fusion = ST.excelFusion || "both"; // "both" | "ladder" | "emo"
+      const scope = ST.excelScope || "smart";
+      const fusion = ST.excelFusion || "both";
       const boardRowsHtml = [];
+
+      const stockThemeOf = (x, isCur) => cleanSec((isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "");
 
       for (let h = topRow; h >= 1; h--) {
         const hPillCls = `ex-h-${Math.min(6, h)}`;
@@ -5312,10 +5334,13 @@
             if (h === gs.top) {
               const codesAttr = gs.stocks.map(s => String(s.c)).join(",");
               cells.push(`
-                <td rowspan="${gs.rowspan}" class="ex-cell-green" data-col-i="${ci}" data-spot-codes="${codesAttr}">
-                  <div class="ex-break-card">
-                    ${gs.stocks.map(s => `<span class="ex-break-title" data-open-code="${s.c}" data-track-code="${s.c}">${s.n}</span>`).join("")}
-                    <span class="ex-break-sub">${gs.prevB}进${gs.prevB + 1}断板</span>
+                <td rowspan="${gs.rowspan}" class="ex-cell-green ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" data-spot-codes="${codesAttr}" data-is-break="1">
+                  <div class="ex-break-box">
+                    <span class="ex-break-sub">✕ ${gs.prevB}进${gs.prevB + 1}断板</span>
+                    ${gs.stocks.map(s => {
+                      const sec = stockThemeOf(s, d.isCur);
+                      return `<span class="ex-break-title" data-open-code="${s.c}" data-track-code="${s.c}" data-track-theme="${sec}" title="${s.n} (${s.c}) · ${gs.prevB}进${gs.prevB+1}断板 · ${sec || "其他"}">${s.n}</span>`;
+                    }).join("")}
                   </div>
                 </td>
               `);
@@ -5329,64 +5354,69 @@
             continue;
           }
 
+          const isYzFn = (x) => (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
           const allAtH = d.entry.uniqPool
             .filter(x => (+x.lbc || 1) === h)
-            .sort((a, b) => (coreCodes.has(String(b.c)) ? 1 : 0) - (coreCodes.has(String(a.c)) ? 1 : 0) || (+b.fund || 0) - (+a.fund || 0));
+            .sort((a, b) =>
+              (coreCodes.has(String(b.c)) ? 1 : 0) - (coreCodes.has(String(a.c)) ? 1 : 0)
+              || (isYzFn(b) ? 1 : 0) - (isYzFn(a) ? 1 : 0)
+              || (+b.fund || 0) - (+a.fund || 0)
+            );
 
           const cellKey = `${ci}_${h}`;
           if (allAtH.length) cellFullMap.set(cellKey, { dateLbl: d.dateLbl, ymd: d.ymd, h, list: allAtH });
 
           const coreAtH = allAtH.filter(x => coreCodes.has(String(x.c)));
           const isPeakCell = h >= 2 && h === (d.entry.realMaxB || d.entry.maxB) && allAtH.length > 0;
-          const hasCore = coreAtH.length > 0;
 
-          // A2 Scope Rules:
-          // - Latest/selected day (d.isCur): ALWAYS expand ALL >=2B stocks (never hide 9 of 11!)
-          // - Historical days in "smart" mode: show ALL >=4B stocks; for 1B–3B show Core Staircase Dragons in solid red + "+N只 ▾" popover!
-          // - Historical days in "full3" mode: expand ALL >=3B (up to 12) + 2B top 4 + 1B core starters!
+          // v19.0 Layout 1A: Never leave stark white holes on occupied 1B/2B/3B cells!
+          // Always show top 2–3 core/yizi/high-fund dragons as crisp pill chips + vivid "+N只 ▾"
           let showList = [];
-          if (d.isCur) {
-            if (h >= 3) showList = allAtH.slice(0, 14);
-            else if (h === 2) showList = allAtH.slice(0, 8);
-            else showList = coreAtH.slice(0, 3);
-          } else if (scope === "smart") {
-            if (h >= 4) showList = allAtH.slice(0, 8);
-            else showList = coreAtH.slice(0, 5);
-          } else {
-            if (h >= 3) showList = allAtH.slice(0, 12);
-            else if (h === 2) showList = allAtH.slice(0, 5);
-            else showList = coreAtH.slice(0, 3);
+          if (allAtH.length > 0) {
+            if (d.isCur) {
+              if (h >= 4) showList = allAtH.slice(0, 12);
+              else if (h === 3) showList = allAtH.slice(0, 8);
+              else if (h === 2) showList = allAtH.slice(0, 6);
+              else showList = allAtH.slice(0, 3);
+            } else if (scope === "smart") {
+              if (h >= 4) showList = allAtH.slice(0, 8);
+              else if (h === 3) showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 3);
+              else if (h === 2) showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
+              else showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
+            } else {
+              if (h >= 3) showList = allAtH.slice(0, 10);
+              else if (h === 2) showList = allAtH.slice(0, 4);
+              else showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
+            }
           }
 
           if (showList.length > 0) {
             const extraCnt = allAtH.length - showList.length;
             const spotCodes = allAtH.map(x => String(x.c)).join(",");
-            // A1 Full-Cell Solid Chinese-Crimson Red Staircase Class
-            let stCls = "st-follow";
+            // v19.0 Ultra-High-Contrast Ruby-to-Blush Staircase Hierarchy
+            let stCls = "st-r1";
             if (isPeakCell) stCls = "st-peak";
-            else if (hasCore && h >= 4) stCls = "st-r45";
-            else if (hasCore && h >= 2) stCls = "st-r23";
-            else if (hasCore && h === 1) stCls = "st-r1";
             else if (h >= 4) stCls = "st-r45";
+            else if (h === 3) stCls = "st-r3";
+            else if (h === 2) stCls = "st-r2";
+            else stCls = "st-r1";
 
             cells.push(`
-              <td class="ex-cell-stair ${stCls}" data-col-i="${ci}" data-spot-codes="${spotCodes}">
-                <div class="ex-stk-wrap">
-                  ${showList.map(x => {
-                    const c = String(x.c);
-                    const isCore = coreCodes.has(c);
-                    const isYz = (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
-                    const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
-                    return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板 · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
-                  }).join("")}
-                  ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
+              <td class="ex-cell-stair ${stCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" data-h="${h}" data-spot-codes="${spotCodes}">
+                <div class="ex-tier-card">
+                  <div class="ex-stk-wrap">
+                    ${showList.map((x, sIdx) => {
+                      const c = String(x.c);
+                      const isCore = coreCodes.has(c);
+                      const isYz = isYzFn(x);
+                      const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
+                      const sec = stockThemeOf(x, d.isCur);
+                      const crownHtml = (isPeakCell && sIdx === 0) ? `<span class="ex-crown">👑</span>` : "";
+                      return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" data-track-theme="${sec}" title="${x.n} (${c}) · ${h}连板 · ${sec || "其他"} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${crownHtml}${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
+                    }).join("")}
+                    ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
+                  </div>
                 </div>
-              </td>
-            `);
-          } else if (allAtH.length > 0 && h <= 3) {
-            cells.push(`
-              <td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}">
-                <button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${allAtH.length}只${h === 1 ? "首板" : `${h}板`} ▾</button>
               </td>
             `);
           } else {
@@ -5566,10 +5596,12 @@
       document.getElementById("ladderTower").innerHTML = `
         <div class="ex-toolbar">
           <div class="ex-legend">
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#C8232C;"></span>最高空间龙</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#E34F56;"></span>45° 红阶梯主脉</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#129A63;"></span>森林绿断板柱</span>
-            <span class="ex-lg-item"><span class="ex-yz-dot" style="background:#C8232C;"></span>一字板</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:linear-gradient(135deg,#991B1B,#DC2626);"></span>👑 最高空间龙</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:linear-gradient(135deg,#BE123C,#F43F5E);"></span>3–5板红阶梯</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#FFE4E6;border:1.2px solid #FB7185;"></span>1–2板蓄势阶</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#D1FAE5;border-left:3px solid #059669;"></span>雾青玉断板</span>
+            <span class="ex-lg-item"><span class="ex-yz-dot" style="background:#E11D48;box-shadow:none;"></span>一字板</span>
+            <span class="ex-lg-item" style="color:#B45309;">✨ 悬停个股追踪金色龙脉轨迹+同题材助攻</span>
           </div>
           <div class="ex-tools">
             <div class="ex-fusion-seg" id="exFusionSeg">
@@ -5599,55 +5631,74 @@
         <div class="ex-wrap" id="exScrollWrap">
           <div class="ex-canvas-inner">
             ${showLadder ? `
-              <table class="ex-tbl" id="exCycleTbl">
-                <thead>
-                  <tr class="ex-row-date">
-                    <th class="ex-sticky">龙头节点</th>
-                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
-                  </tr>
-                  <tr class="ex-row-cream">
-                    <td class="ex-sticky">周期/温度</td>
-                    ${cycDayLabels.map((lbl, ci) => `<td data-col-i="${ci}">${lbl}</td>`).join("")}
-                  </tr>
-                  <tr class="ex-row-theme">
-                    <td class="ex-sticky">爆发题材</td>
-                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}" title="${m.theme}">${m.theme}</td>`).join("")}
-                  </tr>
-                  <tr class="ex-row-regime">
-                    <td class="ex-sticky">周期区段</td>
-                    ${regimeSpans.map(rs => `<td colspan="${rs.span}" class="${rs.regime === "hot" ? "ex-reg-hot" : "ex-reg-cold"}">${rs.lbl}</td>`).join("")}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${boardRowsHtml.join("")}
-                </tbody>
-                <tfoot>
-                  <tr class="ex-row-date">
-                    <th class="ex-sticky">龙头节点</th>
-                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}</th>`).join("")}
-                  </tr>
-                  <tr class="ex-row-emo">
-                    <td class="ex-sticky">情绪定位</td>
-                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}"><span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span></td>`).join("")}
-                  </tr>
-                  <tr class="ex-row-stats">
-                    <td class="ex-sticky">上证/量能</td>
-                    ${days.map(d => {
-                      const p = +d.bar.pct || 0;
-                      const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
-                      const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
-                      const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
-                      return `<td data-col-i="${d.ci}"><span style="color:${p >= 0 ? "#C8232C" : "#129A63"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? ` · ${amtW}` : ""}</td>`;
-                    }).join("")}
-                  </tr>
-                </tfoot>
-              </table>
+              <div class="ex-tbl-stage" id="exTblStage">
+                <table class="ex-tbl" id="exCycleTbl">
+                  <thead>
+                    <tr class="ex-row-date">
+                      <th class="ex-sticky">龙头节点</th>
+                      ${days.map((d, ci) => {
+                        const cm = cycDayMeta[ci] || { txt: "--", cls: "m-cold" };
+                        const regTh = dayMeta[ci]?.regime === "hot" ? "ex-th-hot" : "ex-th-cold";
+                        return `
+                          <th class="${regTh} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">
+                            <div class="ex-dh-top"><span>${d.dateLbl}</span>${d.isCur ? `<span class="ex-cur-badge">当前</span>` : ""}</div>
+                            <div class="ex-dh-meta ${cm.cls}">${cm.txt}</div>
+                          </th>
+                        `;
+                      }).join("")}
+                    </tr>
+                    <tr class="ex-row-theme">
+                      <td class="ex-sticky">主线题材</td>
+                      ${dayMeta.map((m, ci) => {
+                        const isHot = m.regime === "hot";
+                        const chips = (m.topSecs && m.topSecs.length)
+                          ? m.topSecs.slice(0, 2).map((sec, si) => `<span class="ex-theme-chip ${isHot && si === 0 ? "hot-sec" : ""}" title="${m.theme}">${sec}</span>`).join("")
+                          : `<span class="ex-theme-chip">${m.theme}</span>`;
+                        return `<td class="${days[ci].isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" title="${m.theme}"><div class="ex-theme-pills">${chips}</div></td>`;
+                      }).join("")}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${boardRowsHtml.join("")}
+                  </tbody>
+                  <tfoot>
+                    <tr class="ex-row-footer-tape">
+                      <td class="ex-sticky">情绪/量能</td>
+                      ${days.map((d, ci) => {
+                        const m = dayMeta[ci];
+                        const p = +d.bar.pct || 0;
+                        const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
+                        const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
+                        const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
+                        return `
+                          <td class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}">
+                            <div class="ex-ft-stack">
+                              <span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span>
+                              <span class="ex-ft-nums"><span style="color:${p >= 0 ? "#E11D48" : "#059669"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? ` · ${amtW}` : ""}</span>
+                            </div>
+                          </td>
+                        `;
+                      }).join("")}
+                    </tr>
+                  </tfoot>
+                </table>
+                <svg id="exVeinSvg" class="ex-vein-svg"></svg>
+              </div>
             ` : `
               <table class="ex-tbl" id="exCycleTbl">
                 <thead>
                   <tr class="ex-row-date">
                     <th class="ex-sticky">交易日期</th>
-                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
+                    ${days.map((d, ci) => {
+                      const cm = cycDayMeta[ci] || { txt: "--", cls: "m-cold" };
+                      const regTh = dayMeta[ci]?.regime === "hot" ? "ex-th-hot" : "ex-th-cold";
+                      return `
+                        <th class="${regTh} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">
+                          <div class="ex-dh-top"><span>${d.dateLbl}</span>${d.isCur ? `<span class="ex-cur-badge">当前</span>` : ""}</div>
+                          <div class="ex-dh-meta ${cm.cls}">${cm.txt}</div>
+                        </th>
+                      `;
+                    }).join("")}
                   </tr>
                 </thead>
               </table>
@@ -5658,18 +5709,18 @@
                 <div class="ex-emo-axis">
                   <div class="ex-axis-seg" style="height:140px;">
                     <span>情绪温度</span>
-                    <span class="ex-axis-sub" style="color:#C8232C;">75° 高潮</span>
+                    <span class="ex-axis-sub" style="color:#E11D48;">75° 高潮</span>
                     <span class="ex-axis-sub">50° 中枢</span>
                     <span class="ex-axis-sub" style="color:#2563EB;">30° 冰点</span>
                   </div>
                   <div class="ex-axis-seg" style="height:112px;">
                     <span>涨跌停柱</span>
-                    <span class="ex-axis-sub" style="color:#C8232C;">▲ 涨停家</span>
-                    <span class="ex-axis-sub" style="color:#129A63;">▼ 跌停家</span>
+                    <span class="ex-axis-sub" style="color:#E11D48;">▲ 涨停家</span>
+                    <span class="ex-axis-sub" style="color:#059669;">▼ 跌停家</span>
                   </div>
                   <div class="ex-axis-seg" style="height:76px;">
                     <span>真实炸板率</span>
-                    <span class="ex-axis-sub" style="color:#C8232C;">&gt;40% 警戒</span>
+                    <span class="ex-axis-sub" style="color:#E11D48;">&gt;40% 警戒</span>
                   </div>
                 </div>
                 <div class="ex-emo-svg-host">
@@ -5724,7 +5775,10 @@
       }
 
       document.getElementById("btnExPanLeft")?.addEventListener("click", () => {
-        wrapEl?.scrollBy({ left: -520, behavior: "smooth" });
+        if (!wrapEl) return;
+        // Snap cleanly to 3-column boundary (3 * 152px = 456px) to avoid mid-column left clipping
+        const target = Math.max(0, Math.floor((wrapEl.scrollLeft - COL_W * 3 + 20) / COL_W) * COL_W);
+        wrapEl.scrollTo({ left: target, behavior: "smooth" });
       });
       document.getElementById("btnExPanRight")?.addEventListener("click", () => {
         wrapEl?.scrollTo({ left: wrapEl.scrollWidth, behavior: "smooth" });
@@ -5769,11 +5823,11 @@
                   <div class="ex-pop-item" data-open-code="${c}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
                       <strong style="font-size:12.6px;color:var(--ink-1);">${x.n}</strong>
-                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(217,56,62,0.14)":"var(--muted)"};color:${isYz?"#C8232C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
+                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(225,29,72,0.14)":"var(--muted)"};color:${isYz?"#BE123C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
                     </div>
                     <div style="font-size:10.5px;color:var(--ink-3);">${x.hybk || "其他"} · <span class="mono">${c}</span></div>
                     <div class="mono" style="display:flex;justify-content:space-between;font-size:10.6px;margin-top:2px;">
-                      <span style="color:#C8232C;font-weight:800;">封 ${fundYi}亿</span>
+                      <span style="color:#E11D48;font-weight:800;">封 ${fundYi}亿</span>
                       <span style="color:var(--ink-2);">额 ${amtYi}亿</span>
                     </div>
                   </div>
@@ -5790,8 +5844,10 @@
         });
       };
 
-      // Synchronized Crosshair & Diagonal Stock Spotlight across Top Table <-> Bottom 3-Track SVG!
+      // Synchronized Crosshair + Golden Dragon-Vein SVG Polyline + Same-Theme Assist Glow!
       const exTbl = document.getElementById("exCycleTbl");
+      const exTblStage = document.getElementById("exTblStage");
+      const veinSvg = document.getElementById("exVeinSvg");
       const readoutEl = document.getElementById("exHoverReadout");
       const crossCol = document.getElementById("exCrossCol");
       const crossLine = document.getElementById("exCrossLine");
@@ -5819,33 +5875,89 @@
         if (readoutEl) readoutEl.innerHTML = formatReadout(ci);
       };
 
-      const spotCode = (code) => {
+      const drawGoldenVein = (hitTds) => {
+        if (!veinSvg || !exTblStage || !exTbl) return;
+        if (!hitTds || hitTds.length < 1) {
+          veinSvg.innerHTML = "";
+          return;
+        }
+        const stageRect = exTblStage.getBoundingClientRect();
+        const w = exTbl.offsetWidth || stageRect.width;
+        const h = exTbl.offsetHeight || stageRect.height;
+        veinSvg.setAttribute("width", String(w));
+        veinSvg.setAttribute("height", String(h));
+        veinSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+        const pts = [...hitTds]
+          .sort((a, b) => (+a.dataset.colI || 0) - (+b.dataset.colI || 0))
+          .map(td => {
+            const r = td.getBoundingClientRect();
+            return {
+              x: +(r.left - stageRect.left + r.width / 2).toFixed(1),
+              y: +(r.top - stageRect.top + r.height / 2).toFixed(1),
+              isBreak: td.dataset.isBreak === "1"
+            };
+          });
+
+        const parts = [];
+        if (pts.length >= 2) {
+          const pStr = pts.map(p => `${p.x},${p.y}`).join(" ");
+          parts.push(`<polyline points="${pStr}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+          parts.push(`<polyline points="${pStr}" fill="none" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+        }
+        pts.forEach((p, idx) => {
+          const col = p.isBreak ? "#059669" : "#F59E0B";
+          parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${idx === pts.length - 1 ? 6 : 4.8}" fill="${col}" stroke="#FFFFFF" stroke-width="2.2"/>`);
+        });
+        veinSvg.innerHTML = parts.join("");
+      };
+
+      let _lastSpotKey = "";
+      const spotCode = (code, theme = "") => {
         if (!exTbl) return;
+        const key = `${code}|${theme}`;
+        if (key === _lastSpotKey) return;
+        _lastSpotKey = key;
         if (!code) {
           exTbl.classList.remove("spotting");
           exTbl.querySelectorAll(".ex-spot-hit").forEach(x => x.classList.remove("ex-spot-hit"));
           exTbl.querySelectorAll(".ex-chip-hit").forEach(x => x.classList.remove("ex-chip-hit"));
+          exTbl.querySelectorAll(".ex-theme-assist").forEach(x => x.classList.remove("ex-theme-assist"));
+          exTbl.querySelectorAll(".ex-theme-cell-assist").forEach(x => x.classList.remove("ex-theme-cell-assist"));
+          drawGoldenVein([]);
           return;
         }
         exTbl.classList.add("spotting");
+        const hitTds = [];
         exTbl.querySelectorAll("td[data-spot-codes]").forEach(td => {
           const hit = (td.dataset.spotCodes || "").split(",").includes(code);
           td.classList.toggle("ex-spot-hit", hit);
+          td.classList.remove("ex-theme-cell-assist");
+          if (hit) hitTds.push(td);
         });
+        const cleanTheme = theme && theme !== "其他" ? theme : "";
         exTbl.querySelectorAll("[data-track-code]").forEach(ch => {
-          ch.classList.toggle("ex-chip-hit", ch.dataset.trackCode === code);
+          const isSame = ch.dataset.trackCode === code;
+          const isAssist = !isSame && !!cleanTheme && ch.dataset.trackTheme === cleanTheme;
+          ch.classList.toggle("ex-chip-hit", isSame);
+          ch.classList.toggle("ex-theme-assist", isAssist);
+          if (isAssist) {
+            const pTd = ch.closest("td");
+            if (pTd && !pTd.classList.contains("ex-spot-hit")) pTd.classList.add("ex-theme-cell-assist");
+          }
         });
+        drawGoldenVein(hitTds);
       };
 
       exTbl?.addEventListener("mouseover", (e) => {
         const colEl = e.target.closest("[data-col-i]");
         if (colEl) highlightCol(+colEl.dataset.colI);
         const trk = e.target.closest("[data-track-code]");
-        if (trk) spotCode(trk.dataset.trackCode);
-        else spotCode("");
+        if (trk) spotCode(trk.dataset.trackCode, trk.dataset.trackTheme || "");
+        else spotCode("", "");
       });
       exTbl?.addEventListener("mouseleave", () => {
-        spotCode("");
+        spotCode("", "");
         highlightCol(null);
       });
       exTbl?.addEventListener("click", (e) => {
@@ -6566,13 +6678,9 @@
     const ck = `${secid}_160`;
     if (ST.detailCache.has(ck) && ST.detailCache.get(ck)?.klines?.length >= 35) return ST.detailCache.get(ck).klines;
     if (ST.detailCache.has(secid) && ST.detailCache.get(secid)?.klines?.length >= 35) return ST.detailCache.get(secid).klines;
-    // Engine 1: Tencent CORS fqkline (fastest ~150ms)
-    let klines = await fetchTencentKline(secid, lmt);
-    // Engine 2: Sina JSONP (independent backbone, zero CORS, zero Tencent WAF, ultra-fast)
-    if (!klines.length) {
-      klines = await fetchSinaKlineJsonp(secid, lmt, 4500);
-    }
-    // Engine 3: Eastmoney JSONP fallback
+    // Engine 1: Sina JSONP (independent backbone, zero CORS, zero 501, ultra-fast)
+    let klines = await fetchSinaKlineJsonp(secid, lmt, 4500);
+    // Engine 2: Eastmoney JSONP fallback
     if (!klines.length) {
       try {
         const uK = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57,f59,f61&klt=101&fqt=1&end=20500101&lmt=${lmt}`;
@@ -7501,11 +7609,34 @@
 
   let _inspTok = 0;
   async function openStockDrawerByCode(code) {
-    const hit = ST.unifiedStocks.find(s => s.code === code) || ST.anomExtraMap?.get(code);
-    if (!hit) return;
+    const cleanCode = String(code || "").replace(/\D/g, "").slice(-6);
+    if (cleanCode.length !== 6) return;
+    const hit = ST.unifiedStocks.find(s => s.code === cleanCode) || ST.anomExtraMap?.get(cleanCode);
+    if (!hit) {
+      // v19.0: Seamlessly open historical dragons, broken-board stocks, sidebar watchlist, and Tab 01 hot/turnover stocks!
+      let foundName = ST.watchLiveMap?.get(cleanCode)?.name || "";
+      let foundSec = "";
+      if (!foundName && ST.dayCache) {
+        for (const entry of ST.dayCache.values()) {
+          const m = (entry?.zt?.pool || []).find(x => String(x.c) === cleanCode)
+            || (entry?.zb?.pool || []).find(x => String(x.c) === cleanCode)
+            || (entry?.dt?.pool || []).find(x => String(x.c) === cleanCode);
+          if (m) { foundName = m.n || ""; foundSec = m.hybk || ""; break; }
+        }
+      }
+      if (!foundName && window.LM18?.state?.dataMap) {
+        for (const it of window.LM18.state.dataMap.values()) {
+          const mb = (it?.members || []).find(m => String(m.code) === cleanCode);
+          if (mb) { foundName = mb.name || ""; foundSec = mb.concept || ""; break; }
+        }
+      }
+      const quoteId = /^[489]/.test(cleanCode) ? `0.${cleanCode}` : (cleanCode.startsWith("6") ? `1.${cleanCode}` : `0.${cleanCode}`);
+      await inspectCustomSearchStock({ Code: cleanCode, Name: foundName || cleanCode, QuoteID: quoteId, SecurityTypeName: foundSec || "全市场个股" });
+      return;
+    }
     ST.customStock = hit.isNonZtStrong ? hit : null;
     ST.selectedCode = hit.code;
-    document.querySelectorAll(".d-card").forEach(c => c.classList.toggle("selected", c.dataset.openCode === code));
+    document.querySelectorAll(".d-card").forEach(c => c.classList.toggle("selected", c.dataset.openCode === cleanCode));
     openDrawer();
     await loadIntoDrawer(hit);
   }
@@ -7750,25 +7881,26 @@
         : (mAbove >= 60 ? `早盘水上 ${mAbove}%（主动强承接★）` : `早盘水上仅 ${mAbove}%（水下弱势/防被动带板⚠）`);
       tag.style.color = mAbove >= 60 ? "#166D58" : "#C83A33";
     }
+    const isDark = document.documentElement.classList.contains("dark");
     const gid = `vwArea_${el.id || "g"}`;
     const yP = iy(prev), areaPts = `${ix(0)},${PB} ${trends.map((t,i)=>`${ix(i)},${iy(t.px)}`).join(" ")} ${ix(trends.length-1)},${PB}`;
     svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svgEl.innerHTML = `
-      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22517A" stop-opacity="0.16"/><stop offset="100%" stop-color="#22517A" stop-opacity="0.01"/></linearGradient></defs>
-      <rect x="${PL}" y="${PT}" width="${W-PL-PR}" height="${PB-PT}" fill="rgba(255,255,255,0.68)" stroke="rgba(200,192,178,0.55)" rx="4"/>
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22517A" stop-opacity="0.18"/><stop offset="100%" stop-color="#22517A" stop-opacity="0.01"/></linearGradient></defs>
+      <rect x="${PL}" y="${PT}" width="${W-PL-PR}" height="${PB-PT}" fill="${isDark ? "rgba(22,23,30,0.82)" : "rgba(255,255,255,0.68)"}" stroke="${isDark ? "rgba(255,255,255,0.12)" : "rgba(200,192,178,0.55)"}" rx="4"/>
       <line x1="${PL}" y1="${yP}" x2="${W-PR}" y2="${yP}" stroke="#22517A" stroke-dasharray="4 2" opacity="0.8"/>
-      <text x="${PL-5}" y="${yP+3}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" font-weight="700" fill="#22517A">${prev.toFixed(2)}</text>
+      <text x="${PL-5}" y="${yP+3}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" font-weight="700" fill="${isDark ? "#93C5FD" : "#22517A"}">${prev.toFixed(2)}</text>
       ${Math.abs(yP - (PT+8)) >= 13 ? `<text x="${PL-5}" y="${PT+8}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#7A8292">${hi.toFixed(2)}</text>` : ""}
       ${Math.abs(yP - PB) >= 13 ? `<text x="${PL-5}" y="${PB}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#7A8292">${lo.toFixed(2)}</text>` : ""}
       <polygon points="${areaPts}" fill="url(#${gid})"/>
-      <polyline points="${trends.map((t,i)=>`${ix(i)},${iy(t.vw)}`).join(" ")}" fill="none" stroke="#BC7E1D" stroke-width="1.8"/>
-      <polyline points="${trends.map((t,i)=>`${ix(i)},${iy(t.px)}`).join(" ")}" fill="none" stroke="#22517A" stroke-width="2.1"/>
-      <text x="${PL}" y="${PB+15}" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#6E7480">09:30</text>
-      <text x="${(PL+W-PR)/2}" y="${PB+15}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#6E7480">11:30 / 13:00</text>
-      <text x="${W-PR}" y="${PB+15}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" font-weight="800" fill="#C83A33">${trends[trends.length-1].t}</text>
+      <polyline points="${trends.map((t,i)=>`${ix(i)},${iy(t.vw)}`).join(" ")}" fill="none" stroke="#F59E0B" stroke-width="1.8"/>
+      <polyline points="${trends.map((t,i)=>`${ix(i)},${iy(t.px)}`).join(" ")}" fill="none" stroke="${isDark ? "#60A5FA" : "#22517A"}" stroke-width="2.1"/>
+      <text x="${PL}" y="${PB+15}" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#7A8292">09:30</text>
+      <text x="${(PL+W-PR)/2}" y="${PB+15}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#7A8292">11:30 / 13:00</text>
+      <text x="${W-PR}" y="${PB+15}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" font-weight="800" fill="#E11D48">${trends[trends.length-1].t}</text>
       <g class="vw-cross" style="display:none;pointer-events:none;">
-        <line class="vw-x" x1="0" y1="${PT}" x2="0" y2="${PB}" stroke="#161C26" stroke-dasharray="3 2" opacity="0.6"/>
-        <circle class="vw-dot" cx="0" cy="0" r="3.8" fill="#C83A33" stroke="#FFF" stroke-width="1.6"/>
+        <line class="vw-x" x1="0" y1="${PT}" x2="0" y2="${PB}" stroke="${isDark ? "#E4E4E7" : "#161C26"}" stroke-dasharray="3 2" opacity="0.6"/>
+        <circle class="vw-dot" cx="0" cy="0" r="3.8" fill="#E11D48" stroke="#FFF" stroke-width="1.6"/>
       </g>`;
     svgEl.onmousemove = (e) => {
       const rect = svgEl.getBoundingClientRect(), sx = ((e.clientX - rect.left) / rect.width) * W;
@@ -7787,7 +7919,7 @@
     svgEl.onmouseleave = () => { const g = svgEl.querySelector(".vw-cross"); if (g) g.style.display = "none"; tipEl.style.display = "none"; };
   }
 
-  // Pro Interactive 160-Day Stock K-Line with Support/Resistance + Chip Peak + Cursor Glass Tooltip!
+  // Pro Interactive 160-Day Stock K-Line v19.0: Tight 72% Candles + MA5/MA10 Smart Y-Axis + '板' Badges + Touch Rings!
   function renderStockKlineChart(containerId, hudId, tipId, view, W = 780, H = 310, ctx = null) {
     const el = document.getElementById(containerId), tipEl = document.getElementById(tipId);
     const c = ctx || getDrawerChartCtx();
@@ -7796,37 +7928,52 @@
     const allBars = (!isCustom && ST.selectedYmd) ? det.klines.filter(b => !b.ymd || b.ymd <= ST.selectedYmd) : det.klines;
     if (!allBars.length) return;
     const { bars } = getSlice(allBars, view);
-    const n = bars.length, PL = 54, PR = 14, PT = 14, PB = H - 86, VT = H - 76, VB = H - 24;
+    const isDark = document.documentElement.classList.contains("dark");
+    const n = bars.length, PL = 54, PR = 14, PT = 18, PB = H - 86, VT = H - 76, VB = H - 24;
     const chipZoneW = view.showChip && cd ? 94 : 0;
     const gW = view.endOffset === 0 ? Math.max(chipZoneW, 78) : chipZoneW;
-    const pW = W - PL - PR - gW, step = pW / n, cw = Math.max(2.6, Math.min(18, step * 0.58));
+    const pW = W - PL - PR - gW, step = pW / n;
+    // v19.0: Tight 72% candle body width matching Hero K-line (zero sparse gaps!)
+    const cw = Math.max(4, Math.min(26, step * 0.72));
     const gx = i => +(PL + (i + 0.5) * step).toFixed(1);
 
     const lc = bars[n - 1].c;
+    // v19.0: Smart Y-axis anchored on Candle H/L + MA5 + MA10 ONLY (MA20/30/60 clipped cleanly!)
     const vals = [];
-    bars.forEach(b => { vals.push(b.l, b.h); MA_DEFS.forEach(m => { if (view.maOn[m.key] && b[m.key]) vals.push(b[m.key]); }); });
-    if (view.showSR && cd) { vals.push(cd.r1, cd.s1); }
+    bars.forEach(b => {
+      vals.push(b.l, b.h);
+      if (view.maOn.ma5 && b.ma5) vals.push(b.ma5);
+      if (view.maOn.ma10 && b.ma10) vals.push(b.ma10);
+    });
     let lo = Math.min(...vals), hi = Math.max(...vals);
-    const sp = Math.max(0.01, hi - lo); lo -= sp * 0.08; hi += sp * 0.10;
+    const sp = Math.max(lo * 0.01, hi - lo); lo -= sp * 0.10; hi += sp * 0.16;
     const gy = v => +(PB - ((v - lo) / (hi - lo)) * (PB - PT)).toFixed(1);
     const mv = Math.max(...bars.map(b => b.amt || b.v || 1)) * 1.15, gv = v => +(VB - (v / mv) * (VB - VT)).toFixed(1);
     const divX = +(PL + pW + 4).toFixed(1);
+    const clipId = `skClip_${containerId}`;
 
-    const out = [`<rect x="${PL}" y="${PT}" width="${pW}" height="${PB-PT}" fill="rgba(255,255,255,0.68)" rx="4"/>`];
+    // Detect stock limit-up threshold (10cm vs 20cm vs 30cm BJ)
+    const stkCode = String(s?.code || det?.code || "");
+    const ztThresh = (/^[489]/.test(stkCode)) ? 29.3 : (/^(300|301|688|689)/.test(stkCode) ? 19.5 : 9.6);
+
+    const out = [
+      `<defs><clipPath id="${clipId}"><rect x="${PL}" y="${PT - 4}" width="${pW + 2}" height="${PB - PT + 8}"/></clipPath></defs>`,
+      `<rect x="${PL}" y="${PT}" width="${pW}" height="${PB-PT}" fill="${isDark ? "rgba(22,23,30,0.82)" : "rgba(255,255,255,0.68)"}" rx="4"/>`
+    ];
     for (let k = 0; k <= 4; k++) {
       const p = lo + (hi - lo) * k / 4, y = gy(p);
-      out.push(`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="rgba(186,178,162,0.36)" stroke-dasharray="3 3"/>`);
+      out.push(`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="${isDark ? "rgba(255,255,255,0.09)" : "rgba(186,178,162,0.36)"}" stroke-dasharray="3 3"/>`);
       out.push(`<text x="${PL-5}" y="${y+3}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" fill="#7A8292">${p>=100?p.toFixed(0):p.toFixed(2)}</text>`);
     }
-    out.push(`<line x1="${PL}" y1="${VT-5}" x2="${W-PR}" y2="${VT-5}" stroke="rgba(186,178,162,0.55)"/>`);
+    out.push(`<line x1="${PL}" y1="${VT-5}" x2="${W-PR}" y2="${VT-5}" stroke="${isDark ? "rgba(255,255,255,0.16)" : "rgba(186,178,162,0.55)"}"/>`);
 
     // 1. Auto Support & Resistance Dashed Lines!
     if (view.showSR && cd) {
       const srLines = [
-        { v: cd.r1, col: "#C83A33", lbl: `强压力 ${cd.r1}` },
-        cd.r2 && cd.r2 <= hi ? { v: cd.r2, col: "#B84962", lbl: `前高压力 ${cd.r2}` } : null,
-        { v: cd.s1, col: "#166D58", lbl: `强支撑 ${cd.s1}` },
-        cd.s2 && cd.s2 >= lo ? { v: cd.s2, col: "#22517A", lbl: `次支撑 ${cd.s2}` } : null,
+        { v: cd.r1, col: "#E11D48", lbl: `强压力 ${cd.r1}` },
+        cd.r2 && cd.r2 <= hi ? { v: cd.r2, col: "#BE123C", lbl: `前高压力 ${cd.r2}` } : null,
+        { v: cd.s1, col: "#059669", lbl: `强支撑 ${cd.s1}` },
+        cd.s2 && cd.s2 >= lo ? { v: cd.s2, col: "#2563EB", lbl: `次支撑 ${cd.s2}` } : null,
       ].filter(Boolean);
       srLines.forEach(sr => {
         const y = gy(sr.v);
@@ -7840,48 +7987,74 @@
 
     // 2. Real Volume-Price Chip Distribution Histogram on Right Side!
     if (view.showChip && cd && gW >= 65) {
-      out.push(`<rect x="${divX}" y="${PT}" width="${W-PR-divX}" height="${PB-PT}" rx="5" fill="rgba(245,241,233,0.68)" stroke="rgba(195,188,174,0.6)" stroke-dasharray="3 2"/>`);
-      out.push(`<text x="${(divX+W-PR)/2}" y="${PT+11}" text-anchor="middle" font-size="8.4" font-weight="900" fill="#22517A">60日筹码峰</text>`);
+      out.push(`<rect x="${divX}" y="${PT}" width="${W-PR-divX}" height="${PB-PT}" rx="5" fill="${isDark ? "rgba(28,30,40,0.82)" : "rgba(245,241,233,0.68)"}" stroke="${isDark ? "rgba(255,255,255,0.14)" : "rgba(195,188,174,0.6)"}" stroke-dasharray="3 2"/>`);
+      out.push(`<text x="${(divX+W-PR)/2}" y="${PT+11}" text-anchor="middle" font-size="8.4" font-weight="900" fill="${isDark ? "#93C5FD" : "#22517A"}">60日筹码峰</text>`);
       const maxBarW = W - PR - divX - 10;
       cd.bins.forEach(bin => {
         const y = gy(bin.px);
         if (y < PT + 14 || y > PB - 2) return;
         const bw = Math.max(1.5, bin.norm * maxBarW);
         const isProfit = bin.px <= lc;
-        out.push(`<rect x="${(W - PR - 4 - bw).toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${bw.toFixed(1)}" height="3.6" rx="1" fill="${isProfit?"#C83A33":"#22517A"}" fill-opacity="${isProfit?0.58:0.44}"/>`);
+        out.push(`<rect x="${(W - PR - 4 - bw).toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${bw.toFixed(1)}" height="3.6" rx="1" fill="${isProfit?"#E11D48":"#2563EB"}" fill-opacity="${isProfit?0.60:0.46}"/>`);
       });
       const avgY = gy(cd.avgCost);
       if (avgY >= PT + 14 && avgY <= PB - 2) {
-        out.push(`<line x1="${divX+2}" y1="${avgY}" x2="${W-PR-2}" y2="${avgY}" stroke="#BC7E1D" stroke-width="1.6"/>`);
-        out.push(`<text x="${divX+5}" y="${avgY-3}" font-family="JetBrains Mono,monospace" font-size="7.8" font-weight="900" fill="#BC7E1D">均本${cd.avgCost}</text>`);
+        out.push(`<line x1="${divX+2}" y1="${avgY}" x2="${W-PR-2}" y2="${avgY}" stroke="#F59E0B" stroke-width="1.6"/>`);
+        out.push(`<text x="${divX+5}" y="${avgY-3}" font-family="JetBrains Mono,monospace" font-size="7.8" font-weight="900" fill="#F59E0B">均本${cd.avgCost}</text>`);
       }
-      out.push(`<text x="${(divX+W-PR)/2}" y="${VB}" text-anchor="middle" font-size="8.2" font-weight="800" fill="#C83A33">获利 ${cd.profitPct}%</text>`);
-      out.push(`<text x="${(divX+W-PR)/2}" y="${VB+13}" text-anchor="middle" font-size="7.8" font-weight="700" fill="#464E5D">集中度 ${cd.conc90}%</text>`);
+      out.push(`<text x="${(divX+W-PR)/2}" y="${VB}" text-anchor="middle" font-size="8.2" font-weight="800" fill="#E11D48">获利 ${cd.profitPct}%</text>`);
+      out.push(`<text x="${(divX+W-PR)/2}" y="${VB+13}" text-anchor="middle" font-size="7.8" font-weight="700" fill="${isDark ? "#9CA3AF" : "#464E5D"}">集中度 ${cd.conc90}%</text>`);
     }
 
-    // 3. 5 Moving Averages (Highlight MA5 as Dragon's Lifeline!)
+    // 3. 5 Moving Averages (Clipped cleanly; Bold Gold MA5 & Cobalt MA10!)
+    out.push(`<g clip-path="url(#${clipId})">`);
     MA_DEFS.forEach(m => {
       if (!view.maOn[m.key]) return;
       const pts = [];
       bars.forEach((b, i) => { if (b[m.key] != null) pts.push(`${gx(i)},${gy(b[m.key])}`); });
-      if (pts.length > 1) out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${m.color}" stroke-width="${m.n===5?2.35:(m.n<=10?1.75:1.35)}" ${m.dash?`stroke-dasharray="${m.dash}"`:""} opacity="0.95"/>`);
+      const strokeCol = m.key === "ma5" ? "#F59E0B" : (m.key === "ma10" ? "#2563EB" : m.color);
+      const sw = m.key === "ma5" ? 2.3 : (m.key === "ma10" ? 1.95 : 1.3);
+      if (pts.length > 1) out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${strokeCol}" stroke-width="${sw}" ${m.dash?`stroke-dasharray="${m.dash}"`:""} opacity="${m.n<=10?0.98:0.72}"/>`);
     });
+    out.push(`</g>`);
 
-    // 4. Candlesticks + Turnover/Volume Bars
+    // 4. Vivid Candlesticks + Limit-Up '板' Badges + MA5/MA10 Touch Rings + % Callouts + Volume Bars
     const stride = Math.max(1, Math.round(n / 7));
+    let lastPctX = -999;
     bars.forEach((b, i) => {
-      const cx = gx(i), col = b.c >= b.o ? "#C83A33" : "#166D58";
+      const cx = gx(i), col = b.c >= b.o ? "#E11D48" : "#059669";
       const yo = gy(b.o), yc = gy(b.c), yh = gy(b.h), yl = gy(b.l), vy = gv(b.amt || b.v);
-      out.push(`<line x1="${cx}" y1="${yh}" x2="${cx}" y2="${yl}" stroke="${col}" stroke-width="${n>70?1:1.45}"/>`);
-      out.push(`<rect x="${(cx-cw/2).toFixed(1)}" y="${Math.min(yo,yc).toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(2,Math.abs(yc-yo)).toFixed(1)}" rx="1" fill="${col}"/>`);
-      out.push(`<rect x="${(cx-cw/2).toFixed(1)}" y="${vy}" width="${cw.toFixed(1)}" height="${Math.max(1.5,VB-vy).toFixed(1)}" rx="0.8" fill="${col}" fill-opacity="${i===n-1?0.88:0.44}"/>`);
-      if (i % stride === 0 || i === n - 1) out.push(`<text x="${cx}" y="${VB+14}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="${i===n-1?800:600}" fill="${i===n-1?"#C83A33":"#6E7480"}">${b.d}</text>`);
+      const isZt = b.pct >= ztThresh;
+      out.push(`<line x1="${cx}" y1="${yh}" x2="${cx}" y2="${yl}" stroke="${col}" stroke-width="${n>70?1.1:1.65}"/>`);
+      out.push(`<rect x="${(cx-cw/2).toFixed(1)}" y="${Math.min(yo,yc).toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(2.6,Math.abs(yc-yo)).toFixed(1)}" rx="1.2" fill="${col}"/>`);
+      out.push(`<rect x="${(cx-cw/2).toFixed(1)}" y="${vy}" width="${cw.toFixed(1)}" height="${Math.max(1.5,VB-vy).toFixed(1)}" rx="0.9" fill="${col}" fill-opacity="${i===n-1?0.90:0.46}"/>`);
+
+      // Glowing MA5 (gold) & MA10 (blue) touch rings on candles
+      const t5 = view.maOn.ma5 && b.ma5 != null && ((b.l <= b.ma5 * 1.004 && b.h >= b.ma5 * 0.996) || Math.abs((b.c - b.ma5) / b.ma5 * 100) <= 0.65);
+      const t10 = view.maOn.ma10 && b.ma10 != null && ((b.l <= b.ma10 * 1.004 && b.h >= b.ma10 * 0.996) || Math.abs((b.c - b.ma10) / b.ma10 * 100) <= 0.75);
+      if (t5 && n <= 60) out.push(`<circle cx="${cx}" cy="${gy(b.ma5)}" r="3.8" fill="#F59E0B" fill-opacity="0.30" stroke="#D97706" stroke-width="1.5"/>`);
+      if (t10 && n <= 60) out.push(`<circle cx="${cx}" cy="${gy(b.ma10)}" r="3.8" fill="#2563EB" fill-opacity="0.25" stroke="#2563EB" stroke-width="1.5"/>`);
+
+      // Automatic Crimson '板' Badge on Limit-Up Candles!
+      if (isZt && n <= 75) {
+        const by = Math.max(PT + 1, yh - 14);
+        out.push(`<rect x="${(cx - 6.5).toFixed(1)}" y="${by.toFixed(1)}" width="13" height="12" rx="3" fill="#DC2626"/>`);
+        out.push(`<text x="${cx}" y="${(by + 9).toFixed(1)}" text-anchor="middle" font-size="8.2" font-weight="900" fill="#FFFFFF">板</text>`);
+      } else if ((i === n - 1 || (Math.abs(b.pct) >= 5.5 && cx - lastPctX >= 36)) && n <= 55) {
+        lastPctX = cx;
+        const pTxt = `${b.pct >= 0 ? "+" : ""}${b.pct.toFixed(1)}%`;
+        const pCol = b.pct >= 0 ? (isDark ? "#FB7185" : "#E11D48") : (isDark ? "#34D399" : "#059669");
+        const py = b.pct >= 0 ? Math.max(PT + 9, yh - 4) : Math.min(PB - 3, yl + 10);
+        out.push(`<text x="${cx}" y="${py.toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" font-weight="800" fill="${pCol}">${pTxt}</text>`);
+      }
+
+      if (i % stride === 0 || i === n - 1) out.push(`<text x="${cx}" y="${VB+14}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8.5" font-weight="${i===n-1?800:600}" fill="${i===n-1?"#E11D48":"#7A8292"}">${b.d}</text>`);
     });
 
     // 5. Crosshair Overlay
     out.push(`<g class="sk-cross" style="display:none;pointer-events:none;">
-      <line class="sk-x" x1="0" y1="${PT}" x2="0" y2="${VB}" stroke="#161C26" stroke-width="1" stroke-dasharray="3 2" opacity="0.68"/>
-      <line class="sk-y" x1="${PL}" y1="0" x2="${PL+pW}" y2="0" stroke="#161C26" stroke-width="1" stroke-dasharray="3 2" opacity="0.48"/>
+      <line class="sk-x" x1="0" y1="${PT}" x2="0" y2="${VB}" stroke="${isDark ? "#E4E4E7" : "#161C26"}" stroke-width="1" stroke-dasharray="3 2" opacity="0.68"/>
+      <line class="sk-y" x1="${PL}" y1="0" x2="${PL+pW}" y2="0" stroke="${isDark ? "#E4E4E7" : "#161C26"}" stroke-width="1" stroke-dasharray="3 2" opacity="0.48"/>
       <rect class="sk-pbg" x="2" y="0" width="${PL-5}" height="15" rx="3.5" fill="#161C26"/>
       <text class="sk-ptxt" x="${PL-6}" y="0" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="8.8" font-weight="800" fill="#FAF8F3"></text>
       <rect class="sk-dbg" x="0" y="${VB+3}" width="46" height="15" rx="3.5" fill="#161C26"/>
@@ -7896,12 +8069,17 @@
     const hud = document.getElementById(hudId);
     const updateHud = (i) => {
       const b = bars[i]; if (!b) return;
-      const col = b.pct >= 0 ? "#C83A33" : "#166D58";
+      const col = b.pct >= 0 ? "#E11D48" : "#059669";
+      const t5 = b.ma5 != null && ((b.l <= b.ma5 * 1.004 && b.h >= b.ma5 * 0.996) || Math.abs((b.c - b.ma5) / b.ma5 * 100) <= 0.65);
+      const t10 = b.ma10 != null && ((b.l <= b.ma10 * 1.004 && b.h >= b.ma10 * 0.996) || Math.abs((b.c - b.ma10) / b.ma10 * 100) <= 0.75);
       hud.innerHTML = `
         <span style="color:var(--ink-1);font-weight:900;">${b.full}</span>
         <span>收 <b style="color:${col};">${b.c.toFixed(2)} (${b.pct>=0?"+":""}${b.pct.toFixed(2)}%)</b></span>
+        ${b.pct >= ztThresh ? `<span class="badge b-err" style="font-size:9.5px;padding:1px 5px;">涨停板</span>` : ""}
+        ${t5 ? `<span class="v19-hud-ma t5">🔥 触及5日线</span>` : ""}
+        ${t10 ? `<span class="v19-hud-ma t10">🎯 触及10日线</span>` : ""}
         <span>额 <b>${b.amt.toFixed(2)}亿</b></span><span>换 <b>${b.turn.toFixed(1)}%</b></span>
-        ${MA_DEFS.map(m => view.maOn[m.key] && b[m.key] ? `<span style="color:${m.color};">${m.label} ${b[m.key].toFixed(2)}</span>` : "").join("")}
+        ${MA_DEFS.map(m => view.maOn[m.key] && b[m.key] ? `<span style="color:${m.key==="ma5"?"#D97706":m.key==="ma10"?"#2563EB":m.color};">${m.label} ${b[m.key].toFixed(2)}</span>` : "").join("")}
       `;
     };
     updateHud(n - 1);
@@ -8045,6 +8223,8 @@
       }
       return;
     }
+    const wNoteBtn = e.target.closest("[data-wnote-code]");
+    if (wNoteBtn) { e.stopPropagation(); e.preventDefault(); editWatchNote(wNoteBtn.dataset.wnoteCode); return; }
     const wGrpBtn = e.target.closest("[data-wgroup-code]");
     if (wGrpBtn) { e.stopPropagation(); e.preventDefault(); cycleWatchGroup(wGrpBtn.dataset.wgroupCode); return; }
     const starBtn = e.target.closest("[data-star-code]");
@@ -8081,7 +8261,21 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (document.getElementById("fsModal").classList.contains("open")) document.getElementById("fsModal").classList.remove("open");
+      else if (document.getElementById("v18ChangelogModal")?.classList.contains("open")) document.getElementById("v18ChangelogModal").classList.remove("open");
+      else if (document.getElementById("exTierPop")) document.getElementById("exTierPop").remove();
       else closeDrawer();
+      return;
+    }
+    // v19.0 Keyboard Rapid-Review when Stock Drawer is open (←/→ step stock, S toggle watchlist star)
+    const tag = (document.activeElement?.tagName || "").toUpperCase();
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable;
+    if (!typing && drawerEl.classList.contains("open") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); stepDrawerStock(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepDrawerStock(1); }
+      else if (e.key === "s" || e.key === "S") {
+        const curCode = ST.currentStockObj?.code || ST.activeDrawerCode;
+        if (curCode) { e.preventDefault(); toggleWatchlist(curCode); }
+      }
     }
   });
 
@@ -8122,10 +8316,22 @@
     }, 240);
   });
 
-  // Zoom & Scrub Controls
+  // Zoom & Scrub Controls (restore persisted showPct pref)
+  try {
+    const _v19p = JSON.parse(localStorage.getItem("longmai_v19_prefs") || "{}");
+    if (typeof _v19p.heroShowPct === "boolean") {
+      ST.heroView.showPct = _v19p.heroShowPct;
+      document.getElementById("btnHeroPctLbl")?.classList.toggle("on", _v19p.heroShowPct);
+    }
+  } catch {}
   document.getElementById("btnHeroPctLbl")?.addEventListener("click", (e) => {
     ST.heroView.showPct = ST.heroView.showPct === false;
     e.currentTarget.classList.toggle("on", ST.heroView.showPct !== false);
+    try {
+      const p = JSON.parse(localStorage.getItem("longmai_v19_prefs") || "{}");
+      p.heroShowPct = ST.heroView.showPct !== false;
+      localStorage.setItem("longmai_v19_prefs", JSON.stringify(p));
+    } catch {}
     renderHeroInteractive();
   });
   document.getElementById("heroZoomIn").addEventListener("click", () => { ST.heroView.count = Math.max(12, Math.round(ST.heroView.count * 0.72)); renderHeroInteractive(); });
@@ -8411,9 +8617,10 @@
     window.LongMaiMuziUI?.renderMini(cur.ymd);
   }
 
-  // --- WATCHLIST ENGINE (localStorage + 3-Group Combat Pool + Live Anomaly / MA5 Alerts) ---
+  // --- WATCHLIST ENGINE v19.0 (3-Group Pool + Live Batch qt.gtimg.cn Names & % + Tactical Notes) ---
   const WATCH_KEY = "longmai_watchlist_v8";
   const WATCH_GRP_KEY = "longmai_watch_groups_v17";
+  const WATCH_NOTE_KEY = "longmai_watch_notes_v19";
   const WATCH_GROUPS = {
     core: { label: "锚", cls: "g-core", name: "锚定核心" },
     plan: { label: "板", cls: "g-plan", name: "打板预案" },
@@ -8421,12 +8628,32 @@
   };
   const WATCH_GRP_ORDER = ["core", "plan", "dip"];
   let _activeWatchGroup = "all";
+  if (!ST.watchLiveMap) ST.watchLiveMap = new Map();
+  let _watchLiveFetching = false;
+  let _watchLiveAt = 0;
 
   function getWatchlist() {
     try { return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); } catch { return []; }
   }
   function getWatchGroups() {
     try { return JSON.parse(localStorage.getItem(WATCH_GRP_KEY) || "{}") || {}; } catch { return {}; }
+  }
+  function getWatchNotes() {
+    try { return JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) || "{}") || {}; } catch { return {}; }
+  }
+  function editWatchNote(code) {
+    if (!code) return;
+    const notes = getWatchNotes();
+    const cur = notes[code] || "";
+    const uHit = (ST.unifiedStocks || []).find(x => x.code === code) || ST.watchLiveMap?.get(code);
+    const label = uHit?.name ? `${uHit.name}(${code})` : code;
+    const next = window.prompt(`为 ${label} 添加 10 字战术备忘（留空则清除，如：5日低吸 / 弱转强打板）：`, cur);
+    if (next === null) return;
+    const clean = next.trim().slice(0, 12);
+    if (clean) notes[code] = clean;
+    else delete notes[code];
+    try { localStorage.setItem(WATCH_NOTE_KEY, JSON.stringify(notes)); } catch {}
+    renderSidebarWatchlist();
   }
   function getStockWatchGroup(code) {
     const g = getWatchGroups()[code];
@@ -8462,12 +8689,57 @@
       b.textContent = on ? "★" : "☆";
     });
     const dStar = document.getElementById("btnDrawerStar");
-    if (dStar && ST.activeDrawerCode === code) {
+    if (dStar && (ST.currentStockObj?.code === code || ST.activeDrawerCode === code)) {
       const on = list.includes(code);
       dStar.classList.toggle("starred", on);
       dStar.textContent = on ? "★" : "☆";
     }
     renderSidebarWatchlist();
+    hydrateWatchlistLiveQuotes(true);
+  }
+
+  function watchCodeToQqSym(code) {
+    const c = String(code || "").replace(/\D/g, "").slice(-6);
+    if (c.length !== 6) return "";
+    if (/^[489]/.test(c)) return `bj${c}`;
+    return c.startsWith("6") ? `sh${c}` : `sz${c}`;
+  }
+
+  async function hydrateWatchlistLiveQuotes(force = false) {
+    const codes = getWatchlist();
+    if (!codes.length || _watchLiveFetching) return;
+    const missingAny = codes.some(c => !ST.watchLiveMap.has(c));
+    if (!force && !missingAny && (Date.now() - _watchLiveAt < 45000)) return;
+    _watchLiveFetching = true;
+    try {
+      const syms = codes.map(watchCodeToQqSym).filter(Boolean);
+      if (!syms.length) return;
+      const resp = await fetch(`https://qt.gtimg.cn/q=${syms.join(",")}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!resp.ok) return;
+      const buf = await resp.arrayBuffer();
+      let txt = "";
+      try { txt = new TextDecoder("gbk").decode(buf); } catch { txt = new TextDecoder().decode(buf); }
+      let updated = false;
+      for (const [, sym, data] of txt.matchAll(/v_([a-z]{2}\d{6})="([^"]+)"/gi)) {
+        const p = data.split("~");
+        const code = sym.slice(2);
+        const name = (p[1] || "").trim();
+        const px = +p[3] || 0;
+        const prev = +p[4] || 0;
+        const pct = Number.isFinite(+p[32]) ? +p[32] : (prev > 0 && px > 0 ? +(((px - prev) / prev) * 100).toFixed(2) : 0);
+        if (name && code.length === 6) {
+          ST.watchLiveMap.set(code, { code, name, px, pct });
+          updated = true;
+        }
+      }
+      _watchLiveAt = Date.now();
+      if (updated) renderSidebarWatchlist();
+    } catch {} finally {
+      _watchLiveFetching = false;
+    }
   }
 
   document.getElementById("sbWatchGroups")?.addEventListener("click", (e) => {
@@ -8484,10 +8756,15 @@
     if (!listEl) return;
     const allCodes = getWatchlist();
     const grpMap = getWatchGroups();
+    const noteMap = getWatchNotes();
     if (cntEl) cntEl.textContent = `${allCodes.length} 只`;
     if (!allCodes.length) {
       listEl.innerHTML = `<div style="font-size:10.5px;color:var(--ink-3);padding:4px 6px;">点个股 ☆ 加入自选盯盘（可分锚/板/吸三组）</div>`;
       return;
+    }
+    // Automatically hydrate live names & % if any starred code is not in today's ZT pool
+    if (allCodes.some(c => !ST.watchLiveMap.has(c))) {
+      setTimeout(() => hydrateWatchlistLiveQuotes(false), 60);
     }
     const codes = _activeWatchGroup === "all"
       ? allCodes
@@ -8502,8 +8779,13 @@
     listEl.innerHTML = codes.map(code => {
       const anom = anomMap.get(code);
       const s = uMap.get(code) || ST.anomExtraMap?.get(code) || anom?.s;
+      const live = ST.watchLiveMap?.get(code);
+      const dispName = s?.name || live?.name || code;
+      const dispPct = live && Number.isFinite(live.pct) ? live.pct : (s && Number.isFinite(s.pct) ? s.pct : null);
+      const subTxt = s?.spanTxt ? `${code} · ${s.spanTxt}` : (live?.px > 0 ? `${code} · ¥${live.px.toFixed(2)}` : code);
       const gKey = WATCH_GROUPS[grpMap[code]] ? grpMap[code] : "core";
       const gMeta = WATCH_GROUPS[gKey];
+      const note = noteMap[code] || "";
       const minRem = anom ? Math.min(anom.w10?.remPct ?? 999, anom.w30?.remPct ?? 999) : 999;
       let alertHtml = "";
       if (anom && anom.tierLv === 1) {
@@ -8522,13 +8804,15 @@
           <div style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;">
             <button type="button" class="sb-w-gtag ${gMeta.cls}" data-wgroup-code="${code}" title="${gMeta.name}（点击切换：锚→板→吸）">${gMeta.label}</button>
             <div style="min-width:0;overflow:hidden;">
-              <div style="font-weight:700;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s ? s.name : code}</div>
-              <div style="font-family:var(--font-mono);font-size:9.4px;color:var(--ink-3);">${code}${s ? " · " + s.spanTxt : ""}</div>
+              <div style="font-weight:700;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dispName}</div>
+              <div style="font-family:var(--font-mono);font-size:9.4px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${subTxt}</div>
+              ${note ? `<div class="sb-w-note" data-wnote-code="${code}" title="点击修改战术备忘">✎ ${note}</div>` : ""}
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
             ${alertHtml}
-            ${s ? `<span style="font-family:var(--font-mono);font-weight:700;color:${s.pct>=0?"var(--red)":"var(--green)"};">${s.pct>=0?"+":""}${s.pct.toFixed(1)}%</span>` : ""}
+            ${dispPct !== null ? `<span style="font-family:var(--font-mono);font-weight:800;color:${dispPct>=0?"#E11D48":"#059669"};">${dispPct>=0?"+":""}${dispPct.toFixed(1)}%</span>` : ""}
+            ${!note ? `<button type="button" class="sb-w-note-btn" data-wnote-code="${code}" title="添加战术备忘（10字）">✎</button>` : ""}
             <button type="button" data-star-code="${code}" style="border:none;background:none;color:var(--ink-3);cursor:pointer;font-size:11px;padding:0 2px;" title="移除">✕</button>
           </div>
         </div>
@@ -8769,7 +9053,7 @@
 
   window.LM = {
     ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock,
-    toggleWatchlist, isWatchlisted, renderSidebarWatchlist, getWatchGroups, cycleWatchGroup,
+    toggleWatchlist, isWatchlisted, renderSidebarWatchlist, hydrateWatchlistLiveQuotes, getWatchGroups, cycleWatchGroup,
     getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
     getDaySummary, renderTomorrowPlan, bootOrRefresh, ensureDayPools,
     setHeroIndex, renderHeroInteractive, attachMAs,
@@ -8789,6 +9073,6 @@
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
   <script src="./js/longmai-v13.js?v=9"></script>
-  <script src="./js/longmai-v18-indices.js?v=1"></script>
+  <script src="./js/longmai-v18-indices.js?v=2"></script>
 </body>
 </html>
