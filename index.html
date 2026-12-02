@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.2</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.3</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1459,7 +1459,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=14">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=15">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1609,7 +1609,7 @@
               <span id="statusTxt">正在连接东方财富实时行情与 160 日 K 线...</span>
               <span id="cdTxt">60s</span>
             </div>
-            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.2 更新日志</button>
+            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.3 更新日志</button>
           </div>
           <div class="hdr-right">
             <div class="gsearch-wrap">
@@ -1954,6 +1954,7 @@
                   <span style="font-size:11px;font-weight:600;color:var(--ink-3);">核心战法：</span>
                   <button class="pbtn active" data-p="all" type="button">全部核心（连板+20cm主线）</button>
                   <button class="pbtn" data-p="lianban" type="button">2板及以上连板</button>
+                  <button class="pbtn" data-p="fanbao" type="button">🔥 反包/多板（昨断今反·N天M板）</button>
                   <button class="pbtn" data-p="mainline20" type="button">20cm真主线先于龙</button>
                   <button class="pbtn" data-p="first_strong" type="button">强封首板（封≥0.5亿）</button>
                   <button class="pbtn" data-p="trap" type="button">炸板/午后被动/红线排雷</button>
@@ -2068,7 +2069,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v19.2 · 底层按需懒渲染极速内核 × 周期龙再龙 × 12指数与热股/昨今成交主图K线 × 全市场个股日K分时抽屉</span>
+          <span>龙脉 LongMai v19.3 · 全站反包/N天M板精准识别 × 底层懒渲染极速内核 × 周期龙再龙 × 12指数与热股/昨今成交主图K线</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2948,10 +2949,66 @@
   // 3. 24-LESSON AUDIT & NORMALIZATION
   // =========================================================================
   const KNOWN_ALERTS = { "603960": { reg: true, regNote: "11.26收上交所监管函+澄清无机器人收入" } };
-  function normalizeZTItem(x, ssePct, cybPct) {
+
+  // v19.3: Unified Counter-Pack ("昨断今反" e.g. 反·4天3板) & Multi-Board ("N天M板") Classifier
+  // Cross-checks API zttj (days/ct) against up to 10 cached recent trading days in ST.dayCache
+  function classifyMultiBoard(code, rawLbc, rawDays, rawCt, ymd) {
+    const cleanCode = String(code || "");
+    const lbc = Math.max(1, +rawLbc || 1);
+    let days = Math.max(lbc, +rawDays || lbc);
+    let ct = Math.max(lbc, +rawCt || lbc);
+    let wasZtT1 = false, wasZtT2 = false;
+
+    const targetYmd = ymd || ST.selectedYmd || ST.latestYmd;
+    if (cleanCode && targetYmd && ST.sseBars?.length && ST.dayCache?.size) {
+      const idx = ST.sseBars.findIndex(b => b.ymd === targetYmd);
+      if (idx > 0) {
+        const hasZt = (offset) => {
+          const bar = ST.sseBars[idx - offset];
+          if (!bar) return false;
+          const entry = ST.dayCache.get(bar.ymd);
+          if (!entry?.zt?.pool?.length) return false;
+          return entry.zt.pool.some(p => String(p.c) === cleanCode);
+        };
+        wasZtT1 = hasZt(1);
+        wasZtT2 = hasZt(2);
+        let histCt = 1, lastHitOff = 0, gap = 0;
+        const maxLook = Math.min(10, idx);
+        for (let off = 1; off <= maxLook; off++) {
+          if (hasZt(off)) {
+            histCt++;
+            lastHitOff = off;
+            gap = 0;
+          } else {
+            gap++;
+            if (gap >= 5 && histCt > 1) break;
+          }
+        }
+        const histDays = lastHitOff > 0 ? lastHitOff + 1 : lbc;
+        if (histCt > ct || (histCt >= ct && histCt >= 2 && histDays > days && histDays <= 10)) {
+          ct = histCt;
+          days = Math.max(ct, histDays);
+        }
+      }
+    }
+
+    const isMultiBoard = ct >= 2 && days > lbc;
+    const isFanbao = lbc === 1 && isMultiBoard && !wasZtT1 && (
+      wasZtT2 || (days === 3 && ct === 2) || (days === 4 && ct === 3) || (days === 5 && ct === 4)
+    );
+    const isFanbaoOrMulti1B = lbc === 1 && isMultiBoard;
+    const spanTxt = isMultiBoard ? `${days}天${ct}板` : `${lbc}连板`;
+    const boardBadge = lbc >= 2
+      ? (isMultiBoard ? `${lbc}B·${days}天${ct}板` : `${lbc}B`)
+      : (isFanbao ? `反·${days}天${ct}板` : isMultiBoard ? `${days}天${ct}板` : "首板");
+    return { lbc, days, ct, isMultiBoard, isFanbao, isFanbaoOrMulti1B, spanTxt, boardBadge };
+  }
+
+  function normalizeZTItem(x, ssePct, cybPct, ymd) {
     const code = String(x.c), secid = `${x.m}.${code}`;
     const is20 = code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
-    const lbc = +x.lbc || 1, days = x.zttj?.days || lbc, ct = x.zttj?.ct || lbc;
+    const mb = classifyMultiBoard(code, x.lbc, x.zttj?.days, x.zttj?.ct, ymd);
+    const { lbc, days, ct, isMultiBoard, isFanbao, isFanbaoOrMulti1B, spanTxt, boardBadge } = mb;
     const fbt = +x.fbt || 93000, lbt = +x.lbt || fbt;
     const fund = +((+x.fund || 0) / 1e8).toFixed(2), amt = +((+x.amount || 0) / 1e8).toFixed(2);
     const turn = +(+x.hs || 0).toFixed(1), price = +((+x.p || 0) / 1000).toFixed(2), pct = +(+x.zdp || 10).toFixed(2), zbc = +x.zbc || 0;
@@ -2961,7 +3018,7 @@
     return auditStock({
       code, secid, name: x.n, sector: x.hybk || "短线连板",
       board: code.startsWith("688") ? "star" : (is20 ? "cyb" : "main"),
-      is20, lbc, spanTxt: days > lbc ? `${days}天${ct}板` : `${lbc}连板`,
+      is20, lbc, days, ct, isMultiBoard, isFanbao, isFanbaoOrMulti1B, spanTxt, boardBadge,
       price, pct, amt, turn, fund, fbt, fbtStr: fmtTimeInt(fbt), lbtStr: fmtTimeInt(lbt), zbc, isYizi,
       isZT: true, blewBoard: false, passiveAfternoon: isAfternoonPassive,
       reg: !!ka.reg, regNote: ka.regNote || "", aboveVwap: !isAfternoonPassive,
@@ -3004,7 +3061,7 @@
     if (s.zbc >= 3 && s.isZT) { flags.push({ lv:"warn", t:`烂板反复开板 ${s.zbc} 次` }); pen += 14; }
     if (s.fbt >= 142500 && s.isZT) { flags.push({ lv:"warn", t:`红线7：尾盘 ${s.fbtStr} 偷袭封板` }); pen += 14; }
     const redScore = Math.max(10, 100 - pen), hasHardRed = flags.some(f => f.lv === "err");
-    const heightSc = Math.min(100, s.lbc >= 4 ? 96 : s.lbc === 3 ? 88 : s.lbc === 2 ? 78 : (s.is20 && s.pct >= 12 ? 93 : 66));
+    const heightSc = Math.min(100, s.lbc >= 4 ? 96 : s.lbc === 3 ? 88 : s.lbc === 2 ? (s.isMultiBoard ? 86 : 78) : (s.isFanbao ? Math.min(92, 76 + (s.ct || 2) * 4) : s.isFanbaoOrMulti1B ? Math.min(86, 72 + (s.ct || 2) * 3) : (s.is20 && s.pct >= 12 ? 93 : 66)));
     const speedSc = s.isYizi ? 98 : s.fbt <= 94500 ? 92 : s.fbt <= 113000 ? 80 : 48;
     const fundSc = Math.min(100, Math.round(55 + s.fund * 12 + Math.max(0, s.mainNet) * 2));
     const amtSc = Math.min(100, Math.round(45 + Math.min(s.amt, 60) * 0.9));
@@ -3015,7 +3072,9 @@
     else if (s.blewBoard) role = "💣 盘中炸板分歧";
     else if (s.lbc >= 4) role = `🏆 ${s.lbc}板空间核心★`;
     else if (s.lbc === 3) role = s.isYizi ? "3板一字身位龙" : "3板中位核心";
-    else if (s.lbc === 2) role = s.isYizi ? "2板大单一字" : "2板接力梯队";
+    else if (s.lbc === 2) role = s.isMultiBoard ? `🔥 二波连板(${s.spanTxt})` : (s.isYizi ? "2板大单一字" : "2板接力梯队");
+    else if (s.isFanbao) role = `🔥 昨断今反(${s.spanTxt})`;
+    else if (s.isFanbaoOrMulti1B) role = `⚡ 多板活口(${s.spanTxt})`;
     else if (s.is20 && s.pct >= 10 && s.amt >= 10) role = "★ 20cm真主线先于龙";
     else if (s.is20) role = "20cm趋势中军";
     else if (s.isZT && s.fund >= 0.8) role = "首板强封前排";
@@ -3386,11 +3445,29 @@
         if (myTok !== _hydrateTok) return;
         await Promise.allSettled(missing.slice(i, i + 3).map(y => ensureDayPools(y)));
         if (myTok !== _hydrateTok) return;
+        // v19.3: Re-enrich today's unifiedStocks with newly loaded recent days (T-1..T-10) for 100% accurate 反·4天3板 detection!
+        if (i === 0 || i + 3 >= missing.length) {
+          buildUnifiedPoolForDay(ST.selectedYmd);
+          ST._dirtyTabs?.add("p02");
+          ST._dirtyTabs?.add("p05");
+          window.V9?._dirtyTabs?.add("p02");
+          window.V9?._dirtyTabs?.add("p03");
+          window.V9?._dirtyTabs?.add("p05");
+        }
         renderDateChips();
-        renderHeroInteractive();
-        renderZtDtBlowChart();
-        renderRelayFlow(selIdx);
-        if (ST.ladderView === "excel" && _lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
+        if (ST.activeTab === "p01") {
+          renderHeroInteractive();
+          renderZtDtBlowChart();
+        } else {
+          ST._dirtyTabs?.add("p01");
+        }
+        if (ST.activeTab === "p03") {
+          renderRelayFlow(selIdx);
+          if (ST.ladderView === "excel" && _lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
+          if (i === 0 || i + 3 >= missing.length) window.V9?.onTabActivated?.("p03");
+        } else {
+          ST._dirtyTabs?.add("p03");
+        }
       }
     } catch (e) {
       if (myTok === _hydrateTok) showMarketStatus(previousSelected
@@ -3406,7 +3483,7 @@
     const sseBar = ST.sseBars.find(b => b.ymd === ymd) || ST.sseBars[ST.sseBars.length - 1];
     const cybBar = ST.cybBars.find(b => b.ymd === ymd);
     const map = new Map();
-    entry.zt.pool.forEach(x => { const s = normalizeZTItem(x, sseBar.pct, cybBar?.pct); map.set(s.code, s); });
+    entry.zt.pool.forEach(x => { const s = normalizeZTItem(x, sseBar.pct, cybBar?.pct, ymd); map.set(s.code, s); });
     if (ymd === beijingMarketClock().ymd) {
       ST.trend20.forEach(d => {
         const s = normalizeTrend20(d);
@@ -4464,6 +4541,22 @@
       };
     }
 
+    // 5.5 Counter-Pack / Multi-Board 1B (昨断今反 e.g. 四川长虹 反·4天3板, or N天M板活口!)
+    if (s.isZT && (s.lbc || 1) === 1 && s.isFanbaoOrMulti1B) {
+      const lbl = s.boardBadge || (s.isFanbao ? `反·${s.days}天${s.ct}板` : `${s.days}天${s.ct}板`);
+      const isFb = !!s.isFanbao;
+      return {
+        cat: "fanbao",
+        cls: "turn",
+        tag: isFb ? `🔥 ${lbl} · 昨断今反强承接` : `🟠 ${lbl} · 多板活口再起`,
+        tagBg: isFb ? "#EA580C" : "#D97706",
+        priority: (isFb ? 74 : 66) + Math.min(12, (s.ct || 2) * 3) + Math.min(6, s.fund),
+        exp: `<b>【${isFb ? "昨断今反 · 分歧转一致反包预期" : "N天M板 · 多板活口趋势延续"}】</b> 虽今日计为首板，但实际已走出 <b>${s.spanTxt}</b>（${isFb ? "昨日断板洗盘、今日强势反包涨停" : "近10日多次涨停人气活跃"}），首封 ${s.fbtStr} · 封单 ${s.fund} 亿 · 成交 ${s.amt} 亿；明日看<b>竞价高开承接与板块共振加速</b>，不可当作普通低辨识度首板看待。`,
+        ifBuy: `<b>IF</b> 9:25 竞价高开 <b>+2% ~ +6%</b> 且量能承接良好 + 开盘 15 分钟回踩均价线 (VWAP) 不破并率先放量封板加速 <b>→ THEN</b> 确认反包转主升，可顺势打回封或均价线上低吸（仓位 ≤ 15%，跌破分时均价线反抽不过止损）。`,
+        elseBan: `<b>ELSE</b> 竞价核按钮低开、高开秒砸破均价线无承接、或同题材核心高标大面退潮 <b>→ THEN</b> 判定为<b>「假反包 / 反抽兑现」</b>，<b>0% 严禁接飞刀！</b>`
+      };
+    }
+
     // 6. First-Board (1B -> 2B) Candidates (1进2 全部首板池)
     if (s.isZT && (s.lbc || 1) === 1 && !s.is20) {
       const isEarly = s.fbt > 0 && s.fbt <= 94000;
@@ -4519,6 +4612,14 @@
         ban: "竞价高开 ≥ +10% 透支买盘或放量滞涨破均价线 → 严禁追高接盘！"
       };
     }
+    if (c.cat === "fanbao") {
+      return {
+        bid: "反包强承接 (+2% ~ +6%)",
+        buy: "回踩VWAP不破 / 早盘转强加速板",
+        stop: "破分时均价线 / 仓≤15%",
+        ban: "竞价低开或高开秒砸破均价线无承接 → 假反包兑现，0% 禁接飞刀！"
+      };
+    }
     if (c.cat === "first1b") {
       return {
         bid: "强高开 (+2% ~ +5%放量)",
@@ -4569,7 +4670,7 @@
     const ctx = { isClimax, isRetreat, isIce, isEve, qNode, posT, secCounts, topSecNames, dtTotal: cur.dt.total, blowRate: cur.blowRate };
     const pool2Plus = ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2);
     const pool20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10 && !s.hasHardRed).sort((a, b) => b.amt - a.amt).slice(0, 5);
-    const pool1B = ST.unifiedStocks.filter(s => s.isZT && (s.lbc || 1) === 1).sort((a, b) => (a.fbt || 999999) - (b.fbt || 999999) || b.fund - a.fund);
+    const pool1B = ST.unifiedStocks.filter(s => s.isZT && (s.lbc || 1) === 1).sort((a, b) => (b.isFanbao ? 2 : b.isFanbaoOrMulti1B ? 1 : 0) - (a.isFanbao ? 2 : a.isFanbaoOrMulti1B ? 1 : 0) || (a.fbt || 999999) - (b.fbt || 999999) || b.fund - a.fund);
     const seen = new Set();
     const candidates = [];
     [...pool2Plus, ...pool20, ...pool1B].forEach(s => { if (!seen.has(s.code)) { seen.add(s.code); candidates.push(s); } });
@@ -4585,21 +4686,23 @@
 
     const cnts = {
       all: allPlans.length,
-      core: allPlans.filter(x => x.s.lbc >= 2 || x.cat === "trend").length,
+      core: allPlans.filter(x => x.s.lbc >= 2 || x.cat === "trend" || x.s.isFanbaoOrMulti1B).length,
+      fanbao: allPlans.filter(x => x.s.isFanbaoOrMulti1B).length,
       yizi: allPlans.filter(x => x.cat === "yizi").length,
       high: allPlans.filter(x => x.s.lbc >= 3 && !x.s.hasHardRed).length,
       tier2: allPlans.filter(x => x.s.lbc === 2 && !x.s.hasHardRed).length,
-      first1b: allPlans.filter(x => x.s.isZT && (x.s.lbc || 1) === 1).length,
+      first1b: allPlans.filter(x => x.s.isZT && (x.s.lbc || 1) === 1 && !x.s.isFanbaoOrMulti1B).length,
       trend: allPlans.filter(x => x.cat === "trend").length,
       avoid: allPlans.filter(x => x.cat === "avoid").length,
     };
 
     const filtered = allPlans.filter(x => {
-      if (ST.planFilter === "core") return x.s.lbc >= 2 || x.cat === "trend";
+      if (ST.planFilter === "core") return x.s.lbc >= 2 || x.cat === "trend" || x.s.isFanbaoOrMulti1B;
+      if (ST.planFilter === "fanbao") return !!x.s.isFanbaoOrMulti1B;
       if (ST.planFilter === "yizi") return x.cat === "yizi";
       if (ST.planFilter === "high") return x.s.lbc >= 3 && !x.s.hasHardRed;
       if (ST.planFilter === "tier2") return x.s.lbc === 2 && !x.s.hasHardRed;
-      if (ST.planFilter === "first1b") return x.s.isZT && (x.s.lbc || 1) === 1;
+      if (ST.planFilter === "first1b") return x.s.isZT && (x.s.lbc || 1) === 1 && !x.s.isFanbaoOrMulti1B;
       if (ST.planFilter === "trend") return x.cat === "trend";
       if (ST.planFilter === "avoid") return x.cat === "avoid";
       return true;
@@ -4611,8 +4714,9 @@
 
     const tabs = [
       ["all", `全部涨停 (${cnts.all})`],
-      ["core", `2B+核心 (${cnts.core})`],
-      ["first1b", `<span class='sdot' style="background:#2563EB;"></span>1进2 全部首板 (${cnts.first1b})`],
+      ["core", `2B+与反包核心 (${cnts.core})`],
+      ["fanbao", `<span class='sdot' style="background:#EA580C;"></span>反包/多板 (${cnts.fanbao})`],
+      ["first1b", `<span class='sdot' style="background:#2563EB;"></span>1进2 纯首板 (${cnts.first1b})`],
       ["yizi", `<span class='sdot sdot-red'></span>一字硬预期 (${cnts.yizi})`],
       ["high", `<span class='sdot sdot-gold'></span>3B+ 高度 (${cnts.high})`],
       ["tier2", `<span class='sdot sdot-blue'></span>2B 晋级PK (${cnts.tier2})`],
@@ -4636,7 +4740,7 @@
         <div class="glass-card plan-macro">
           <div class="card-h" style="margin-bottom:2px;">
             <span>9:15–9:40 竞价与盘口核对卡（24课铁律）</span>
-            <span class="badge b-blue">共拆解 ${allPlans.length} 只（含 ${cnts.first1b} 首板）</span>
+            <span class="badge b-blue">共拆解 ${allPlans.length} 只（含 ${cnts.fanbao} 反包 / ${cnts.first1b} 首板）</span>
           </div>
           <div class="bid-check" style="display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center;">
             ${bidChecklist}
@@ -4704,12 +4808,15 @@
                 ? `<span class="badge b-blue">游资:${yz.tags.slice(0,2).map(t=>t.tag).join("·")}</span>`
                 : "")
             : "";
+          const cardStCol = s.isFanbaoOrMulti1B ? "#EA580C" : stCol;
+          const fbPill = s.isFanbaoOrMulti1B ? `<span class="badge b-fb" style="font-size:9.6px;padding:1px 6px;">${s.boardBadge}</span>` : (s.lbc >= 2 && s.isMultiBoard ? `<span class="badge b-fb" style="font-size:9.4px;padding:1px 5px;">${s.spanTxt}</span>` : "");
           return `
-            <div class="plan-st-card" style="--st-col:${stCol};" data-open-code="${s.code}">
+            <div class="plan-st-card" style="--st-col:${cardStCol};" data-open-code="${s.code}">
               <div class="anom-st-head">
                 <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
                   <span class="anom-st-name">${s.name}</span>
                   <span style="font-family:var(--font-mono);font-size:10.4px;color:var(--ink-3);">${s.code}</span>
+                  ${fbPill}
                   <span class="badge" style="background:${c.tagBg};color:#FFF;font-size:9.6px;padding:1px 6px;">${c.tag}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
@@ -4742,7 +4849,12 @@
           let listB = grpMap.get(b);
           const is1BFloor = b === 1;
           if (is1BFloor) {
-            listB = listB.slice().sort((a, b2) => (a.s.is20 ? 0 : 1) - (b2.s.is20 ? 0 : 1) || (a.s.fbt || 999999) - (b2.s.fbt || 999999) || b2.s.fund - a.s.fund);
+            listB = listB.slice().sort((a, b2) =>
+              (b2.s.isFanbao ? 2 : b2.s.isFanbaoOrMulti1B ? 1 : 0) - (a.s.isFanbao ? 2 : a.s.isFanbaoOrMulti1B ? 1 : 0)
+              || (a.s.is20 ? 0 : 1) - (b2.s.is20 ? 0 : 1)
+              || (a.s.fbt || 999999) - (b2.s.fbt || 999999)
+              || b2.s.fund - a.s.fund
+            );
           }
           const isTop = b === topB && b >= 3;
           const pCls = isTop || b >= 5 ? "p-lv1" : b === 4 ? "p-lv2" : b === 3 ? "p-lv3" : b === 2 ? "p-b2" : "p-lv4";
@@ -5453,14 +5565,38 @@
             continue;
           }
 
+          const mbCache = new Map();
+          const getExMb = (x) => {
+            const c = String(x.c);
+            let r = mbCache.get(c);
+            if (!r) {
+              r = classifyMultiBoard(c, +x.lbc || h, x.zttj?.days, x.zttj?.ct, d.ymd);
+              mbCache.set(c, r);
+            }
+            return r;
+          };
+
           const allAtH = d.entry.uniqPool
             .filter(x => (+x.lbc || 1) === h)
-            .sort((a, b) => (coreCodes.has(String(b.c)) ? 1 : 0) - (coreCodes.has(String(a.c)) ? 1 : 0) || (+b.fund || 0) - (+a.fund || 0));
+            .sort((a, b) => {
+              const ca = coreCodes.has(String(a.c)) ? 1 : 0;
+              const cb = coreCodes.has(String(b.c)) ? 1 : 0;
+              if (cb !== ca) return cb - ca;
+              if (h === 1) {
+                const ma = getExMb(a), mb = getExMb(b);
+                const pa = ma.isFanbao ? 2 : ma.isFanbaoOrMulti1B ? 1 : 0;
+                const pb = mb.isFanbao ? 2 : mb.isFanbaoOrMulti1B ? 1 : 0;
+                if (pb !== pa) return pb - pa;
+                if (mb.ct !== ma.ct) return mb.ct - ma.ct;
+              }
+              return (+b.fund || 0) - (+a.fund || 0);
+            });
 
           const cellKey = `${ci}_${h}`;
           if (allAtH.length) cellFullMap.set(cellKey, { dateLbl: d.dateLbl, ymd: d.ymd, h, list: allAtH });
 
           const coreAtH = allAtH.filter(x => coreCodes.has(String(x.c)));
+          const fbAt1B = h === 1 ? allAtH.filter(x => !coreCodes.has(String(x.c)) && getExMb(x).isFanbaoOrMulti1B) : [];
           const isPeakCell = h >= 2 && h === (d.entry.realMaxB || d.entry.maxB) && allAtH.length > 0;
           const hasCore = coreAtH.length > 0;
 
@@ -5482,8 +5618,16 @@
             else showList = coreAtH.slice(0, 3);
           }
 
+          const renderFbMiniChip = (x) => {
+            const c = String(x.c);
+            const mb = getExMb(x);
+            const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
+            return `<span class="ex-fb-chip" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${mb.isFanbao ? "昨断今反" : "多板活口"} ${mb.spanTxt} · ${x.hybk || ""} · 封${fundYi}亿">${x.n}<span class="ex-fb-tag">${mb.boardBadge}</span></span>`;
+          };
+
           if (showList.length > 0) {
-            const extraCnt = allAtH.length - showList.length;
+            const fbBonus = h === 1 ? fbAt1B.slice(0, d.isCur ? 3 : 2) : [];
+            const extraCnt = Math.max(0, allAtH.length - showList.length - fbBonus.length);
             const spotCodes = allAtH.map(x => String(x.c)).join(",");
             // A1 Full-Cell Solid Chinese-Crimson Red Staircase Class
             let stCls = "st-follow";
@@ -5501,16 +5645,25 @@
                     const isCore = coreCodes.has(c);
                     const isYz = (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
                     const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
-                    return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板 · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
+                    const mb = getExMb(x);
+                    const mbNote = mb.isMultiBoard ? ` · ${mb.boardBadge}` : "";
+                    return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板${mbNote} · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
                   }).join("")}
+                  ${fbBonus.map(renderFbMiniChip).join("")}
                   ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
                 </div>
               </td>
             `);
           } else if (allAtH.length > 0 && h <= 3) {
+            const fbShow = h === 1 ? fbAt1B.slice(0, d.isCur ? 3 : 2) : [];
+            const rem1B = Math.max(0, allAtH.length - fbShow.length);
+            const spotCodes = fbShow.length ? allAtH.map(x => String(x.c)).join(",") : "";
             cells.push(`
-              <td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}">
-                <button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${allAtH.length}只${h === 1 ? "首板" : `${h}板`} ▾</button>
+              <td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" ${spotCodes ? `data-spot-codes="${spotCodes}"` : ""}>
+                <div class="ex-stk-wrap" style="justify-content:center;">
+                  ${fbShow.map(renderFbMiniChip).join("")}
+                  ${rem1B > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${fbShow.length ? `+${rem1B}只首板` : `${allAtH.length}只${h === 1 ? "首板" : `${h}板`}`} ▾</button>` : ""}
+                </div>
               </td>
             `);
           } else {
@@ -5889,10 +6042,14 @@
                 const isYz = (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
                 const fbt = String(x.fbt || "").padStart(6, "0");
                 const fbtStr = fbt.length >= 4 ? `${fbt.slice(0,2)}:${fbt.slice(2,4)}` : "--";
+                const mb = classifyMultiBoard(c, +x.lbc || data.h, x.zttj?.days, x.zttj?.ct, data.ymd);
                 return `
-                  <div class="ex-pop-item" data-open-code="${c}">
+                  <div class="ex-pop-item" data-open-code="${c}" style="${mb.isFanbaoOrMulti1B ? "border-color:rgba(234,88,12,0.5);background:rgba(255,247,237,0.6);" : ""}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                      <strong style="font-size:12.6px;color:var(--ink-1);">${x.n}</strong>
+                      <span style="display:inline-flex;align-items:center;gap:4px;min-width:0;">
+                        <strong style="font-size:12.6px;color:var(--ink-1);">${x.n}</strong>
+                        ${mb.isMultiBoard ? `<span class="ex-fb-tag">${mb.boardBadge}</span>` : ""}
+                      </span>
                       <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(217,56,62,0.14)":"var(--muted)"};color:${isYz?"#C8232C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
                     </div>
                     <div style="font-size:10.5px;color:var(--ink-3);">${x.hybk || "其他"} · <span class="mono">${c}</span></div>
@@ -7520,6 +7677,7 @@
     const list = ST.unifiedStocks.filter(s => {
       if (ST.activeSector && !s.sector.includes(ST.activeSector)) return false;
       if (ST.preset === "lianban" && s.lbc < 2) return false;
+      if (ST.preset === "fanbao" && !s.isFanbaoOrMulti1B && !(s.lbc >= 2 && s.isMultiBoard)) return false;
       if (ST.preset === "mainline20" && !(s.is20 && s.pct >= 6)) return false;
       if (ST.preset === "first_strong" && !(s.lbc === 1 && (s.fund >= 0.5 || s.fbt <= 94500))) return false;
       if (ST.preset === "trap" && !(s.hasHardRed || s.blewBoard || s.passiveAfternoon || s.turn >= 50)) return false;
@@ -7531,16 +7689,16 @@
       if (hideRed && s.hasHardRed) return false;
       if (morn && !(s.isZT && s.fbt <= 113000)) return false;
       if (vwap && !s.aboveVwap) return false;
-      if (q && !`${s.name} ${s.code} ${s.sector} ${s.role} ${s.spanTxt}`.toLowerCase().includes(q)) return false;
+      if (q && !`${s.name} ${s.code} ${s.sector} ${s.role} ${s.spanTxt} ${s.boardBadge || ""}`.toLowerCase().includes(q)) return false;
       return true;
     });
     list.sort((a, b) => {
-      if (sortBy === "lbc") return b.lbc - a.lbc || b.fund - a.fund;
+      if (sortBy === "lbc") return b.lbc - a.lbc || (b.ct || 1) - (a.ct || 1) || b.fund - a.fund;
       if (sortBy === "fund") return b.fund - a.fund || b.lbc - a.lbc;
       if (sortBy === "pct") return b.pct - a.pct;
       if (sortBy === "amt") return b.amt - a.amt;
-      const tierA = a.lbc >= 2 ? 200 + a.lbc * 20 : (a.is20 && a.pct >= 12 ? 190 : 0);
-      const tierB = b.lbc >= 2 ? 200 + b.lbc * 20 : (b.is20 && b.pct >= 12 ? 190 : 0);
+      const tierA = a.lbc >= 2 ? 200 + a.lbc * 20 : (a.is20 && a.pct >= 12 ? 190 : (a.isFanbao ? 175 + (a.ct || 2) * 8 : a.isFanbaoOrMulti1B ? 150 + (a.ct || 2) * 6 : 0));
+      const tierB = b.lbc >= 2 ? 200 + b.lbc * 20 : (b.is20 && b.pct >= 12 ? 190 : (b.isFanbao ? 175 + (b.ct || 2) * 8 : b.isFanbaoOrMulti1B ? 150 + (b.ct || 2) * 6 : 0));
       return (tierB + b.totalScore) - (tierA + a.totalScore);
     });
     return list;
@@ -7611,15 +7769,16 @@
     if (!wbHit) { wbHit = list[0]; ST.wbCode = wbHit.code; }
     tb.innerHTML = list.slice(0, 120).map(s => {
       const pCol = s.pct >= 0 ? "#C83A33" : "#166D58", sel = s.code === ST.wbCode ? "selected" : "";
-      const bCls = s.lbc >= 4 ? "b-err" : s.lbc >= 2 ? "b-dark" : (s.is20 ? "b-ok" : "b-blue");
+      const bCls = s.lbc >= 4 ? "b-err" : s.lbc >= 2 ? "b-dark" : s.isFanbaoOrMulti1B ? "b-fb" : (s.is20 ? "b-ok" : "b-blue");
+      const bTxt = s.isFanbaoOrMulti1B ? (s.boardBadge || s.spanTxt) : s.spanTxt;
       const rBadge = `<span class="badge ${s.hasHardRed?"b-warn":"b-blue"}">行情评分 ${s.redScore}</span>`;
       return `<tr class="${sel}" data-wb-code="${s.code}">
         <td><b style="font-size:12.6px;">${s.name}</b> <span style="font-family:var(--font-mono);font-size:10.2px;color:var(--ink-3);">${s.code}</span><div style="font-size:10px;color:#6B7280;font-weight:700;">${s.sector} · ${s.is20?"20cm":"10cm"}</div></td>
-        <td><span class="badge ${bCls}">${s.spanTxt}</span></td>
+        <td><span class="badge ${bCls}">${bTxt}</span></td>
         <td><b style="color:${pCol};font-family:var(--font-mono);">${s.price.toFixed(2)}</b><div style="color:${pCol};font-weight:900;font-size:10.3px;font-family:var(--font-mono);">${s.pct>=0?"+":""}${s.pct.toFixed(2)}%</div></td>
         <td><b>${s.fbtStr}</b><div style="font-size:10px;color:#C83A33;font-weight:800;">${s.fund>0?`封 ${s.fund}亿`:(s.isZT?"--":"未封")}</div></td>
         <td><b>${s.amt.toFixed(1)}亿</b><div style="font-size:10px;color:#6B7280;">换 ${s.turn}%</div></td>
-        <td><span class="badge ${s.hasHardRed?"b-err":(s.lbc>=3||s.is20?"b-dark":"b-blue")}">${s.role}</span></td>
+        <td><span class="badge ${s.hasHardRed?"b-err":s.isFanbaoOrMulti1B?"b-fb":(s.lbc>=3||s.is20?"b-dark":"b-blue")}">${s.role}</span></td>
         <td>${rBadge}<div style="font-size:10px;color:#6B7280;">综 <b>${s.totalScore}</b></div></td>
       </tr>`;
     }).join("");
@@ -9173,7 +9332,7 @@
 
 
   window.LM = {
-    ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock,
+    ST, switchTab, openStockDrawerByCode, inspectCustomSearchStock, classifyMultiBoard,
     toggleWatchlist, isWatchlisted, renderSidebarWatchlist, hydrateWatchlistLiveQuotes, getWatchGroups, cycleWatchGroup,
     getJournal, renderJournal, computeAnomalyMetrics, renderMiniIntradaySvg, renderMiniKlineSvg,
     getDaySummary, renderTomorrowPlan, bootOrRefresh, ensureDayPools,
@@ -9185,7 +9344,7 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=118"></script>
+  <script src="./js/v9-engine.js?v=119"></script>
   <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
@@ -9193,7 +9352,7 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=10"></script>
-  <script src="./js/longmai-v18-indices.js?v=4"></script>
+  <script src="./js/longmai-v13.js?v=11"></script>
+  <script src="./js/longmai-v18-indices.js?v=5"></script>
 </body>
 </html>

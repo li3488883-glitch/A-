@@ -12,7 +12,7 @@
   if (window.__LM18_BOOTED) return;
   window.__LM18_BOOTED = true;
 
-  const VERSION = "v19.2";
+  const VERSION = "v19.3";
   const SEEN_KEY = "longmai_seen_version";
   const PREFS_KEY = "longmai_v19_prefs";
 
@@ -1486,7 +1486,23 @@
         <div class="v18-log-body">
           <div class="v18-log-ver current">
             <div class="v18-log-vh">
-              <b>${VERSION}（最新）· 全站底层性能架构重构（点击零卡顿 · 切页毫秒级响应）</b>
+              <b>${VERSION}（最新）· 全站识别「昨断今反 / N天M板」反包妖股（如 四川长虹 🟠 反·4天3板）</b>
+              <span>2026-12-02</span>
+            </div>
+            <ul>
+              <li><b>精准识别「昨断今反」与所有「N天M板」</b>：结合接口统计与近 10 日涨停历史池交叉验证，昨天断板今天反包自动标 <b><code>反·4天3板</code></b> / <b><code>反·3天2板</code></b>，隔日多板活口标 <b><code>5天3板</code></b>，连板二波标 <b><code>2B·5天4板</code></b>，再也不会埋没在普通首板堆里！</li>
+              <li><b>Tab 03「发酵时间轴」升级 4 档筛选与三色分层</b>：新增 <b><code>🟠 反包/多板</code></b> 一键筛选，每个时段同步统计「连板 / 反包 / 首板」，橙金高亮卡片一眼直锁反包核心。</li>
+              <li><b>全站 4 大模块同步联动</b>：Tab 03「周期龙再龙」1板格直接浮现当日反包活口（不破坏红阶梯×森林绿经典视觉）、Tab 03「看盘吧Pro天梯」1板区置顶高亮反包卡、Tab 02「明日 IF-THEN 预案」新增 <code>🟠 反包/多板</code> 专属推演策略、Tab 05「全池工作台」新增 <code>🔥 反包/多板</code> 战法预设。</li>
+            </ul>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="zbtn on" data-v18-jump="cycle">查看周期龙再龙 &amp; 时间轴 →</button>
+              <button type="button" class="zbtn" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
+            </div>
+          </div>
+
+          <div class="v18-log-ver">
+            <div class="v18-log-vh">
+              <b>v19.2 · 全站底层性能架构重构（点击零卡顿 · 切页毫秒级响应）</b>
               <span>2026-12-02</span>
             </div>
             <ul>
@@ -1495,11 +1511,6 @@
               <li><b>清除全局子树 MutationObserver 风暴 &amp; O(1) 悬停预索引</b>：修复 Tab 03 鼠标滑动一次触发 30 次全页 DOM 扫描的暗病；预索引表格列与个股轨迹，鼠标滑动丝滑跟手。</li>
               <li><b>CSS 渲染隔离 &amp; 零阻塞加载</b>：移除全局 <code>backdrop-filter</code> 与 280ms 整页位移动画，全卡片启用 <code>contain: layout style</code> + 表格行 <code>content-visibility: auto</code>；Google Fonts 改为异步加载，国内网络首屏不阻塞；后台定时器与 174KB 快照序列化改为静默空闲执行。</li>
             </ul>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <button type="button" class="zbtn on" data-v18-jump="cycle">极速体验周期龙再龙 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hero-yday">主图看昨成交前十 →</button>
-            </div>
           </div>
 
           <div class="v18-log-ver">
@@ -1555,7 +1566,7 @@
         const lm = getLM();
         if (act === "cycle") {
           lm?.switchTab?.("p03");
-          setTimeout(() => document.querySelector('#p03SubNav [data-p03-sub="cycle"]')?.click(), 80);
+          setTimeout(() => document.querySelector('#p03SubNav [data-p03-sub="ladder"]')?.click(), 80);
         } else if (act === "hero-hot" || act === "hero-yday") {
           lm?.switchTab?.("p01");
           const hid = act === "hero-hot" ? "syn_ths_hot" : "syn_top_amt_yday";

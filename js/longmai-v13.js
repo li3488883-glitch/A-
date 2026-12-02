@@ -1872,7 +1872,33 @@
     };
 
     const floorsHtml = floorNums.map(h => {
-      const rawWins = (winByFloor.get(h) || []).slice().sort((a, b) => (+a.fbt || 999999) - (+b.fbt || 999999) || (+b.fund || 0) - (+a.fund || 0));
+      const classifyMB = (x, floorH) => {
+        const c = String(x.c);
+        const u = uMap.get(c);
+        if (u && typeof u.boardBadge === "string") {
+          return { isFanbao: !!u.isFanbao, isMultiBoard: !!u.isMultiBoard, isFb1B: !!u.isFanbaoOrMulti1B, badge: u.boardBadge, days: u.days || floorH, ct: u.ct || floorH };
+        }
+        const lmCls = lm?.classifyMultiBoard?.(c, floorH, x.zttj?.days, x.zttj?.ct, ymd);
+        if (lmCls) {
+          return { isFanbao: lmCls.isFanbao, isMultiBoard: lmCls.isMultiBoard, isFb1B: lmCls.isFanbaoOrMulti1B, badge: lmCls.boardBadge, days: lmCls.days, ct: lmCls.ct };
+        }
+        const days = Math.max(floorH, +(x.zttj?.days) || floorH);
+        const ct = Math.max(floorH, +(x.zttj?.ct) || floorH);
+        const isMultiBoard = ct >= 2 && days > floorH;
+        const isFanbao = floorH === 1 && isMultiBoard && ((days === 3 && ct === 2) || (days === 4 && ct === 3) || (days === 5 && ct === 4));
+        const badge = floorH >= 2 ? (isMultiBoard ? `${floorH}B·${days}天${ct}板` : `${floorH}B`) : (isFanbao ? `反·${days}天${ct}板` : isMultiBoard ? `${days}天${ct}板` : "首板");
+        return { isFanbao, isMultiBoard, isFb1B: floorH === 1 && isMultiBoard, badge, days, ct };
+      };
+      const rawWins = (winByFloor.get(h) || []).slice().sort((a, b) => {
+        if (h === 1) {
+          const ma = classifyMB(a, 1), mb = classifyMB(b, 1);
+          const pa = ma.isFanbao ? 2 : ma.isFb1B ? 1 : 0;
+          const pb = mb.isFanbao ? 2 : mb.isFb1B ? 1 : 0;
+          if (pb !== pa) return pb - pa;
+          if (mb.ct !== ma.ct) return mb.ct - ma.ct;
+        }
+        return (+a.fbt || 999999) - (+b.fbt || 999999) || (+b.fund || 0) - (+a.fund || 0);
+      });
       const rawFails = h >= 2 ? (failByFloor.get(h) || []).slice() : [];
 
       const failItems = rawFails.map(x => {
@@ -1914,14 +1940,21 @@
         const is20 = c.startsWith("300") || c.startsWith("301") || c.startsWith("688");
         const isYizi = fbt > 0 && fbt <= 92600 && zbc === 0;
         const isT = fbt > 0 && fbt <= 92600 && zbc > 0;
-        const tagTxt = h === 1 ? (is20 ? "20cm首板" : isYizi ? "一字首板" : "首板")
-          : isYizi ? "一字板" : isT ? "T字板" : is20 ? "20cm板" : "换手板";
-        const tagCls = h === 1 ? "kp-tag-1b" : isYizi ? "kp-tag-yizi" : "kp-tag-turn";
+        const mb = classifyMB(x, h);
+        const tagTxt = mb.isFb1B
+          ? mb.badge
+          : h === 1
+            ? (is20 ? "20cm首板" : isYizi ? "一字首板" : "首板")
+            : mb.isMultiBoard
+              ? `${mb.days}天${mb.ct}板`
+              : isYizi ? "一字板" : isT ? "T字板" : is20 ? "20cm板" : "换手板";
+        const tagCls = mb.isFb1B ? "kp-tag-fb" : h === 1 ? "kp-tag-1b" : isYizi ? "kp-tag-yizi" : "kp-tag-turn";
+        const cardCls = mb.isFb1B ? "kp-win-fb" : (h === 1 ? "kp-win-1b" : "kp-win");
         const theme = plateOf(c, x.hybk);
         const fundYi = ((+x.fund || 0) / 1e8).toFixed(2);
         const hitCls = actTh && theme === actTh ? "kp-hit" : "";
         return `
-          <div class="kp-card ${h === 1 ? "kp-win-1b" : "kp-win"} ${hitCls}" data-kp-code="${c}" data-kp-name="${esc(x.n || c)}" title="${esc(x.n)} ${c} · 首封 ${fmtFbt(fbt)} · 封单 ${fundYi}亿 · ${esc(theme)}">
+          <div class="kp-card ${cardCls} ${hitCls}" data-kp-code="${c}" data-kp-name="${esc(x.n || c)}" title="${esc(x.n)} ${c} · ${mb.badge} · 首封 ${fmtFbt(fbt)} · 封单 ${fundYi}亿 · ${esc(theme)}">
             <div class="kp-top-row">
               <span class="kp-tag ${tagCls}">${tagTxt}</span>
               <span class="kp-time">${fmtFbt(fbt)}</span>

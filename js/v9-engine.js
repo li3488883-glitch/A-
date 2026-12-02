@@ -1207,8 +1207,11 @@
 
   async function renderIntradayTimelineAndNews(el) {
     const allZts = LM.ST.unifiedStocks.filter(s => s.isZT).sort((a, b) => (a.fbt || 999999) - (b.fbt || 999999));
-    const cnt1B = allZts.filter(s => (s.lbc || 1) === 1).length;
-    const cntLB = allZts.length - cnt1B;
+    const isFbItem = (s) => !!(s.isFanbaoOrMulti1B || ((s.lbc || 1) === 1 && s.ct >= 2 && s.days > 1));
+    const isLbItem = (s) => (s.lbc || 1) >= 2;
+    const cntLB = allZts.filter(isLbItem).length;
+    const cntFB = allZts.filter(isFbItem).length;
+    const cnt1B = allZts.length - cntLB - cntFB;
     if (!V9.intraFilter) V9.intraFilter = "all";
     if (V9.intraQuery == null) V9.intraQuery = "";
     const q = String(V9.intraQuery || "").trim().toLowerCase();
@@ -1216,11 +1219,13 @@
     const plateOf = (s) => V9.cleanPlate(s.code, s.sector);
 
     const zts = allZts.filter(s => {
-      if (V9.intraFilter === "1b" && (s.lbc || 1) !== 1) return false;
-      if (V9.intraFilter === "2b" && (s.lbc || 1) < 2) return false;
+      if (V9.intraFilter === "2b" && !isLbItem(s)) return false;
+      if (V9.intraFilter === "fb" && !isFbItem(s)) return false;
+      if (V9.intraFilter === "1b" && (isLbItem(s) || isFbItem(s))) return false;
       if (q) {
         const pl = plateOf(s).toLowerCase();
-        if (!s.name.toLowerCase().includes(q) && !s.code.includes(q) && !pl.includes(q) && !(s.sector || "").toLowerCase().includes(q)) return false;
+        const bt = String(s.boardBadge || s.spanTxt || "").toLowerCase();
+        if (!s.name.toLowerCase().includes(q) && !s.code.includes(q) && !pl.includes(q) && !(s.sector || "").toLowerCase().includes(q) && !bt.includes(q)) return false;
       }
       return true;
     });
@@ -1236,44 +1241,66 @@
     const resealRadar = LM.ST.unifiedStocks.filter(s => s.blewBoard && s.pct >= 4.5).sort((a, b) => b.pct - a.pct).slice(0, 8);
     const weakSeal = LM.ST.unifiedStocks.filter(s => s.isZT && s.lbc >= 2 && s.fund > 0 && s.fund < 0.35).sort((a, b) => a.fund - b.fund).slice(0, 6);
 
-    if (!V9.newsList.length) {
-      try {
-        const j = await fetchJsonp(`https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=16&req_trace=${Date.now()}`, 5500, "callback");
-        V9.newsList = j?.data?.fastNewsList || [];
-      } catch {}
-      if (!V9.newsList.length) {
+    const renderNewsRowsHtml = () => V9.newsList.length ? V9.newsList.map(n => {
+      const stkTags = (n.stockList || []).filter(x => /^[01]\.(00|30|60|68)/.test(x)).slice(0, 4).map(sec => {
+        const c6 = sec.split(".")[1];
+        return `<button type="button" class="tsort" data-custom-stock="${c6}|${c6}" style="font-size:9.8px;padding:1.5px 6px;">${c6} ↗</button>`;
+      }).join("");
+      return `<div style="padding:8px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.5px;line-height:1.55;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${(n.showTime || "").slice(5, 16)}</span>
+          ${stkTags ? `<span style="display:flex;gap:4px;">${stkTags}</span>` : ""}
+        </div>
+        ${window.LongMaiDisclosures.renderNews(n)}
+      </div>`;
+    }).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">${V9._newsFetching ? "正在同步 7×24 实时电报…" : '暂未读取到快讯。可刷新，或在东方财富查看。 <a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">打开快讯</a>'}</div>`;
+
+    if (!V9.newsList.length && !V9._newsFetching) {
+      V9._newsFetching = true;
+      (async () => {
         try {
-          const sj = await fetchJsonp("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=16&zhibo_id=152&tag_id=0&dire=f&dpc=1", 5500, "callback");
-          const sList = sj?.result?.data?.feed?.list || [];
-          V9.newsList = sList.map(x => ({
-            code: "",
-            title: String(x.rich_text || "").replace(/<[^>]+>/g, "").slice(0, 120),
-            summary: String(x.rich_text || "").replace(/<[^>]+>/g, ""),
-            showTime: x.create_time || "",
-            stockList: []
-          })).filter(x => x.title);
+          const j = await fetchJsonp(`https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=16&req_trace=${Date.now()}`, 5500, "callback");
+          V9.newsList = j?.data?.fastNewsList || [];
         } catch {}
-      }
+        if (!V9.newsList.length) {
+          try {
+            const sj = await fetchJsonp("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=16&zhibo_id=152&tag_id=0&dire=f&dpc=1", 5500, "callback");
+            const sList = sj?.result?.data?.feed?.list || [];
+            V9.newsList = sList.map(x => ({
+              code: "",
+              title: String(x.rich_text || "").replace(/<[^>]+>/g, "").slice(0, 120),
+              summary: String(x.rich_text || "").replace(/<[^>]+>/g, ""),
+              showTime: x.create_time || "",
+              stockList: []
+            })).filter(x => x.title);
+          } catch {}
+        }
+        V9._newsFetching = false;
+        const nb = document.getElementById("tlNewsListHost");
+        if (nb) nb.innerHTML = renderNewsRowsHtml();
+      })();
     }
 
     el.innerHTML = `
       <div class="rj-grid">
         <div class="glass-card" style="display:flex;flex-direction:column;gap:11px;">
           <div class="card-h" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
-            <span>盘中题材发酵时间轴（100% 全量还原连板 + 首板 · 精确到分钟）</span>
-            <span class="badge b-dark">共 ${allZts.length} 涨停 · ${cntLB}连板 / ${cnt1B}首板</span>
+            <span>盘中题材发酵时间轴（100% 全量还原连板 + 昨断今反/多板 + 纯首板 · 精确到分钟）</span>
+            <span class="badge b-dark">共 ${allZts.length} 涨停 · ${cntLB}连板 / ${cntFB}反包 / ${cnt1B}首板</span>
           </div>
           <div class="tl-toolbar">
             <div class="tl-filter-seg">
               <button class="zbtn ${V9.intraFilter==="all"?"on":""}" data-tl-filter="all" type="button">全部涨停 (${allZts.length})</button>
               <button class="zbtn ${V9.intraFilter==="2b"?"on":""}" data-tl-filter="2b" type="button" style="${V9.intraFilter==="2b"?"":"color:#C8232C;"}">🔴 仅看连板 (${cntLB})</button>
-              <button class="zbtn ${V9.intraFilter==="1b"?"on":""}" data-tl-filter="1b" type="button" style="${V9.intraFilter==="1b"?"":"color:#2563EB;"}">🔵 仅看首板 (${cnt1B})</button>
+              <button class="zbtn ${V9.intraFilter==="fb"?"on":""}" data-tl-filter="fb" type="button" style="${V9.intraFilter==="fb"?"":"color:#EA580C;font-weight:800;"}">🟠 反包/多板 (${cntFB})</button>
+              <button class="zbtn ${V9.intraFilter==="1b"?"on":""}" data-tl-filter="1b" type="button" style="${V9.intraFilter==="1b"?"":"color:#2563EB;"}">🔵 纯首板 (${cnt1B})</button>
             </div>
-            <input class="tl-search" id="tlSearchInput" type="text" value="${V9.intraQuery.replace(/"/g, "&quot;")}" placeholder="筛选股名/题材，如 西昌电力" />
+            <input class="tl-search" id="tlSearchInput" type="text" value="${V9.intraQuery.replace(/"/g, "&quot;")}" placeholder="筛选股名/题材/反包，如 四川长虹" />
           </div>
           ${buckets.map(bk => {
-            const nLb = bk.list.filter(s => (s.lbc || 1) >= 2).length;
-            const n1b = bk.list.length - nLb;
+            const nLb = bk.list.filter(isLbItem).length;
+            const nFb = bk.list.filter(isFbItem).length;
+            const n1b = bk.list.length - nLb - nFb;
             const thCnt = new Map();
             bk.list.forEach(s => { const p = plateOf(s); thCnt.set(p, (thCnt.get(p) || 0) + 1); });
             const topTh = [...thCnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -1282,19 +1309,24 @@
               <div class="tl-bk-head">
                 <div style="font-size:11.6px;font-weight:800;color:var(--ink-1);">
                   ${bk.lbl}
-                  <span style="color:var(--ink-3);font-weight:600;margin-left:4px;">(共 ${bk.list.length} 只 · <b style="color:#C8232C;">${nLb}连板</b> / <b style="color:#2563EB;">${n1b}首板</b>)</span>
+                  <span style="color:var(--ink-3);font-weight:600;margin-left:4px;">(共 ${bk.list.length} 只 · <b style="color:#C8232C;">${nLb}连板</b>${nFb ? ` / <b style="color:#EA580C;">${nFb}反包</b>` : ""} / <b style="color:#2563EB;">${n1b}首板</b>)</span>
                 </div>
                 ${topTh.length ? `<div class="tl-bk-themes">${topTh.map(([t, c]) => `<span class="badge b-blue" style="font-size:9.5px;padding:1px 6px;">${t}(${c})</span>`).join("")}</div>` : ""}
               </div>
               <div class="tl-chip-wrap">
                 ${bk.list.length ? bk.list.map(s => {
-                  const isLB = (s.lbc || 1) >= 2;
+                  const isLB = isLbItem(s);
+                  const isFB = !isLB && isFbItem(s);
                   const pl = plateOf(s);
+                  const chipCls = isLB ? "tl-chip-lb" : isFB ? "tl-chip-fb" : "tl-chip-1b";
+                  const btagCls = isLB ? "tl-btag-lb" : isFB ? "tl-btag-fb" : "tl-btag-1b";
+                  const badgeTxt = s.boardBadge || (isLB ? `${s.lbc}B` : (isFB ? (s.isFanbao ? `反·${s.days}天${s.ct}板` : `${s.days}天${s.ct}板`) : "首板"));
+                  const tipRole = isFB ? (s.isFanbao ? `昨断今反 · ${s.spanTxt}` : `多板活口 · ${s.spanTxt}`) : (isLB ? s.spanTxt : "首板");
                   return `
-                  <button class="tl-chip ${isLB ? "tl-chip-lb" : "tl-chip-1b"}" data-open-code="${s.code}" type="button" title="${s.name} ${s.code} · 首封 ${s.fbtStr} · ${isLB ? s.spanTxt : "首板"} · ${pl}">
+                  <button class="tl-chip ${chipCls}" data-open-code="${s.code}" type="button" title="${s.name} ${s.code} · 首封 ${s.fbtStr} · ${tipRole} · ${pl}">
                     <span class="tl-time">${s.fbtStr}</span>
                     <span>${s.name}</span>
-                    <span class="tl-btag ${isLB ? "tl-btag-lb" : "tl-btag-1b"}">${isLB ? s.lbc + "B" : "首板"}</span>
+                    <span class="tl-btag ${btagCls}">${badgeTxt}</span>
                     <span class="tl-plate">${pl.slice(0, 6)}</span>
                   </button>`;
                 }).join("") : `<span style="font-size:11px;color:var(--ink-3);">该时段无匹配涨停</span>`}
@@ -1329,20 +1361,8 @@
             <span>东方财富 7×24 财经快讯</span>
             <button class="zbtn" id="btnReloadNews" type="button">↻ 刷新快讯</button>
           </div>
-          <div style="max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
-            ${V9.newsList.length ? V9.newsList.map(n => {
-              const stkTags = (n.stockList || []).filter(x => /^[01]\.(00|30|60|68)/.test(x)).slice(0, 4).map(sec => {
-                const c6 = sec.split(".")[1];
-                return `<button type="button" class="tsort" data-custom-stock="${c6}|${c6}" style="font-size:9.8px;padding:1.5px 6px;">${c6} ↗</button>`;
-              }).join("");
-              return `<div style="padding:8px 10px;border-radius:8px;background:var(--muted-2);border:1px solid var(--border);font-size:11.5px;line-height:1.55;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
-                  <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);">${(n.showTime || "").slice(5, 16)}</span>
-                  ${stkTags ? `<span style="display:flex;gap:4px;">${stkTags}</span>` : ""}
-                </div>
-                ${window.LongMaiDisclosures.renderNews(n)}
-              </div>`;
-            }).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:16px;text-align:center;">暂未读取到快讯。可刷新，或在东方财富查看。 <a href="https://kuaixun.eastmoney.com/" target="_blank" rel="noopener noreferrer">打开快讯</a></div>`}
+          <div id="tlNewsListHost" style="max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
+            ${renderNewsRowsHtml()}
           </div>
         </div>
       </div>
