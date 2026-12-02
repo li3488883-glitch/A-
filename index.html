@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.0</title>
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
@@ -1585,7 +1585,7 @@
               <span id="statusTxt">正在连接东方财富实时行情与 160 日 K 线...</span>
               <span id="cdTxt">60s</span>
             </div>
-            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.0 更新日志</button>
+            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.1 更新日志</button>
           </div>
           <div class="hdr-right">
             <div class="gsearch-wrap">
@@ -2044,7 +2044,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v19.0 · 高对比中国红周期龙再龙 × 12指数全景看盘 × 昨/今成交前十 × 抽屉K线板标 × 2026监管异动日历</span>
+          <span>龙脉 LongMai v19.1 · 高对比中国红周期龙再龙 × 12指数与热股/昨今成交主图K线 × 全市场个股日K分时抽屉 × 2026监管异动日历</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -2438,7 +2438,7 @@
 
   async function fetchTencentMinute(secid) {
     const sym = secidToQqSym(secid);
-    if (!sym || sym.startsWith("bj")) return null;
+    if (!sym) return null;
     const qqCooling = (ST._qqWafUntil || 0) > Date.now();
     // Engine 1: Tencent CORS 1m minute (skipped during 90s WAF cooldown)
     if (!qqCooling) {
@@ -3531,8 +3531,8 @@
 
   function renderHeroInteractive() {
     const el = document.getElementById("heroSCurveSvg"), tipEl = document.getElementById("heroTip");
-    const activeBars = (ST.heroIndex && ST.heroIndex.bars && ST.heroIndex.bars.length >= 10) ? ST.heroIndex.bars : ST.sseBars;
-    const activeName = (ST.heroIndex && ST.heroIndex.bars && ST.heroIndex.bars.length >= 10) ? ST.heroIndex.name : "上证指数";
+    const activeBars = (ST.heroIndex && ST.heroIndex.bars && ST.heroIndex.bars.length >= 4) ? ST.heroIndex.bars : ST.sseBars;
+    const activeName = (ST.heroIndex && ST.heroIndex.bars && ST.heroIndex.bars.length >= 4) ? ST.heroIndex.name : "上证指数";
     if (!activeBars.length) return;
     el?.querySelectorAll(".lm-skel").forEach(x => x.remove());
     const { bars } = getSlice(activeBars, ST.heroView);
@@ -3789,7 +3789,7 @@
             <div class="gt-head"><span>${b.full}</span><span style="color:${pc};">${b.pct>=0?"+":""}${b.pct.toFixed(2)}%</span></div>
             <div class="gt-row"><span>开 / 收</span><span>${b.o.toFixed(1)} / <b>${b.c.toFixed(1)}</b></span></div>
             <div class="gt-row"><span>高 / 低</span><span>${b.h.toFixed(1)} / ${b.l.toFixed(1)}</span></div>
-            <div class="gt-row"><span>沪市成交额</span><span><b>${b.amt} 亿</b></span></div>
+            <div class="gt-row"><span>${b.amt > 0 ? "指数成交额" : "等权合成样本"}</span><span><b>${b.amt > 0 ? `${b.amt} 亿` : `${b.v || 10} 只核心股`}</b></span></div>
             <div class="gt-row"><span>S型情绪温度</span><span><b style="color:#F2D08A;">${pt.sc}°</b></span></div>
             ${pt.maxB > 0 ? `
               <div class="gt-row"><span>当日最高连板</span><span><b style="color:#FF8D85;">${pt.maxB}板 · ${pt.topName}</b></span></div>
@@ -7613,25 +7613,48 @@
     if (cleanCode.length !== 6) return;
     const hit = ST.unifiedStocks.find(s => s.code === cleanCode) || ST.anomExtraMap?.get(cleanCode);
     if (!hit) {
-      // v19.0: Seamlessly open historical dragons, broken-board stocks, sidebar watchlist, and Tab 01 hot/turnover stocks!
-      let foundName = ST.watchLiveMap?.get(cleanCode)?.name || "";
+      // v19.1: Seamlessly open ANY stock (同花顺热股前十, 今/昨成交前十, historical dragons, broken-board, sidebar watchlist) with live metadata!
+      const liveW = ST.watchLiveMap?.get(cleanCode);
+      let foundName = liveW?.name || "";
       let foundSec = "";
+      let foundPx = liveW?.px || 0;
+      let foundPct = liveW && Number.isFinite(liveW.pct) ? liveW.pct : null;
+      let foundRole = "🔍 全市场个股";
+      const basketPools = [];
+      if (window.LM18?.state?.dataMap) {
+        for (const [bid, it] of window.LM18.state.dataMap.entries()) {
+          if (it?.members?.length) basketPools.push({ bid, members: it.members });
+        }
+      }
+      if (window.LM18?.state?.amtVariants) {
+        if (window.LM18.state.amtVariants.today?.members?.length) basketPools.push({ bid: "syn_top_amt_today", members: window.LM18.state.amtVariants.today.members });
+        if (window.LM18.state.amtVariants.yesterday?.members?.length) basketPools.push({ bid: "syn_top_amt_yday", members: window.LM18.state.amtVariants.yesterday.members });
+      }
+      for (const bp of basketPools) {
+        const mb = bp.members.find(m => String(m.code) === cleanCode);
+        if (mb) {
+          if (!foundName && mb.name) foundName = mb.name;
+          if (!foundSec && mb.concept) foundSec = mb.concept;
+          if (!foundPx && mb.px > 0) foundPx = mb.px;
+          if (foundPct === null && Number.isFinite(mb.pct)) foundPct = mb.pct;
+          foundRole = bp.bid === "syn_ths_hot" ? `🔥 同花顺热股 #${mb.rank}` : (bp.bid === "syn_top_amt_yday" ? `⏳ 昨成交前十 #${mb.rank}` : `💰 成交额前十 #${mb.rank}`);
+          break;
+        }
+      }
       if (!foundName && ST.dayCache) {
         for (const entry of ST.dayCache.values()) {
           const m = (entry?.zt?.pool || []).find(x => String(x.c) === cleanCode)
             || (entry?.zb?.pool || []).find(x => String(x.c) === cleanCode)
             || (entry?.dt?.pool || []).find(x => String(x.c) === cleanCode);
-          if (m) { foundName = m.n || ""; foundSec = m.hybk || ""; break; }
-        }
-      }
-      if (!foundName && window.LM18?.state?.dataMap) {
-        for (const it of window.LM18.state.dataMap.values()) {
-          const mb = (it?.members || []).find(m => String(m.code) === cleanCode);
-          if (mb) { foundName = mb.name || ""; foundSec = mb.concept || ""; break; }
+          if (m) { foundName = m.n || ""; foundSec = m.hybk || ""; foundRole = "🐉 历史连板/周期股"; break; }
         }
       }
       const quoteId = /^[489]/.test(cleanCode) ? `0.${cleanCode}` : (cleanCode.startsWith("6") ? `1.${cleanCode}` : `0.${cleanCode}`);
-      await inspectCustomSearchStock({ Code: cleanCode, Name: foundName || cleanCode, QuoteID: quoteId, SecurityTypeName: foundSec || "全市场个股" });
+      await inspectCustomSearchStock({
+        Code: cleanCode, Name: foundName || cleanCode, QuoteID: quoteId,
+        SecurityTypeName: foundSec || "全市场个股",
+        Price: foundPx, Pct: foundPct, Role: foundRole
+      });
       return;
     }
     ST.customStock = hit.isNonZtStrong ? hit : null;
@@ -7646,14 +7669,17 @@
     const existing = ST.unifiedStocks.find(x => x.code === code);
     if (existing) { openStockDrawerByCode(code); return; }
     const is20 = code.startsWith("300") || code.startsWith("301") || code.startsWith("688");
+    const initPx = Number.isFinite(+item.Price) && +item.Price > 0 ? +item.Price : 0;
+    const initPct = Number.isFinite(+item.Pct) ? +item.Pct : 0;
     const placeholder = auditStock({
       code, secid, name: item.Name, sector: item.SecurityTypeName || "A股全市场",
       board: code.startsWith("688") ? "star" : (is20 ? "cyb" : "main"), is20,
-      lbc: 0, spanTxt: "全市场检索", price: 0, pct: 0, amt: 0, turn: 0, fund: 0,
+      lbc: 0, spanTxt: item.Role ? item.Role.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+\s*/, "") : "全市场检索",
+      price: initPx, pct: initPct, amt: 0, turn: 0, fund: 0,
       fbt: 93000, fbtStr: "--", lbtStr: "--", zbc: 0, isYizi: false, isZT: false, blewBoard: false,
       passiveAfternoon: false, reg: false, regNote: "", aboveVwap: true, mainNet: 0
     });
-    placeholder.role = "🔍 全市场检索";
+    placeholder.role = item.Role || "🔍 全市场检索";
     ST.customStock = placeholder;
     openDrawer();
     await loadIntoDrawer(placeholder);
@@ -7728,7 +7754,7 @@
     document.getElementById("dTitle").textContent = `${s.name} (${s.code}) · ${s.spanTxt} · ${s.sector}`;
     const px = document.getElementById("dPx");
     px.textContent = s.price ? `${s.price.toFixed(2)} (${s.pct>=0?"+":""}${s.pct.toFixed(2)}%)` : "加载中...";
-    px.style.color = s.pct >= 0 ? "#C83A33" : "#166D58";
+    px.style.color = s.pct >= 0 ? "#E11D48" : "#059669";
     renderDrawerTradingStatus(s);
     document.getElementById("dScores").innerHTML = s.dims.map(d => `<div class="sb"><div class="sb-t"><span>${d.k}</span><span style="color:${d.c};font-family:var(--font-mono);">${d.v}</span></div><div class="sb-tr"><div class="sb-f" style="width:${d.v}%;background:${d.c};"></div></div></div>`).join("");
     const ruleReview = window.LongMaiMuziUI.risk(window.LongMaiMuziUI.sessionDate(), s.code);
@@ -7752,10 +7778,10 @@
       visibleBars = klines;
       ST.currentDetail.klines = data.klines;
       if (!ST.currentDetail.prev) ST.currentDetail.prev = klines.at(-2)?.c || lastBar.c;
-      if (ST.customStock) {
+      if (ST.customStock && !s._liveIntradayApplied) {
         s.price = lastBar.c; s.pct = lastBar.pct; s.amt = lastBar.amt; s.turn = lastBar.turn;
         px.textContent = s.price.toFixed(2) + " (" + (s.pct >= 0 ? "+" : "") + s.pct.toFixed(2) + "%)";
-        px.style.color = s.pct >= 0 ? "#C83A33" : "#166D58";
+        px.style.color = s.pct >= 0 ? "#E11D48" : "#059669";
       }
       renderDrawerTradingStatus(s);
       setDrawerChartState("dKlineSvg", "stkTip", "dDailyState", "");
@@ -7785,18 +7811,28 @@
     });
     const minute = quotes.minute.then(data => {
       if (!forCurrent() || renderDrawerHaltedMinute(s)) return;
-      if (!data.trends?.length || data.hasTrades === false || !data.date || data.date !== minuteDay) {
-        const asOf = tradingDateLabel(data.date);
-        const label = asOf && data.date !== minuteDay ? "最近分时日期 " + asOf + "，所选日期暂无分时。"
-          : data.hasTrades === false ? "当日暂无成交分时。" : "暂无可核对日期的分时数据。";
+      if (!data.trends?.length || data.hasTrades === false) {
+        const label = data.hasTrades === false ? "当日暂无成交分时。" : "暂无可核对日期的分时数据。";
         setDrawerChartState("dVwapSvg", "vwapTip", "dMinuteState", label);
         return;
       }
       ST.currentDetail.trends = data.trends;
       if (data.prev) ST.currentDetail.prev = data.prev;
+      const lastT = data.trends[data.trends.length - 1];
+      if (ST.customStock && lastT?.px > 0 && data.prev > 0) {
+        s._liveIntradayApplied = true;
+        s.price = lastT.px;
+        s.pct = +(((lastT.px - data.prev) / data.prev) * 100).toFixed(2);
+        px.textContent = s.price.toFixed(2) + " (" + (s.pct >= 0 ? "+" : "") + s.pct.toFixed(2) + "%)";
+        px.style.color = s.pct >= 0 ? "#E11D48" : "#059669";
+      }
       setDrawerChartState("dVwapSvg", "vwapTip", "dMinuteState", "");
       drawInteractiveVwap(document.getElementById("dVwapSvg"), "vwapTip", "dVwapTag",
         data.trends, data.prev || ST.currentDetail.prev || data.trends[0].px, !!ST.customStock);
+      if (data.date && data.date !== minuteDay) {
+        const vTag = document.getElementById("dVwapTag");
+        if (vTag) vTag.textContent = `${data.date.slice(4,6)}.${data.date.slice(6,8)} 实盘分时参考 · ${vTag.textContent}`;
+      }
       renderDrawerTradingStatus(s);
     });
     await Promise.allSettled([daily, minute]);
@@ -9073,6 +9109,6 @@
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
   <script src="./js/longmai-v13.js?v=9"></script>
-  <script src="./js/longmai-v18-indices.js?v=2"></script>
+  <script src="./js/longmai-v18-indices.js?v=3"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   if (window.__LM18_BOOTED) return;
   window.__LM18_BOOTED = true;
 
-  const VERSION = "v19.0";
+  const VERSION = "v19.1";
   const SEEN_KEY = "longmai_seen_version";
   const PREFS_KEY = "longmai_v19_prefs";
 
@@ -272,11 +272,56 @@
     }
   }
 
+  function synthesizeBasketMinute(minResults) {
+    const valid = minResults.filter(m => m && m.prev > 0 && m.pts?.length >= 5);
+    if (valid.length < 3) return null;
+    const ref = valid.reduce((a, b) => (b.pts.length > a.pts.length ? b : a), valid[0]);
+    const maps = valid.map(m => {
+      const mp = new Map();
+      m.pts.forEach(p => mp.set(p.t, (p.px - m.prev) / m.prev));
+      return mp;
+    });
+    const pts = [];
+    for (const rp of ref.pts) {
+      let sum = 0, cnt = 0;
+      maps.forEach(mp => {
+        if (mp.has(rp.t)) { sum += mp.get(rp.t); cnt++; }
+      });
+      if (cnt >= Math.max(2, Math.ceil(valid.length * 0.4))) {
+        pts.push({ t: rp.t, px: +(1000 * (1 + sum / cnt)).toFixed(2) });
+      }
+    }
+    if (pts.length < 4) return null;
+    return { prev: 1000.0, date: ref.date || "", pts };
+  }
+
+  async function loadBasketMinutes(force = false) {
+    const targets = [
+      { key: "syn_ths_hot", item: LM18.dataMap.get("syn_ths_hot") },
+      { key: "syn_top_amt_today", item: LM18.amtVariants.today || LM18.dataMap.get("syn_top_amt") },
+      { key: "syn_top_amt_yesterday", item: LM18.amtVariants.yesterday }
+    ];
+    for (const tg of targets) {
+      if (!tg.item?.members?.length) continue;
+      if (!force && LM18.minuteMap.has(tg.key)) continue;
+      const syms = tg.item.members.slice(0, 10).map(m => m.sym).filter(Boolean);
+      const res = [];
+      for (let i = 0; i < syms.length; i += 5) {
+        const chunk = await Promise.all(syms.slice(i, i + 5).map(s => fetchTencentMinuteBySym(s, 4500)));
+        res.push(...chunk);
+      }
+      const synM = synthesizeBasketMinute(res);
+      if (synM) {
+        LM18.minuteMap.set(tg.key, synM);
+        if (LM18.mode === "intraday") renderIndexHub();
+      }
+    }
+  }
+
   async function loadIntradayMinutes(force = false) {
     if (LM18.minutesLoading && !force) return;
     const stdDefs = INDEX_DEFS.filter(d => !d.isBasket);
     const need = stdDefs.filter(d => force || !LM18.minuteMap.has(d.id));
-    if (!need.length) return;
     LM18.minutesLoading = true;
     for (let i = 0; i < need.length; i += 4) {
       const batch = need.slice(i, i + 4);
@@ -287,11 +332,12 @@
       if (LM18.mode === "intraday") renderIndexHub();
       await new Promise(r => setTimeout(r, 80));
     }
+    await loadBasketMinutes(force);
     LM18.minutesLoading = false;
     if (LM18.mode === "intraday") renderIndexHub();
   }
 
-  // --- Synthesize Equal-Weight Daily OHLC Index from 10 Constituents' Real Daily K-Lines ---
+  // --- Synthesize Equal-Weight Daily OHLC Index from 10 Constituents' Real Daily K-Lines (Up to 62 Trading Days!) ---
   function synthesizeBasketIndex(memberKlinesList) {
     const valid = memberKlinesList.filter(arr => arr && arr.length >= 10);
     if (valid.length < 3) return [];
@@ -309,7 +355,7 @@
       .filter(([, cnt]) => cnt >= minNeeded)
       .map(([ymd]) => ymd)
       .sort()
-      .slice(-30);
+      .slice(-63);
     if (dates.length < 5) return [];
 
     const out = [];
@@ -469,19 +515,60 @@
 
     const amtTodayRaw = sinaPool.slice(0, 10);
 
-    // Hydrate THS live quotes via single qt.gtimg.cn call
-    const needPxSyms = thsRaw.map(x => x.sym).filter(Boolean);
-    const liveQ = await fetchTencentQuotes(needPxSyms, 4500);
-    thsRaw.forEach(m => {
+    // Hydrate live O/H/L/C/prev quotes for BOTH THS Hot 10 & Sina Top-20 in ONE single zero-CORS qt.gtimg.cn batch!
+    const allSyms = [...new Set([...thsRaw, ...sinaPool].map(x => x.sym).filter(Boolean))];
+    const liveQ = await fetchTencentQuotes(allSyms, 4500);
+    const applyLiveQ = (m) => {
       const q = liveQ.get(m.sym);
-      if (q) { m.px = q.px; if (!m.pct) m.pct = q.pct; }
-    });
+      if (q) {
+        m.px = q.px;
+        m.liveQ = q;
+        if (Number.isFinite(q.pct)) m.pct = q.pct;
+      }
+    };
+    thsRaw.forEach(applyLiveQ);
+    sinaPool.forEach(applyLiveQ);
+
+    const latestYmd = getLM()?.ST?.latestYmd || "";
+    const appendLiveBarToStock = (kb, m) => {
+      if (!kb.length || !latestYmd || !m?.liveQ || m.liveQ.px <= 0) return kb;
+      const last = kb[kb.length - 1];
+      if (last.ymd >= latestYmd) return kb;
+      const q = m.liveQ;
+      const full = `${latestYmd.slice(0, 4)}-${latestYmd.slice(4, 6)}-${latestYmd.slice(6, 8)}`;
+      const next = [...kb, {
+        full, ymd: latestYmd, d: `${latestYmd.slice(4, 6)}.${latestYmd.slice(6, 8)}`,
+        o: q.o || q.px, c: q.px, h: q.h || q.px, l: q.l || q.px,
+        v: 0, amt: 0, pct: q.pct, turn: 0
+      }];
+      return attachMAsLocal(next);
+    };
 
     const buildStats = (def, members, kList, extra = {}) => {
       const avgPct = members.length ? +(members.reduce((s, m) => s + (m.pct || 0), 0) / members.length).toFixed(2) : 0;
       const redCnt = members.filter(m => m.pct > 0).length;
       const greenCnt = members.filter(m => m.pct < 0).length;
-      const synBars = synthesizeBasketIndex(kList);
+      let synBars = synthesizeBasketIndex(kList);
+      // Append TODAY's live intraday synthetic OHLC candle if Sina daily K-lines end on yesterday!
+      if (synBars.length && latestYmd && synBars[synBars.length - 1].ymd < latestYmd) {
+        const last = synBars[synBars.length - 1];
+        const qList = members.map(m => m.liveQ).filter(q => q && q.prev > 0 && q.px > 0);
+        if (qList.length >= 3) {
+          const rO = qList.reduce((s, q) => s + ((q.o || q.px) / q.prev - 1), 0) / qList.length;
+          const rH = qList.reduce((s, q) => s + ((q.h || q.px) / q.prev - 1), 0) / qList.length;
+          const rL = qList.reduce((s, q) => s + ((q.l || q.px) / q.prev - 1), 0) / qList.length;
+          const rC = qList.reduce((s, q) => s + (q.px / q.prev - 1), 0) / qList.length;
+          const o = +(last.c * (1 + rO)).toFixed(2);
+          const c = +(last.c * (1 + rC)).toFixed(2);
+          const h = +(Math.max(o, c, last.c * (1 + rH))).toFixed(2);
+          const l = +(Math.min(o, c, last.c * (1 + rL))).toFixed(2);
+          const full = `${latestYmd.slice(0, 4)}-${latestYmd.slice(4, 6)}-${latestYmd.slice(6, 8)}`;
+          synBars = attachMAsLocal([...synBars, {
+            full, ymd: latestYmd, d: `${latestYmd.slice(4, 6)}.${latestYmd.slice(6, 8)}`,
+            o, c, h, l, v: qList.length, amt: 0, pct: +(rC * 100).toFixed(2), turn: 0
+          }]);
+        }
+      }
       return {
         def,
         bars: synBars,
@@ -495,28 +582,49 @@
       };
     };
 
-    // 1. Seed & Hydrate 同花顺热股前十
+    const fetchBatchWithRetry = async (items, datalen = 70) => {
+      const outMap = new Map();
+      for (let i = 0; i < items.length; i += 3) {
+        const batch = items.slice(i, i + 3);
+        const ks = await Promise.all(batch.map(m => fetchSinaDailyBySym(m.sym, datalen, 5500)));
+        batch.forEach((m, idx) => outMap.set(m.code, ks[idx] || []));
+        await new Promise(r => setTimeout(r, 120));
+      }
+      // Retry once for any member throttled by Sina JSONP
+      const missed = items.filter(m => !(outMap.get(m.code)?.length));
+      for (let i = 0; i < missed.length; i += 2) {
+        const batch = missed.slice(i, i + 2);
+        await new Promise(r => setTimeout(r, 180));
+        const ks = await Promise.all(batch.map(m => fetchSinaDailyBySym(m.sym, datalen, 5500)));
+        batch.forEach((m, idx) => {
+          if (ks[idx]?.length) outMap.set(m.code, ks[idx]);
+        });
+      }
+      return outMap;
+    };
+
+    // 1. Seed & Hydrate 同花顺热股前十 (70D constituent history -> 62D real OHLC K-line + live today bar!)
     const thsDef = INDEX_DEFS.find(d => d.id === "syn_ths_hot");
     if (thsDef && thsRaw.length) {
       LM18.dataMap.set("syn_ths_hot", buildStats(thsDef, thsRaw, []));
       renderIndexHub();
+      const thsMap = await fetchBatchWithRetry(thsRaw, 70);
       const thsK = [];
-      for (let i = 0; i < thsRaw.length; i += 5) {
-        const batch = thsRaw.slice(i, i + 5);
-        const ks = await Promise.all(batch.map(m => fetchSinaDailyBySym(m.sym, 34, 5000)));
-        batch.forEach((m, idx) => {
-          const kb = ks[idx] || [];
-          thsK.push(kb);
-          m.ma = analyzeMaTouch(kb);
-          if (!m.px && kb.length) m.px = kb[kb.length - 1].c;
-        });
-        await new Promise(r => setTimeout(r, 80));
+      thsRaw.forEach(m => {
+        const kb = appendLiveBarToStock(thsMap.get(m.code) || [], m);
+        thsK.push(kb);
+        m.ma = analyzeMaTouch(kb);
+        if (!m.px && kb.length) m.px = kb[kb.length - 1].c;
+      });
+      const thsDone = buildStats(thsDef, thsRaw, thsK);
+      LM18.dataMap.set("syn_ths_hot", thsDone);
+      if (LM18.activeHeroId === "syn_ths_hot" && thsDone.bars.length >= 4) {
+        getLM()?.setHeroIndex?.({ id: "syn_ths_hot", name: "同花顺热股前十", bars: thsDone.bars });
       }
-      LM18.dataMap.set("syn_ths_hot", buildStats(thsDef, thsRaw, thsK));
       renderIndexHub();
     }
 
-    // 2. Seed Today Top-10 Turnover immediately, then hydrate Top-20 candidates to derive BOTH 今成交前十 & 真·昨成交前十!
+    // 2. Seed Today Top-10 Turnover immediately, then hydrate Top-20 candidates (70D) to derive BOTH 今成交前十 & 真·昨成交前十!
     const amtDef = INDEX_DEFS.find(d => d.id === "syn_top_amt");
     if (amtDef && amtTodayRaw.length) {
       const seededToday = buildStats(amtDef, amtTodayRaw, [], { variant: "today" });
@@ -524,19 +632,15 @@
       LM18.dataMap.set("syn_top_amt", seededToday);
       renderIndexHub();
 
-      const kMap = new Map();
       const candList = sinaPool.slice(0, 20);
-      for (let i = 0; i < candList.length; i += 5) {
-        const batch = candList.slice(i, i + 5);
-        const ks = await Promise.all(batch.map(m => fetchSinaDailyBySym(m.sym, 34, 5000)));
-        batch.forEach((m, idx) => {
-          const kb = ks[idx] || [];
-          kMap.set(m.code, kb);
-          m.ma = analyzeMaTouch(kb);
-          if (!m.px && kb.length) m.px = kb[kb.length - 1].c;
-        });
-        await new Promise(r => setTimeout(r, 80));
-      }
+      const rawKMap = await fetchBatchWithRetry(candList, 70);
+      const kMap = new Map();
+      candList.forEach(m => {
+        const kb = appendLiveBarToStock(rawKMap.get(m.code) || [], m);
+        kMap.set(m.code, kb);
+        m.ma = analyzeMaTouch(kb);
+        if (!m.px && kb.length) m.px = kb[kb.length - 1].c;
+      });
 
       // Build 今成交前十
       const todayMembers = amtTodayRaw.map((m, idx) => ({ ...m, rank: idx + 1 }));
@@ -544,11 +648,9 @@
       LM18.amtVariants.today = todayItem;
 
       // Derive 真·昨成交前十 from the previous full trading bar (prevBar.volRaw * prevBar.c) across Top-20 turnover heavyweights
-      const latestYmd = getLM()?.ST?.latestYmd || "";
       const ydayScored = candList.map(m => {
-        const kb = kMap.get(m.code) || [];
-        // If latest bar matches today's session date, yesterday is kb[len - 2]; else kb[len - 2] (or last-1)
-        const prevBar = kb.length >= 2 ? (kb[kb.length - 1].ymd === latestYmd ? kb[kb.length - 2] : kb[kb.length - 2]) : null;
+        const kb = rawKMap.get(m.code) || [];
+        const prevBar = kb.length >= 2 ? (kb[kb.length - 1].ymd === latestYmd ? kb[kb.length - 2] : kb[kb.length - 1]) : null;
         const yAmtYi = prevBar ? +(((prevBar.amtEst || 0) / 1e8).toFixed(1)) : 0;
         const yPct = prevBar ? prevBar.pct : 0;
         return { m, yAmtYi, yPct, yDate: prevBar?.d || "昨日" };
@@ -567,12 +669,18 @@
       }
 
       LM18.dataMap.set("syn_top_amt", LM18.amtVariants[LM18.amtMode] || todayItem);
+      if (LM18.activeHeroId === "syn_top_amt" && todayItem.bars.length >= 4) {
+        getLM()?.setHeroIndex?.({ id: "syn_top_amt", name: "今成交前十中军", bars: todayItem.bars });
+      } else if (LM18.activeHeroId === "syn_top_amt_yday" && LM18.amtVariants.yesterday?.bars?.length >= 4) {
+        getLM()?.setHeroIndex?.({ id: "syn_top_amt_yday", name: "昨成交前十·今溢价", bars: LM18.amtVariants.yesterday.bars });
+      }
       renderIndexHub();
     }
 
     LM18.basketsLoading = false;
     LM18.basketsLoaded = true;
     renderIndexHub();
+    if (LM18.mode === "intraday") loadBasketMinutes(force);
   }
 
   // --- Detect Automatic 「指数 vs 热股」Style Divergence Alert ---
@@ -606,12 +714,16 @@
     return null;
   }
 
-  // --- Render Crisp Intraday Minute Sparkline SVG (盘中分时模式) ---
+  // --- Render Crisp Intraday Minute Sparkline SVG (盘中分时模式 — 全12锚含热股/成交前十!) ---
   function renderIntradayMiniSvg(item) {
-    if (item.def.isBasket) return renderMiniIndexSvg(item);
-    const md = LM18.minuteMap.get(item.def.id);
+    const minKey = item.def.id === "syn_top_amt"
+      ? (LM18.amtMode === "yesterday" ? "syn_top_amt_yesterday" : "syn_top_amt_today")
+      : item.def.id;
+    const md = LM18.minuteMap.get(minKey);
     if (!md || !md.pts?.length) {
-      return `<div class="v18-k-loading">正在加载今日分时走势...</div>`;
+      return item.def.isBasket
+        ? renderMiniIndexSvg(item)
+        : `<div class="v18-k-loading">正在加载今日分时走势...</div>`;
     }
     const pts = md.pts, prev = md.prev;
     const W = 280, H = 96, PL = 6, PR = 6, PT = 14, PB = 82;
@@ -877,14 +989,15 @@
     if (!item || !item.members?.length) return "";
     const isThs = item.def.id === "syn_ths_hot";
     const isYday = !isThs && LM18.amtMode === "yesterday";
+    const heroTargetId = isThs ? "syn_ths_hot" : (isYday ? "syn_top_amt_yday" : "syn_top_amt");
     return `
       <div class="v18-basket-panel">
         <div class="v18-basket-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:12.5px;font-weight:800;color:var(--ink-1);">
               ${isThs
-                ? "🔥 同花顺实时人气热股前十 · 单股 MA5/MA10 触线监测"
-                : (isYday ? `⏳ 昨日(${item.yDate || "昨"})成交额前十 · 今日实时溢价 & MA5/MA10 监测` : "💰 今日全市场成交额前十中军 · 单股 MA5/MA10 触线监测")}
+                ? "🔥 同花顺实时人气热股前十 · 点击任意个股看日K与分时"
+                : (isYday ? `⏳ 昨日(${item.yDate || "昨"})成交额前十 · 今日实时溢价（点击个股看日K/分时）` : "💰 今日全市场成交额前十中军 · 点击任意个股看日K与分时")}
             </span>
             <span class="badge ${item.livePct >= 0 ? "b-err" : "b-ok"}">${isYday ? "昨前十今均溢价" : "前十等权均涨"} ${item.livePct >= 0 ? "+" : ""}${item.livePct.toFixed(2)}% · ${item.redCnt || 0}红 / ${item.greenCnt || 0}绿</span>
             ${!isThs ? `
@@ -894,13 +1007,16 @@
               </div>
             ` : ""}
           </div>
-          <button type="button" class="zbtn" data-close-basket="1">收起明细 ✕</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="zbtn on" data-jump-hero-basket="${heroTargetId}" title="在下方大图放大查看该板块 60 日 K 线与 5/10 日线">📈 主图放大K线 ↗</button>
+            <button type="button" class="zbtn" data-close-basket="1">收起明细 ✕</button>
+          </div>
         </div>
         <div class="v18-basket-grid">
           ${item.members.map(m => {
             const ma = m.ma || analyzeMaTouch([]);
             return `
-              <div class="v18-bm-card ${ma.touch5 ? "bm-t5" : ma.touch10 ? "bm-t10" : ""}" data-open-code="${m.code}">
+              <div class="v18-bm-card ${ma.touch5 ? "bm-t5" : ma.touch10 ? "bm-t10" : ""}" data-open-code="${m.code}" title="点击打开 ${esc(m.name)} (${m.code}) 完整日K线与实时量价分时图">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
                   <span style="font-weight:800;font-size:12px;color:var(--ink-1);">#${m.rank} ${esc(m.name)} <span style="font-family:var(--font-mono);font-size:10px;color:var(--ink-3);font-weight:600;">${m.code}</span></span>
                   <span class="v18-pct-pill ${m.pct >= 0 ? "up" : "dn"}" style="font-size:11.5px;padding:1px 6px;">${m.pct >= 0 ? "+" : ""}${m.pct.toFixed(2)}%</span>
@@ -909,9 +1025,12 @@
                   <span>${esc(m.concept)}</span>
                   <span style="font-family:var(--font-mono);font-weight:700;color:var(--ink-2);">${m.px > 0 ? m.px.toFixed(2) + "元 · " : ""}${esc(m.metric)}</span>
                 </div>
-                <div class="v18-ma-tags">
-                  <span class="v18-ma-tag ${ma.s5.cls}">${ma.s5.txt}</span>
-                  <span class="v18-ma-tag ${ma.s10.cls}">${ma.s10.txt}</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <div class="v18-ma-tags">
+                    <span class="v18-ma-tag ${ma.s5.cls}">${ma.s5.txt}</span>
+                    <span class="v18-ma-tag ${ma.s10.cls}">${ma.s10.txt}</span>
+                  </div>
+                  <span style="font-size:9.2px;font-weight:800;color:var(--blue);white-space:nowrap;">K线/分时→</span>
                 </div>
               </div>
             `;
@@ -943,6 +1062,13 @@
       ? (LM18.openBasketId === "syn_top_amt" ? (LM18.amtVariants[LM18.amtMode] || LM18.dataMap.get("syn_top_amt")) : LM18.dataMap.get(LM18.openBasketId))
       : null;
 
+    const isCardInHero = (id) => {
+      if (id === "syn_top_amt") {
+        return LM18.activeHeroId === (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
+      }
+      return LM18.activeHeroId === id;
+    };
+
     let bodyHtml = "";
     if (!LM18.collapsed) {
       if (LM18.mode === "merge") {
@@ -952,13 +1078,13 @@
           <div class="v19-compact-strip">
             ${allItems.map(it => {
               const up = it.livePct >= 0;
-              const isHero = LM18.activeHeroId === it.def.id;
+              const isHero = isCardInHero(it.def.id);
               const isOpenB = LM18.openBasketId === it.def.id;
               const ma = it.ma || analyzeMaTouch([]);
               const tCls = ma.touch5 ? "cs-t5" : (ma.touch10 ? "cs-t10" : "");
               const maShort = ma.touch5 ? "🔥触5日" : (ma.touch10 ? "🎯触10日" : (ma.gap5 != null ? `5日${ma.gap5 >= 0 ? "+" : ""}${ma.gap5.toFixed(1)}%` : "--"));
               return `
-                <div class="v19-cs-chip ${up ? "is-up" : "is-dn"} ${tCls} ${isHero || isOpenB ? "is-selected" : ""}" data-idx-card="${it.def.id}" title="点击切入主图或展开前十成分股">
+                <div class="v19-cs-chip ${up ? "is-up" : "is-dn"} ${tCls} ${isHero || isOpenB ? "is-selected" : ""}" data-idx-card="${it.def.id}" title="点击切入下方主图放大K线（热股/成交同步展开前十成分股）">
                   <div class="v19-cs-top">
                     <span class="v19-cs-name">${esc(it.def.name)}</span>
                     <span class="v19-cs-pct ${up ? "up" : "dn"}">${it.livePct >= 0 ? "+" : ""}${it.livePct.toFixed(2)}%</span>
@@ -985,13 +1111,13 @@
               <button type="button" class="v18-cat-btn ${LM18.cat === "basket" ? "active" : ""}" data-v18-cat="basket">🔥 同花顺热股前十 &amp; 今/昨成交前十</button>
               <button type="button" class="v18-cat-btn ${LM18.cat === "touch" ? "active" : ""}" data-v18-cat="touch">🎯 仅看触及 5/10 日线 (${touchCount})</button>
             </div>
-            <span style="font-size:10.5px;color:var(--ink-3);">${isIntra ? "盘中分时实时轨迹（虚线=昨收）· 点击卡片切入主图" : "点击指数卡 → 切入 160 日主图 · 点击热股/成交卡 → 展开前十成分股"}</span>
+            <span style="font-size:10.5px;color:var(--ink-3);">${isIntra ? "全 12 锚实时分时轨迹（含热股/成交前十合成）· 点击卡片切入主图" : "点击任意卡片（含热股前十/昨今成交前十）→ 切入下方主图放大K线 + 展开前十个股"}</span>
           </div>
 
           <div class="v18-idx-grid">
             ${filtered.length ? filtered.map(it => {
               const up = it.livePct >= 0;
-              const isHero = LM18.activeHeroId === it.def.id;
+              const isHero = isCardInHero(it.def.id);
               const isOpenB = LM18.openBasketId === it.def.id;
               const isAmtCard = it.def.id === "syn_top_amt";
               const ma = it.ma || analyzeMaTouch([]);
@@ -1038,7 +1164,11 @@
                         · <i style="color:#2563EB;font-style:normal;font-weight:800;">10日</i>${fmtMa(ma.ma10)}
                       </span>
                     `}
-                    <span class="v18-foot-act" style="flex-shrink:0;">${it.def.isBasket ? (isOpenB ? "收起 ▴" : "前十明细 ▾") : (isHero ? "● 主图中" : "主图 →")}</span>
+                    <span class="v18-foot-act" style="flex-shrink:0;">
+                      ${it.def.isBasket
+                        ? (isHero ? "● 主图中 · " : "主图+") + (isOpenB ? "收起▴" : "明细▾")
+                        : (isHero ? "● 主图中" : "主图 →")}
+                    </span>
                   </div>
                 </div>
               `;
@@ -1105,6 +1235,11 @@
         if (LM18.amtVariants[LM18.amtMode]) {
           LM18.dataMap.set("syn_top_amt", LM18.amtVariants[LM18.amtMode]);
         }
+        // If user is currently viewing top-turnover in the Hero chart, sync Hero K-line immediately!
+        if (LM18.activeHeroId === "syn_top_amt" || LM18.activeHeroId === "syn_top_amt_yday") {
+          switchHeroToIndex(LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
+          return;
+        }
         renderIndexHub();
       });
     });
@@ -1138,14 +1273,24 @@
       LM18.openBasketId = "";
       renderIndexHub();
     });
+    hub.querySelectorAll("[data-jump-hero-basket]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await switchHeroToIndex(btn.dataset.jumpHeroBasket);
+        document.getElementById("heroChartCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
 
     const handlePick = async (id) => {
       const def = INDEX_DEFS.find(d => d.id === id);
       if (!def) return;
       if (def.isBasket) {
+        const heroTargetId = id === "syn_top_amt"
+          ? (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt")
+          : id;
         LM18.openBasketId = LM18.openBasketId === id ? "" : id;
         if (LM18.mode === "merge") LM18.mode = "split";
-        renderIndexHub();
+        // BOTH switch the BIG Hero K-Line Chart to this basket AND toggle its constituent breakdown!
+        await switchHeroToIndex(heroTargetId);
         return;
       }
       await switchHeroToIndex(id);
@@ -1162,11 +1307,37 @@
     });
   }
 
-  // --- Switch Main 160D Hero Interactive K-Line to Any Selected Index ---
+  // --- Switch Main Hero Interactive K-Line to ANY Standard Index OR Synthesized Basket (同花顺热股前十 / 今成交前十 / 昨成交前十) ---
   async function switchHeroToIndex(id) {
+    const lm = getLM();
+    // Handle the 3 Synthesized Basket K-Lines in the Big Hero Chart!
+    if (id === "syn_ths_hot" || id === "syn_top_amt" || id === "syn_top_amt_yday") {
+      LM18.activeHeroId = id;
+      if (id === "syn_top_amt") {
+        LM18.amtMode = "today";
+        if (LM18.amtVariants.today) LM18.dataMap.set("syn_top_amt", LM18.amtVariants.today);
+      } else if (id === "syn_top_amt_yday") {
+        LM18.amtMode = "yesterday";
+        if (LM18.amtVariants.yesterday) LM18.dataMap.set("syn_top_amt", LM18.amtVariants.yesterday);
+      }
+      savePrefs({ activeHeroId: id, amtMode: LM18.amtMode });
+      renderIndexHub();
+      syncHeroSwitcherPills();
+
+      const item = id === "syn_ths_hot"
+        ? LM18.dataMap.get("syn_ths_hot")
+        : (id === "syn_top_amt_yday" ? (LM18.amtVariants.yesterday || LM18.dataMap.get("syn_top_amt")) : (LM18.amtVariants.today || LM18.dataMap.get("syn_top_amt")));
+      const heroName = id === "syn_ths_hot" ? "同花顺热股前十" : (id === "syn_top_amt_yday" ? "昨成交前十·今溢价" : "今成交前十中军");
+      if (item?.bars?.length >= 4) {
+        lm?.setHeroIndex?.({ id, name: heroName, bars: item.bars });
+      } else if (!LM18.basketsLoaded && !LM18.basketsLoading) {
+        await loadSentimentBaskets(false);
+      }
+      return;
+    }
+
     const def = INDEX_DEFS.find(d => d.id === id && !d.isBasket);
     if (!def) return;
-    const lm = getLM();
     LM18.activeHeroId = id;
     savePrefs({ activeHeroId: id });
     renderIndexHub();
@@ -1205,7 +1376,12 @@
   function mountHeroIndexSwitcher() {
     const bar = document.getElementById("heroIdxSwitcher");
     if (!bar) return;
-    const picks = INDEX_DEFS.filter(d => !d.isBasket);
+    const picks = [
+      ...INDEX_DEFS.filter(d => !d.isBasket).map(d => ({ id: d.id, name: d.name })),
+      { id: "syn_ths_hot", name: "🔥 同花顺热股前十" },
+      { id: "syn_top_amt", name: "💰 今成交前十" },
+      { id: "syn_top_amt_yday", name: "⏳ 昨成交前十" }
+    ];
     bar.innerHTML = picks.map(d =>
       `<button type="button" class="v18-hidx-btn ${LM18.activeHeroId === d.id ? "active" : ""}" data-hero-idx="${d.id}">${esc(d.name)}</button>`
     ).join("");
@@ -1249,22 +1425,30 @@
         <div class="v18-log-body">
           <div class="v18-log-ver current">
             <div class="v18-log-vh">
-              <b>${VERSION}（最新）· 高对比中国红「周期龙再龙」重塑 × 金色龙脉悬停轨迹 × 昨成交前十溢价 × 数据硬核修复</b>
+              <b>${VERSION}（最新）· 全市场任意个股点开直看日K+分时 × 热股/昨今成交前十同步接入主图大K线</b>
               <span>2026-12-02</span>
             </div>
             <ul>
-              <li><b>Tab 03「周期龙再龙」高对比中国红 × 雾青玉全新视觉</b>：活着的连板采用 5 级高对比中国红圆角阶梯卡片（👑 空间龙深红金边 → 4板正红 → 3板玫红 → 2板玫瑰红 → 1板粉红），彻底消除「2板白洞」与纯黑表头；断板柱改为精致「雾青玉斜纹半透」退居二线，视觉主次一眼分明；精简为 2 行顶部表头 + 1 行底部数据条，一屏同看阶梯与情绪S曲线。</li>
-              <li><b>金色龙脉悬停轨迹线 + 同题材助攻高亮</b>：鼠标悬停任意连板股，不仅全跨度高亮其 1板→N板→断板 完整晋级路径并绘制发光金色折线，同时虚线柔亮同题材助攻小弟。</li>
-              <li><b>修复 2 处真实行情 Bug</b>：① 动态校准两市历史成交额（彻底告别 0.26万亿 偏低值，还原真实 1.5~2.0 万亿量能）并消除控制台 501 报错；② 左侧自选池批量直连腾讯实时行情（GBK 无乱码），断板/非涨停自选股（如 002261 拓维信息）永久显示真名与实时涨跌幅，并支持点击 ✎ 添加 10 字战术备忘。</li>
-              <li><b>个股抽屉 &amp; 工作台 K 线全面升级 + 键盘极速复盘</b>：同步 72% 紧凑实体 + MA5/MA10 聚焦 Y 轴 + 涨停 K 线自动标注红色「板」字徽章 + HUD 触线标签；抽屉内支持键盘 <code>←/→</code> 极速切股、<code>S</code> 键秒加自选。</li>
-              <li><b>Tab 01 12 指数看盘台四模式 + 昨成交前十 + 风格背离警报</b>：新增「紧凑条（首屏直见主图）」「盘中分时（10 大指数实时分时曲线）」「今成交前十 / 昨成交前十·今溢价」一键切换、全站历史日期切片联动、及「指数 vs 热股」背离自动提示。</li>
+              <li><b>全站任意标的 100% 可点开看「日K + 实时量价分时」</b>：彻底打通同花顺热股前十（如九阳股份、华胜天成、冰山冷热、中京电子）、今/昨成交前十、历史连板与自选股点击链路；点击任意标的均立刻滑出 160 日 K 线（含红色板标 + MA5/MA10 触线 + 筹码峰）及实时/最近交易日量价分时图，不再出现点不动或分时空白。</li>
+              <li><b>「🔥 同花顺热股前十」「💰 今成交前十」「⏳ 昨成交前十」全面接入主图大 K 线</b>：主图指数切换栏新增这 3 大核心资金锚，历史合成 K 线扩至 60 交易日；点击卡片或「📈 主图放大K线 ↗」即可与上证/创业板同级在下方主图放大查看 5/10/20 日均线与每日涨跌幅！</li>
+              <li><b>「盘中分时」模式覆盖全部 12 锚</b>：热股前十与今/昨成交前十同步实时合成当日等权分时曲线。</li>
             </ul>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <button type="button" class="zbtn on" data-v18-jump="cycle">体验新「周期龙再龙」 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hub-compact">切「紧凑条」省首屏 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hub-intraday">看 10 指数「盘中分时」 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hub-yday">看「昨成交前十」今溢价 →</button>
+              <button type="button" class="zbtn on" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
+              <button type="button" class="zbtn" data-v18-jump="hero-yday">主图看昨成交前十 →</button>
+              <button type="button" class="zbtn" data-v18-jump="cycle">高对比周期龙再龙 →</button>
             </div>
+          </div>
+
+          <div class="v18-log-ver">
+            <div class="v18-log-vh">
+              <b>v19.0 · 高对比中国红「周期龙再龙」重塑 × 金色龙脉悬停轨迹 × 昨成交前十溢价 × 数据硬核修复</b>
+              <span>2026-12-02</span>
+            </div>
+            <ul>
+              <li><b>Tab 03「周期龙再龙」高对比中国红 × 雾青玉全新视觉</b>：5 级中国红圆角阶梯卡 + 雾青玉斜纹断板退景 + 2 行表头 + 金色龙脉悬停轨迹与同题材助攻高亮。</li>
+              <li><b>修复 2 处真实行情 Bug</b>：校准两市历史成交额至真实 1.6~2.3 万亿、清除 501 报错、左侧自选池实时显示真名/涨跌幅/10字战术备忘；抽屉 K 线新增自动红色「板」标与键盘 <code>←/→/S</code> 极速复盘。</li>
+            </ul>
           </div>
 
           <div class="v18-log-ver">
@@ -1300,6 +1484,11 @@
         if (act === "cycle") {
           lm?.switchTab?.("p03");
           setTimeout(() => document.querySelector('#p03SubNav [data-p03-sub="cycle"]')?.click(), 80);
+        } else if (act === "hero-hot" || act === "hero-yday") {
+          lm?.switchTab?.("p01");
+          const hid = act === "hero-hot" ? "syn_ths_hot" : "syn_top_amt_yday";
+          switchHeroToIndex(hid);
+          document.getElementById("heroChartCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
         } else if (act === "hub-compact" || act === "hub-intraday" || act === "hub-split" || act === "hub-merge") {
           lm?.switchTab?.("p01");
           LM18.collapsed = false;
