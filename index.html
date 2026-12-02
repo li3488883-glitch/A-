@@ -1435,7 +1435,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=12">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=13">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1814,7 +1814,7 @@
               <div id="p03SubKanpan" style="display:none;flex-direction:column;gap:12px;"></div>
               <div id="p03SubLadder" style="display:flex;flex-direction:column;gap:14px;">
               <div class="sec-h" id="sec03">
-                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 × 情绪三轨同轴总控（高对比中国红阶梯 × 雾青玉断板 × 金色龙脉轨迹）</span></div>
+                <div class="sec-t"><span class="sec-n">03</span><span>周期龙再龙 × 情绪三轨同轴总控（饱满红阶梯 × 森林绿断板柱 × 温度波形）</span></div>
                 <span class="sec-sub">上下像素级 1:1 对齐同一交易日 · 同步拖拽横滑 · 悬停高亮 45° 晋级斜线与当日情绪三轨 · 支持一键拆合</span>
               </div>
               <section class="ladder-layout pyramid-mode" id="ladderLayout">
@@ -5271,13 +5271,12 @@
       }
 
       // Compute daily metadata, nuanced soft-floor temperature & continuous regime duration
-      const cleanSec = (raw) => String(raw || "").trim().replace(/\s+/g, "").slice(0, 12);
       const dayMeta = days.map(d => {
-        if (!d.entry) return { theme: "加载中…", topSec: "", topSecs: [], regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: null, zt: 0, dt: 0, blow: 0, maxB: 0, topName: "-" };
+        if (!d.entry) return { theme: "加载中…", topSec: "", regime: "cold", emoLbl: "加载中", emoCls: "ex-emo-cold", emo: null, zt: 0, dt: 0, blow: 0, maxB: 0, topName: "-" };
         const e = d.entry;
         const sc = {};
         e.uniqPool.forEach(x => {
-          const p = cleanSec((d.isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "其他") || "其他";
+          const p = (d.isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "其他";
           sc[p] = (sc[p] || 0) + ((+x.lbc || 1) >= 2 ? 2 : 1);
         });
         const topSecs = Object.entries(sc).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k);
@@ -5299,28 +5298,44 @@
         else if (emo >= 50) { emoLbl = "回暖试探"; emoCls = "ex-emo-warm"; }
         else { emoLbl = "混沌分歧"; emoCls = "ex-emo-cold"; }
         const topName = e.uniqPool[0]?.n || e.topName || "-";
-        return { theme, topSec: topSecs[0] || "轮动", topSecs, regime, emoLbl, emoCls, emo, zt: e.zt.total, dt: e.dt.total, blow: e.blowRate, maxB: e.realMaxB || e.maxB, topName };
+        return { theme, topSec: topSecs[0] || "轮动", regime, emoLbl, emoCls, emo, zt: e.zt.total, dt: e.dt.total, blow: e.blowRate, maxB: e.realMaxB || e.maxB, topName };
       });
 
-      // Continuous cycle duration counter + pill styling (resets ONLY when macro regime flips!)
+      const regimeSpans = [];
+      for (let i = 0; i < days.length; ) {
+        const reg = dayMeta[i].regime;
+        let j = i + 1;
+        while (j < days.length && dayMeta[j].regime === reg) j++;
+        const secCounts = {};
+        for (let k = i; k < j; k++) {
+          const s = dayMeta[k].topSec;
+          if (s) secCounts[s] = (secCounts[s] || 0) + 1;
+        }
+        const domSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+        const lbl = reg === "hot"
+          ? (domSec ? `主升周期 · ${domSec}` : "主升发酵期")
+          : (j - i >= 2 ? "混沌分歧 / 冰点期" : "分歧 / 冰点");
+        regimeSpans.push({ span: j - i, regime: reg, lbl });
+        i = j;
+      }
+
+      // Continuous cycle duration counter (resets ONLY when macro regime flips!)
       let cycDay = 0;
-      const cycDayMeta = days.map((d, ci) => {
-        if (!d.entry) return { txt: "--", cls: "m-cold" };
+      const cycDayLabels = days.map((d, ci) => {
+        if (!d.entry) return "--";
         if (ci === 0 || dayMeta[ci].regime !== dayMeta[ci - 1].regime) cycDay = 1;
         else cycDay++;
         const t = dayMeta[ci].emo;
         const prefix = dayMeta[ci].regime === "hot" ? "主升" : "冰/分";
-        const cls = t >= 70 ? "m-hot" : t <= 32 ? "m-ice" : (dayMeta[ci].regime === "hot" ? "m-warm" : "m-cold");
-        return { txt: `${prefix}D${cycDay} · ${t}°`, cls };
+        const tCol = t >= 70 ? "#C8232C" : t <= 30 ? "#0E8755" : "#B45309";
+        return `${prefix}D${cycDay} <b style="color:${tCol};margin-left:3px;">${t}°</b>`;
       });
 
-      // Build v19.0 Ultra-High-Contrast Ruby-Red Cushioned Staircase + Misty-Jade Waterfalls
+      // Build Full-Cell Solid Chinese-Crimson Red Staircase Rows (A1 + A2)
       const cellFullMap = new Map();
-      const scope = ST.excelScope || "smart";
-      const fusion = ST.excelFusion || "both";
+      const scope = ST.excelScope || "smart"; // "smart" (history core red staircase + latest day full expand) | "full3" (all 20d >=3B)
+      const fusion = ST.excelFusion || "both"; // "both" | "ladder" | "emo"
       const boardRowsHtml = [];
-
-      const stockThemeOf = (x, isCur) => cleanSec((isCur ? window.V9?.reasonMap?.get(String(x.c))?.plate : "") || x.hybk || "");
 
       for (let h = topRow; h >= 1; h--) {
         const hPillCls = `ex-h-${Math.min(6, h)}`;
@@ -5334,13 +5349,10 @@
             if (h === gs.top) {
               const codesAttr = gs.stocks.map(s => String(s.c)).join(",");
               cells.push(`
-                <td rowspan="${gs.rowspan}" class="ex-cell-green ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" data-spot-codes="${codesAttr}" data-is-break="1">
-                  <div class="ex-break-box">
-                    <span class="ex-break-sub">✕ ${gs.prevB}进${gs.prevB + 1}断板</span>
-                    ${gs.stocks.map(s => {
-                      const sec = stockThemeOf(s, d.isCur);
-                      return `<span class="ex-break-title" data-open-code="${s.c}" data-track-code="${s.c}" data-track-theme="${sec}" title="${s.n} (${s.c}) · ${gs.prevB}进${gs.prevB+1}断板 · ${sec || "其他"}">${s.n}</span>`;
-                    }).join("")}
+                <td rowspan="${gs.rowspan}" class="ex-cell-green" data-col-i="${ci}" data-spot-codes="${codesAttr}">
+                  <div class="ex-break-card">
+                    ${gs.stocks.map(s => `<span class="ex-break-title" data-open-code="${s.c}" data-track-code="${s.c}">${s.n}</span>`).join("")}
+                    <span class="ex-break-sub">${gs.prevB}进${gs.prevB + 1}断板</span>
                   </div>
                 </td>
               `);
@@ -5354,69 +5366,64 @@
             continue;
           }
 
-          const isYzFn = (x) => (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
           const allAtH = d.entry.uniqPool
             .filter(x => (+x.lbc || 1) === h)
-            .sort((a, b) =>
-              (coreCodes.has(String(b.c)) ? 1 : 0) - (coreCodes.has(String(a.c)) ? 1 : 0)
-              || (isYzFn(b) ? 1 : 0) - (isYzFn(a) ? 1 : 0)
-              || (+b.fund || 0) - (+a.fund || 0)
-            );
+            .sort((a, b) => (coreCodes.has(String(b.c)) ? 1 : 0) - (coreCodes.has(String(a.c)) ? 1 : 0) || (+b.fund || 0) - (+a.fund || 0));
 
           const cellKey = `${ci}_${h}`;
           if (allAtH.length) cellFullMap.set(cellKey, { dateLbl: d.dateLbl, ymd: d.ymd, h, list: allAtH });
 
           const coreAtH = allAtH.filter(x => coreCodes.has(String(x.c)));
           const isPeakCell = h >= 2 && h === (d.entry.realMaxB || d.entry.maxB) && allAtH.length > 0;
+          const hasCore = coreAtH.length > 0;
 
-          // v19.0 Layout 1A: Never leave stark white holes on occupied 1B/2B/3B cells!
-          // Always show top 2–3 core/yizi/high-fund dragons as crisp pill chips + vivid "+N只 ▾"
+          // A2 Scope Rules:
+          // - Latest/selected day (d.isCur): ALWAYS expand ALL >=2B stocks (never hide 9 of 11!)
+          // - Historical days in "smart" mode: show ALL >=4B stocks; for 1B–3B show Core Staircase Dragons in solid red + "+N只 ▾" popover!
+          // - Historical days in "full3" mode: expand ALL >=3B (up to 12) + 2B top 4 + 1B core starters!
           let showList = [];
-          if (allAtH.length > 0) {
-            if (d.isCur) {
-              if (h >= 4) showList = allAtH.slice(0, 12);
-              else if (h === 3) showList = allAtH.slice(0, 8);
-              else if (h === 2) showList = allAtH.slice(0, 6);
-              else showList = allAtH.slice(0, 3);
-            } else if (scope === "smart") {
-              if (h >= 4) showList = allAtH.slice(0, 8);
-              else if (h === 3) showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 3);
-              else if (h === 2) showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
-              else showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
-            } else {
-              if (h >= 3) showList = allAtH.slice(0, 10);
-              else if (h === 2) showList = allAtH.slice(0, 4);
-              else showList = (coreAtH.length ? coreAtH : allAtH).slice(0, 2);
-            }
+          if (d.isCur) {
+            if (h >= 3) showList = allAtH.slice(0, 14);
+            else if (h === 2) showList = allAtH.slice(0, 8);
+            else showList = coreAtH.slice(0, 3);
+          } else if (scope === "smart") {
+            if (h >= 4) showList = allAtH.slice(0, 8);
+            else showList = coreAtH.slice(0, 5);
+          } else {
+            if (h >= 3) showList = allAtH.slice(0, 12);
+            else if (h === 2) showList = allAtH.slice(0, 5);
+            else showList = coreAtH.slice(0, 3);
           }
 
           if (showList.length > 0) {
             const extraCnt = allAtH.length - showList.length;
             const spotCodes = allAtH.map(x => String(x.c)).join(",");
-            // v19.0 Ultra-High-Contrast Ruby-to-Blush Staircase Hierarchy
-            let stCls = "st-r1";
+            // A1 Full-Cell Solid Chinese-Crimson Red Staircase Class
+            let stCls = "st-follow";
             if (isPeakCell) stCls = "st-peak";
+            else if (hasCore && h >= 4) stCls = "st-r45";
+            else if (hasCore && h >= 2) stCls = "st-r23";
+            else if (hasCore && h === 1) stCls = "st-r1";
             else if (h >= 4) stCls = "st-r45";
-            else if (h === 3) stCls = "st-r3";
-            else if (h === 2) stCls = "st-r2";
-            else stCls = "st-r1";
 
             cells.push(`
-              <td class="ex-cell-stair ${stCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" data-h="${h}" data-spot-codes="${spotCodes}">
-                <div class="ex-tier-card">
-                  <div class="ex-stk-wrap">
-                    ${showList.map((x, sIdx) => {
-                      const c = String(x.c);
-                      const isCore = coreCodes.has(c);
-                      const isYz = isYzFn(x);
-                      const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
-                      const sec = stockThemeOf(x, d.isCur);
-                      const crownHtml = (isPeakCell && sIdx === 0) ? `<span class="ex-crown">👑</span>` : "";
-                      return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" data-track-theme="${sec}" title="${x.n} (${c}) · ${h}连板 · ${sec || "其他"} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${crownHtml}${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
-                    }).join("")}
-                    ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
-                  </div>
+              <td class="ex-cell-stair ${stCls}" data-col-i="${ci}" data-spot-codes="${spotCodes}">
+                <div class="ex-stk-wrap">
+                  ${showList.map(x => {
+                    const c = String(x.c);
+                    const isCore = coreCodes.has(c);
+                    const isYz = (+x.zbc === 0) && String(x.fbt || "").startsWith("0925");
+                    const fundYi = ((+x.fund || 0) / 1e8).toFixed(1);
+                    return `<span class="ex-stk-item ${isCore || isPeakCell ? "" : "is-sub"}" data-open-code="${c}" data-track-code="${c}" title="${x.n} (${c}) · ${h}连板 · ${x.hybk || ""} · 封${fundYi}亿${isYz ? " · 一字板" : ""}">${isYz ? `<span class="ex-yz-dot"></span>` : ""}${x.n}</span>`;
+                  }).join("")}
+                  ${extraCnt > 0 ? `<button class="ex-more-pill" data-ex-pop="${cellKey}" type="button" title="点击展开查看当日全部 ${allAtH.length} 只 ${h}板标的">+${extraCnt}只 ▾</button>` : ""}
                 </div>
+              </td>
+            `);
+          } else if (allAtH.length > 0 && h <= 3) {
+            cells.push(`
+              <td class="ex-cell-empty ${regCls} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${ci}">
+                <button class="ex-more-pill" data-ex-pop="${cellKey}" type="button">${allAtH.length}只${h === 1 ? "首板" : `${h}板`} ▾</button>
               </td>
             `);
           } else {
@@ -5596,12 +5603,10 @@
       document.getElementById("ladderTower").innerHTML = `
         <div class="ex-toolbar">
           <div class="ex-legend">
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:linear-gradient(135deg,#991B1B,#DC2626);"></span>👑 最高空间龙</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:linear-gradient(135deg,#BE123C,#F43F5E);"></span>3–5板红阶梯</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#FFE4E6;border:1.2px solid #FB7185;"></span>1–2板蓄势阶</span>
-            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#D1FAE5;border-left:3px solid #059669;"></span>雾青玉断板</span>
-            <span class="ex-lg-item"><span class="ex-yz-dot" style="background:#E11D48;box-shadow:none;"></span>一字板</span>
-            <span class="ex-lg-item" style="color:#B45309;">✨ 悬停个股追踪金色龙脉轨迹+同题材助攻</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#C8232C;"></span>最高空间龙</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#E34F56;"></span>45° 红阶梯主脉</span>
+            <span class="ex-lg-item"><span class="ex-lg-swatch" style="background:#129A63;"></span>森林绿断板柱</span>
+            <span class="ex-lg-item"><span class="ex-yz-dot" style="background:#C8232C;"></span>一字板</span>
           </div>
           <div class="ex-tools">
             <div class="ex-fusion-seg" id="exFusionSeg">
@@ -5631,74 +5636,55 @@
         <div class="ex-wrap" id="exScrollWrap">
           <div class="ex-canvas-inner">
             ${showLadder ? `
-              <div class="ex-tbl-stage" id="exTblStage">
-                <table class="ex-tbl" id="exCycleTbl">
-                  <thead>
-                    <tr class="ex-row-date">
-                      <th class="ex-sticky">龙头节点</th>
-                      ${days.map((d, ci) => {
-                        const cm = cycDayMeta[ci] || { txt: "--", cls: "m-cold" };
-                        const regTh = dayMeta[ci]?.regime === "hot" ? "ex-th-hot" : "ex-th-cold";
-                        return `
-                          <th class="${regTh} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">
-                            <div class="ex-dh-top"><span>${d.dateLbl}</span>${d.isCur ? `<span class="ex-cur-badge">当前</span>` : ""}</div>
-                            <div class="ex-dh-meta ${cm.cls}">${cm.txt}</div>
-                          </th>
-                        `;
-                      }).join("")}
-                    </tr>
-                    <tr class="ex-row-theme">
-                      <td class="ex-sticky">主线题材</td>
-                      ${dayMeta.map((m, ci) => {
-                        const isHot = m.regime === "hot";
-                        const chips = (m.topSecs && m.topSecs.length)
-                          ? m.topSecs.slice(0, 2).map((sec, si) => `<span class="ex-theme-chip ${isHot && si === 0 ? "hot-sec" : ""}" title="${m.theme}">${sec}</span>`).join("")
-                          : `<span class="ex-theme-chip">${m.theme}</span>`;
-                        return `<td class="${days[ci].isCur ? "ex-cur-col" : ""}" data-col-i="${ci}" title="${m.theme}"><div class="ex-theme-pills">${chips}</div></td>`;
-                      }).join("")}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${boardRowsHtml.join("")}
-                  </tbody>
-                  <tfoot>
-                    <tr class="ex-row-footer-tape">
-                      <td class="ex-sticky">情绪/量能</td>
-                      ${days.map((d, ci) => {
-                        const m = dayMeta[ci];
-                        const p = +d.bar.pct || 0;
-                        const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
-                        const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
-                        const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
-                        return `
-                          <td class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}">
-                            <div class="ex-ft-stack">
-                              <span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span>
-                              <span class="ex-ft-nums"><span style="color:${p >= 0 ? "#E11D48" : "#059669"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? ` · ${amtW}` : ""}</span>
-                            </div>
-                          </td>
-                        `;
-                      }).join("")}
-                    </tr>
-                  </tfoot>
-                </table>
-                <svg id="exVeinSvg" class="ex-vein-svg"></svg>
-              </div>
+              <table class="ex-tbl" id="exCycleTbl">
+                <thead>
+                  <tr class="ex-row-date">
+                    <th class="ex-sticky">龙头节点</th>
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}" title="点击切换全站复盘至 ${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
+                  </tr>
+                  <tr class="ex-row-cream">
+                    <td class="ex-sticky">周期/温度</td>
+                    ${cycDayLabels.map((lbl, ci) => `<td data-col-i="${ci}">${lbl}</td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-theme">
+                    <td class="ex-sticky">爆发题材</td>
+                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}" title="${m.theme}">${m.theme}</td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-regime">
+                    <td class="ex-sticky">周期区段</td>
+                    ${regimeSpans.map(rs => `<td colspan="${rs.span}" class="${rs.regime === "hot" ? "ex-reg-hot" : "ex-reg-cold"}">${rs.lbl}</td>`).join("")}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${boardRowsHtml.join("")}
+                </tbody>
+                <tfoot>
+                  <tr class="ex-row-date">
+                    <th class="ex-sticky">龙头节点</th>
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}</th>`).join("")}
+                  </tr>
+                  <tr class="ex-row-emo">
+                    <td class="ex-sticky">情绪定位</td>
+                    ${dayMeta.map((m, ci) => `<td data-col-i="${ci}"><span class="ex-emo-pill ${m.emoCls}">${m.emoLbl}</span></td>`).join("")}
+                  </tr>
+                  <tr class="ex-row-stats">
+                    <td class="ex-sticky">上证/量能</td>
+                    ${days.map(d => {
+                      const p = +d.bar.pct || 0;
+                      const szaB = ST.szaBars.find(b => b.ymd === d.ymd);
+                      const amt2 = szaB?.amt > 0 && d.bar.amt > 0 ? (d.bar.amt + szaB.amt) / 10000 : null;
+                      const amtW = amt2 !== null ? `${amt2.toFixed(2)}万亿` : "";
+                      return `<td data-col-i="${d.ci}"><span style="color:${p >= 0 ? "#C8232C" : "#129A63"};">${p >= 0 ? "+" : ""}${p.toFixed(1)}%</span>${amtW ? ` · ${amtW}` : ""}</td>`;
+                    }).join("")}
+                  </tr>
+                </tfoot>
+              </table>
             ` : `
               <table class="ex-tbl" id="exCycleTbl">
                 <thead>
                   <tr class="ex-row-date">
                     <th class="ex-sticky">交易日期</th>
-                    ${days.map((d, ci) => {
-                      const cm = cycDayMeta[ci] || { txt: "--", cls: "m-cold" };
-                      const regTh = dayMeta[ci]?.regime === "hot" ? "ex-th-hot" : "ex-th-cold";
-                      return `
-                        <th class="${regTh} ${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">
-                          <div class="ex-dh-top"><span>${d.dateLbl}</span>${d.isCur ? `<span class="ex-cur-badge">当前</span>` : ""}</div>
-                          <div class="ex-dh-meta ${cm.cls}">${cm.txt}</div>
-                        </th>
-                      `;
-                    }).join("")}
+                    ${days.map(d => `<th class="${d.isCur ? "ex-cur-col" : ""}" data-col-i="${d.ci}" data-ex-date="${d.ymd}">${d.dateLbl}${d.isCur ? " ★" : ""}</th>`).join("")}
                   </tr>
                 </thead>
               </table>
@@ -5709,18 +5695,18 @@
                 <div class="ex-emo-axis">
                   <div class="ex-axis-seg" style="height:140px;">
                     <span>情绪温度</span>
-                    <span class="ex-axis-sub" style="color:#E11D48;">75° 高潮</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">75° 高潮</span>
                     <span class="ex-axis-sub">50° 中枢</span>
                     <span class="ex-axis-sub" style="color:#2563EB;">30° 冰点</span>
                   </div>
                   <div class="ex-axis-seg" style="height:112px;">
                     <span>涨跌停柱</span>
-                    <span class="ex-axis-sub" style="color:#E11D48;">▲ 涨停家</span>
-                    <span class="ex-axis-sub" style="color:#059669;">▼ 跌停家</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">▲ 涨停家</span>
+                    <span class="ex-axis-sub" style="color:#129A63;">▼ 跌停家</span>
                   </div>
                   <div class="ex-axis-seg" style="height:76px;">
                     <span>真实炸板率</span>
-                    <span class="ex-axis-sub" style="color:#E11D48;">&gt;40% 警戒</span>
+                    <span class="ex-axis-sub" style="color:#C8232C;">&gt;40% 警戒</span>
                   </div>
                 </div>
                 <div class="ex-emo-svg-host">
@@ -5775,10 +5761,7 @@
       }
 
       document.getElementById("btnExPanLeft")?.addEventListener("click", () => {
-        if (!wrapEl) return;
-        // Snap cleanly to 3-column boundary (3 * 152px = 456px) to avoid mid-column left clipping
-        const target = Math.max(0, Math.floor((wrapEl.scrollLeft - COL_W * 3 + 20) / COL_W) * COL_W);
-        wrapEl.scrollTo({ left: target, behavior: "smooth" });
+        wrapEl?.scrollBy({ left: -520, behavior: "smooth" });
       });
       document.getElementById("btnExPanRight")?.addEventListener("click", () => {
         wrapEl?.scrollTo({ left: wrapEl.scrollWidth, behavior: "smooth" });
@@ -5823,11 +5806,11 @@
                   <div class="ex-pop-item" data-open-code="${c}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
                       <strong style="font-size:12.6px;color:var(--ink-1);">${x.n}</strong>
-                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(225,29,72,0.14)":"var(--muted)"};color:${isYz?"#BE123C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
+                      <span class="mono" style="font-size:10px;padding:1px 5px;border-radius:4px;background:${isYz?"rgba(217,56,62,0.14)":"var(--muted)"};color:${isYz?"#C8232C":"var(--ink-2)"};font-weight:700;">${isYz ? "一字" : fbtStr}</span>
                     </div>
                     <div style="font-size:10.5px;color:var(--ink-3);">${x.hybk || "其他"} · <span class="mono">${c}</span></div>
                     <div class="mono" style="display:flex;justify-content:space-between;font-size:10.6px;margin-top:2px;">
-                      <span style="color:#E11D48;font-weight:800;">封 ${fundYi}亿</span>
+                      <span style="color:#C8232C;font-weight:800;">封 ${fundYi}亿</span>
                       <span style="color:var(--ink-2);">额 ${amtYi}亿</span>
                     </div>
                   </div>
@@ -5844,10 +5827,8 @@
         });
       };
 
-      // Synchronized Crosshair + Golden Dragon-Vein SVG Polyline + Same-Theme Assist Glow!
+      // Synchronized Crosshair & Diagonal Stock Spotlight across Top Table <-> Bottom 3-Track SVG!
       const exTbl = document.getElementById("exCycleTbl");
-      const exTblStage = document.getElementById("exTblStage");
-      const veinSvg = document.getElementById("exVeinSvg");
       const readoutEl = document.getElementById("exHoverReadout");
       const crossCol = document.getElementById("exCrossCol");
       const crossLine = document.getElementById("exCrossLine");
@@ -5875,89 +5856,33 @@
         if (readoutEl) readoutEl.innerHTML = formatReadout(ci);
       };
 
-      const drawGoldenVein = (hitTds) => {
-        if (!veinSvg || !exTblStage || !exTbl) return;
-        if (!hitTds || hitTds.length < 1) {
-          veinSvg.innerHTML = "";
-          return;
-        }
-        const stageRect = exTblStage.getBoundingClientRect();
-        const w = exTbl.offsetWidth || stageRect.width;
-        const h = exTbl.offsetHeight || stageRect.height;
-        veinSvg.setAttribute("width", String(w));
-        veinSvg.setAttribute("height", String(h));
-        veinSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-
-        const pts = [...hitTds]
-          .sort((a, b) => (+a.dataset.colI || 0) - (+b.dataset.colI || 0))
-          .map(td => {
-            const r = td.getBoundingClientRect();
-            return {
-              x: +(r.left - stageRect.left + r.width / 2).toFixed(1),
-              y: +(r.top - stageRect.top + r.height / 2).toFixed(1),
-              isBreak: td.dataset.isBreak === "1"
-            };
-          });
-
-        const parts = [];
-        if (pts.length >= 2) {
-          const pStr = pts.map(p => `${p.x},${p.y}`).join(" ");
-          parts.push(`<polyline points="${pStr}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`);
-          parts.push(`<polyline points="${pStr}" fill="none" stroke="#F59E0B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
-        }
-        pts.forEach((p, idx) => {
-          const col = p.isBreak ? "#059669" : "#F59E0B";
-          parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${idx === pts.length - 1 ? 6 : 4.8}" fill="${col}" stroke="#FFFFFF" stroke-width="2.2"/>`);
-        });
-        veinSvg.innerHTML = parts.join("");
-      };
-
-      let _lastSpotKey = "";
-      const spotCode = (code, theme = "") => {
+      const spotCode = (code) => {
         if (!exTbl) return;
-        const key = `${code}|${theme}`;
-        if (key === _lastSpotKey) return;
-        _lastSpotKey = key;
         if (!code) {
           exTbl.classList.remove("spotting");
           exTbl.querySelectorAll(".ex-spot-hit").forEach(x => x.classList.remove("ex-spot-hit"));
           exTbl.querySelectorAll(".ex-chip-hit").forEach(x => x.classList.remove("ex-chip-hit"));
-          exTbl.querySelectorAll(".ex-theme-assist").forEach(x => x.classList.remove("ex-theme-assist"));
-          exTbl.querySelectorAll(".ex-theme-cell-assist").forEach(x => x.classList.remove("ex-theme-cell-assist"));
-          drawGoldenVein([]);
           return;
         }
         exTbl.classList.add("spotting");
-        const hitTds = [];
         exTbl.querySelectorAll("td[data-spot-codes]").forEach(td => {
           const hit = (td.dataset.spotCodes || "").split(",").includes(code);
           td.classList.toggle("ex-spot-hit", hit);
-          td.classList.remove("ex-theme-cell-assist");
-          if (hit) hitTds.push(td);
         });
-        const cleanTheme = theme && theme !== "其他" ? theme : "";
         exTbl.querySelectorAll("[data-track-code]").forEach(ch => {
-          const isSame = ch.dataset.trackCode === code;
-          const isAssist = !isSame && !!cleanTheme && ch.dataset.trackTheme === cleanTheme;
-          ch.classList.toggle("ex-chip-hit", isSame);
-          ch.classList.toggle("ex-theme-assist", isAssist);
-          if (isAssist) {
-            const pTd = ch.closest("td");
-            if (pTd && !pTd.classList.contains("ex-spot-hit")) pTd.classList.add("ex-theme-cell-assist");
-          }
+          ch.classList.toggle("ex-chip-hit", ch.dataset.trackCode === code);
         });
-        drawGoldenVein(hitTds);
       };
 
       exTbl?.addEventListener("mouseover", (e) => {
         const colEl = e.target.closest("[data-col-i]");
         if (colEl) highlightCol(+colEl.dataset.colI);
         const trk = e.target.closest("[data-track-code]");
-        if (trk) spotCode(trk.dataset.trackCode, trk.dataset.trackTheme || "");
-        else spotCode("", "");
+        if (trk) spotCode(trk.dataset.trackCode);
+        else spotCode("");
       });
       exTbl?.addEventListener("mouseleave", () => {
-        spotCode("", "");
+        spotCode("");
         highlightCol(null);
       });
       exTbl?.addEventListener("click", (e) => {

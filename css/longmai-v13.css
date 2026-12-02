@@ -804,12 +804,10 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   max-width: 100%;
   overflow-x: auto;
   overflow-y: visible;
-  scroll-snap-type: x proximity;
-  scroll-padding-left: 84px;
   border: 1px solid var(--border-strong);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
   cursor: grab;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -817,34 +815,17 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 .ex-wrap.dragging {
   cursor: grabbing;
   user-select: none;
-  scroll-snap-type: none;
 }
 .ex-wrap::-webkit-scrollbar { height: 9px; }
-.ex-wrap::-webkit-scrollbar-track { background: var(--muted-2); border-radius: 0 0 14px 14px; }
+.ex-wrap::-webkit-scrollbar-track { background: var(--muted-2); border-radius: 0 0 12px 12px; }
 .ex-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 2px solid var(--muted-2); }
 .ex-wrap::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
 
 .ex-canvas-inner {
-  position: relative;
   width: max-content;
   min-width: 100%;
   display: flex;
   flex-direction: column;
-}
-
-.ex-tbl-stage {
-  position: relative;
-  width: max-content;
-  min-width: 100%;
-}
-
-.ex-vein-svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 5;
-  overflow: visible;
 }
 
 .ex-tbl {
@@ -860,285 +841,174 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
   width: 152px;
   min-width: 152px;
   max-width: 152px;
-  border-right: 1px solid rgba(15, 23, 42, 0.065);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.065);
-  padding: 5px 5px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 6px;
   text-align: center;
   vertical-align: middle;
-  line-height: 1.3;
-  box-sizing: border-box;
-}
-html.dark .ex-tbl th,
-html.dark .ex-tbl td {
-  border-right-color: rgba(255, 255, 255, 0.07);
-  border-bottom-color: rgba(255, 255, 255, 0.07);
-}
-.ex-tbl thead th:not(.ex-sticky) {
-  scroll-snap-align: start;
+  line-height: 1.32;
 }
 .ex-tbl .ex-sticky {
   position: sticky;
   left: 0;
-  z-index: 7;
+  z-index: 6;
   width: 84px;
   min-width: 84px;
   max-width: 84px;
   background: var(--card);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink-2);
   border-right: 1.5px solid var(--border-strong);
-  box-shadow: 6px 0 14px -4px rgba(15, 23, 42, 0.13);
-}
-html.dark .ex-tbl .ex-sticky {
-  box-shadow: 6px 0 16px -4px rgba(0, 0, 0, 0.45);
+  box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.09);
 }
 
-/* v19.0 Sleek 2-Row Top Header (Date + Cycle Stage/Temp & Booming Theme Pills) */
+/* Header Rows */
 .ex-row-date th {
   background: var(--muted-2);
   color: var(--ink-1);
   font-weight: 800;
-  font-size: 11.3px;
-  padding: 6px 5px 5px;
+  font-size: 11.4px;
+  padding: 8px 6px;
   cursor: pointer;
   letter-spacing: -0.01em;
-  border-top: 3px solid transparent;
   transition: background 0.14s ease;
 }
-.ex-row-date th.ex-th-hot {
-  border-top-color: #E11D48;
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.065) 0%, var(--card) 100%);
-}
-.ex-row-date th.ex-th-cold {
-  border-top-color: #64748B;
-  background: linear-gradient(180deg, rgba(100, 116, 139, 0.065) 0%, var(--card) 100%);
-}
-.ex-row-date th:hover:not(.ex-sticky) { filter: brightness(0.97); }
+.ex-row-date th:hover:not(.ex-sticky) { background: var(--muted); }
 .ex-row-date th.ex-cur-col {
-  border-top: 3.5px solid #BE123C !important;
-  background: linear-gradient(180deg, #FFF1F2 0%, #FFE4E6 100%) !important;
-  color: #881337 !important;
-  box-shadow: inset 0 -1px 0 rgba(190, 18, 60, 0.22);
+  background: #18181B;
+  color: #FFFFFF;
 }
 html.dark .ex-row-date th.ex-cur-col {
-  background: linear-gradient(180deg, rgba(225, 29, 72, 0.34) 0%, rgba(159, 18, 57, 0.22) 100%) !important;
-  color: #FFE4E6 !important;
-  border-top-color: #FB7185 !important;
+  background: #E4E4E7;
+  color: #09090B;
 }
-.ex-dh-top {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 11.4px;
-  font-weight: 900;
-  line-height: 1.2;
-}
-.ex-cur-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 5px;
-  border-radius: 99px;
-  background: #BE123C;
-  color: #FFFFFF;
-  font-size: 8.8px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.ex-dh-meta {
-  margin-top: 3px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 1.5px 6px;
-  border-radius: 99px;
+.ex-row-cream td {
+  background: #FBF7EC;
+  color: #5C4716;
+  font-weight: 700;
+  font-size: 10.6px;
   font-family: var(--font-mono);
-  font-size: 9.8px;
-  font-weight: 800;
-  line-height: 1.2;
+  padding: 5px 6px;
 }
-.ex-dh-meta.m-hot { background: rgba(225, 29, 72, 0.12); color: #BE123C; }
-.ex-dh-meta.m-warm { background: rgba(217, 119, 6, 0.13); color: #B45309; }
-.ex-dh-meta.m-cold { background: rgba(71, 85, 105, 0.12); color: #334155; }
-.ex-dh-meta.m-ice { background: rgba(5, 150, 105, 0.13); color: #047857; }
-html.dark .ex-dh-meta.m-hot { background: rgba(225, 29, 72, 0.26); color: #FDA4AF; }
-html.dark .ex-dh-meta.m-warm { background: rgba(245, 158, 11, 0.22); color: #FCD34D; }
-html.dark .ex-dh-meta.m-cold { background: rgba(148, 163, 184, 0.2); color: #CBD5E1; }
-html.dark .ex-dh-meta.m-ice { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; }
-
+html.dark .ex-row-cream td {
+  background: rgba(201, 122, 22, 0.12);
+  color: #F3D18A;
+}
 .ex-row-theme td {
   background: var(--card);
-  padding: 4px 5px;
-  vertical-align: middle;
-}
-.ex-row-theme td.ex-cur-col {
-  background: rgba(255, 241, 242, 0.55);
-}
-html.dark .ex-row-theme td.ex-cur-col {
-  background: rgba(225, 29, 72, 0.10);
-}
-.ex-theme-pills {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-}
-.ex-theme-chip {
-  display: inline-block;
-  max-width: 138px;
+  color: var(--ink-2);
+  font-size: 10.3px;
+  font-weight: 600;
+  padding: 5px 6px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 1.5px 6px;
-  border-radius: 5px;
-  font-size: 9.8px;
-  font-weight: 800;
-  background: var(--muted-2);
-  color: var(--ink-2);
-  border: 1px solid var(--border);
-}
-.ex-theme-chip.hot-sec {
-  background: rgba(225, 29, 72, 0.09);
-  color: #BE123C;
-  border-color: rgba(225, 29, 72, 0.22);
-}
-html.dark .ex-theme-chip.hot-sec {
-  background: rgba(225, 29, 72, 0.22);
-  color: #FDA4AF;
-  border-color: rgba(251, 113, 133, 0.3);
 }
 
-/* Left Sticky Elevation Ruler — High-Contrast Ruby Gradient */
+/* Regime Ribbon Bar (Clean Harmonized Crimson vs Slate-Cool) */
+.ex-row-regime td {
+  padding: 5px 8px;
+  font-weight: 800;
+  font-size: 11px;
+}
+.ex-row-regime td.ex-reg-hot {
+  background: #FCE4E5;
+  color: #9B1C22;
+  border-bottom: 2px solid #D9383E;
+}
+.ex-row-regime td.ex-reg-cold {
+  background: #EEF2F7;
+  color: #334155;
+  border-bottom: 2px solid #64748B;
+}
+html.dark .ex-row-regime td.ex-reg-hot {
+  background: rgba(217, 56, 62, 0.28);
+  color: #FECACA;
+  border-bottom-color: #EF4444;
+}
+html.dark .ex-row-regime td.ex-reg-cold {
+  background: rgba(100, 116, 139, 0.22);
+  color: #CBD5E1;
+  border-bottom-color: #64748B;
+}
+
+/* Left Sticky Elevation Ruler — Unified Crimson-to-Charcoal Family (Zero Rainbow!) */
 .ex-h-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 48px;
-  padding: 3px 8px;
-  border-radius: 7px;
+  padding: 2.5px 8px;
+  border-radius: 6px;
   font-family: var(--font-mono);
-  font-size: 11.4px;
-  font-weight: 900;
-  letter-spacing: -0.01em;
+  font-size: 11.6px;
+  font-weight: 800;
 }
-.ex-h-6 { background: linear-gradient(135deg, #991B1B, #DC2626); color: #FFFFFF; box-shadow: 0 2px 6px rgba(185, 28, 28, 0.28); }
-.ex-h-5 { background: linear-gradient(135deg, #BE123C, #E11D48); color: #FFFFFF; }
-.ex-h-4 { background: #E11D48; color: #FFFFFF; }
-.ex-h-3 { background: #F43F5E; color: #FFFFFF; }
-.ex-h-2 { background: #FFE4E6; color: #9F1239; border: 1px solid #FB7185; }
-.ex-h-1 { background: #FFF1F2; color: #BE123C; border: 1px solid #FECDD3; }
-html.dark .ex-h-2 { background: rgba(225, 29, 72, 0.34); color: #FFE4E6; border-color: rgba(251, 113, 133, 0.45); }
-html.dark .ex-h-1 { background: rgba(225, 29, 72, 0.18); color: #FDA4AF; border-color: rgba(251, 113, 133, 0.28); }
+.ex-h-6 { background: #B91C1C; color: #FFFFFF; }
+.ex-h-5 { background: #D92D34; color: #FFFFFF; }
+.ex-h-4 { background: #E5535A; color: #FFFFFF; }
+.ex-h-3 { background: #F5B8BC; color: #7F1D1D; }
+.ex-h-2 { background: #FCE1E3; color: #991B1B; }
+.ex-h-1 { background: var(--muted); color: var(--ink-2); }
+html.dark .ex-h-3 { background: rgba(225, 75, 83, 0.35); color: #FECACA; }
+html.dark .ex-h-2 { background: rgba(225, 75, 83, 0.22); color: #FCA5A5; }
 
-/* Clean Airy Negative Space */
+/* Pure White Negative Space */
 .ex-cell-empty {
   background: var(--card);
   color: var(--ink-3);
   font-size: 10.2px;
-  height: 44px;
 }
-.ex-cell-empty.ex-col-hot { background: rgba(225, 29, 72, 0.018); }
-.ex-cell-empty.ex-col-cold { background: rgba(71, 85, 105, 0.014); }
-.ex-cell-empty.ex-cur-col { background: rgba(225, 29, 72, 0.045); }
+.ex-cell-empty.ex-col-hot { background: rgba(217, 56, 62, 0.018); }
+.ex-cell-empty.ex-col-cold { background: rgba(51, 65, 85, 0.015); }
+.ex-cell-empty.ex-cur-col { background: rgba(217, 56, 62, 0.032); }
 
 /* =========================================================================
-   v19.0 ULTRA-HIGH-CONTRAST RUBY-RED CUSHIONED STAIRCASE CARDS
+   FULL-CELL SATURATED CHINESE-CRIMSON STAIRCASE BLOCKS (A1 — Unmistakable Red!)
    ========================================================================= */
 .ex-cell-stair {
-  padding: 4px !important;
-  vertical-align: stretch !important;
-  background: var(--card);
-  transition: opacity 0.16s ease, filter 0.16s ease;
+  padding: 6px 6px !important;
+  vertical-align: middle !important;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
-.ex-cell-stair.ex-cur-col {
-  background: rgba(225, 29, 72, 0.045);
-}
-.ex-tier-card {
-  width: 100%;
-  height: 100%;
-  min-height: 36px;
-  border-radius: 9px;
-  padding: 5px 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-/* Peak Space Dragon / 5B+: Royal Ruby -> Vermilion + Gold Top Shimmer */
-.ex-cell-stair.st-peak .ex-tier-card {
-  background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%);
+/* Peak Space Dragon: Royal Deep Crimson + Crisp White Bold */
+.ex-cell-stair.st-peak {
+  background: linear-gradient(180deg, #D1262E 0%, #B81D24 100%);
   color: #FFFFFF;
-  box-shadow: inset 0 1.5px 0 rgba(253, 224, 71, 0.72), 0 3px 10px rgba(185, 28, 28, 0.28);
-  border: 1px solid rgba(153, 27, 27, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-/* 4B–5B Core Climbing Staircase: High-Contrast Vivid Crimson */
-.ex-cell-stair.st-r45 .ex-tier-card {
-  background: linear-gradient(135deg, #BE123C 0%, #E11D48 100%);
+/* Core 4B–6B Climbing Staircase: Rich Vermilion-Rose + Pure White */
+.ex-cell-stair.st-r45 {
+  background: linear-gradient(180deg, #E34F56 0%, #D63E46 100%);
   color: #FFFFFF;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 7px rgba(190, 18, 60, 0.22);
-  border: 1px solid rgba(190, 18, 60, 0.55);
 }
-/* 3B Strong Climbing Staircase: Vibrant Rose-Red + Pure White Bold */
-.ex-cell-stair.st-r3 .ex-tier-card {
-  background: linear-gradient(135deg, #E11D48 0%, #F43F5E 100%);
-  color: #FFFFFF;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 5px rgba(225, 29, 72, 0.18);
-  border: 1px solid rgba(225, 29, 72, 0.45);
+/* Core 2B–3B Climbing Staircase: Saturated Warm Rose + Deep Burgundy Bold */
+.ex-cell-stair.st-r23 {
+  background: linear-gradient(180deg, #F38C92 0%, #EC7B82 100%);
+  color: #2B0709;
 }
-/* 2B Active Staircase: Clear Rose-Red Card (Zero White Holes!) */
-.ex-cell-stair.st-r2 .ex-tier-card {
-  background: linear-gradient(180deg, #FFE4E6 0%, #FECDD3 100%);
-  color: #9F1239;
-  border: 1.5px solid #FB7185;
+/* Core 1B Origin Step: Distinct Blossom Red + Deep Crimson Bold */
+.ex-cell-stair.st-r1 {
+  background: #F9BDC0;
+  color: #3D0A0E;
 }
-/* 1B Origin / First Boards: Crisp Blush Card */
-.ex-cell-stair.st-r1 .ex-tier-card {
-  background: #FFF1F2;
-  color: #BE123C;
-  border: 1px solid #FECDD3;
+/* Latest-Day Expanded Followers (Unmistakably Red Family, Subordinate to Core) */
+.ex-cell-stair.st-follow {
+  background: #FDE5E7;
+  color: #6B1419;
+  box-shadow: inset 3px 0 0 0 #E34F56;
 }
-/* Subordinate Followers (Still Unmistakably Crimson-Tinted) */
-.ex-cell-stair.st-follow .ex-tier-card {
-  background: #FFF1F2;
-  color: #9F1239;
-  border: 1px solid #FDA4AF;
-  border-left: 3px solid #E11D48;
-}
+html.dark .ex-cell-stair.st-peak { background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%); color: #FFFFFF; }
+html.dark .ex-cell-stair.st-r45 { background: rgba(220, 38, 38, 0.62); color: #FFF5F5; }
+html.dark .ex-cell-stair.st-r23 { background: rgba(225, 75, 83, 0.42); color: #FFE4E6; }
+html.dark .ex-cell-stair.st-r1 { background: rgba(225, 75, 83, 0.26); color: #FECACA; }
+html.dark .ex-cell-stair.st-follow { background: rgba(225, 75, 83, 0.16); color: #FCA5A5; }
 
-html.dark .ex-cell-stair.st-peak .ex-tier-card {
-  background: linear-gradient(135deg, #991B1B 0%, #EF4444 100%);
-  color: #FFFFFF;
-  box-shadow: inset 0 1.5px 0 rgba(253, 224, 71, 0.72), 0 3px 12px rgba(239, 68, 68, 0.34);
-}
-html.dark .ex-cell-stair.st-r45 .ex-tier-card {
-  background: linear-gradient(135deg, #BE123C 0%, #E11D48 100%);
-  color: #FFFFFF;
-}
-html.dark .ex-cell-stair.st-r3 .ex-tier-card {
-  background: linear-gradient(135deg, #D91E48 0%, #F43F5E 100%);
-  color: #FFFFFF;
-}
-html.dark .ex-cell-stair.st-r2 .ex-tier-card {
-  background: rgba(225, 29, 72, 0.28);
-  color: #FFE4E6;
-  border-color: rgba(251, 113, 133, 0.55);
-}
-html.dark .ex-cell-stair.st-r1 .ex-tier-card,
-html.dark .ex-cell-stair.st-follow .ex-tier-card {
-  background: rgba(225, 29, 72, 0.16);
-  color: #FECDD3;
-  border-color: rgba(251, 113, 133, 0.32);
-}
-
-/* Crisp Pill Chips Inside Staircase Cards */
+/* Stock Labels Inside Solid Red Staircase Cells */
 .ex-stk-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px 4px;
+  gap: 3px 5px;
   justify-content: center;
   align-items: center;
 }
@@ -1146,276 +1016,176 @@ html.dark .ex-cell-stair.st-follow .ex-tier-card {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 11.2px;
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  font-size: 11.4px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
-  line-height: 1.25;
-  transition: background 0.13s ease, transform 0.13s ease, box-shadow 0.13s ease;
+  transition: background 0.12s ease, transform 0.12s ease;
 }
-.st-peak .ex-stk-item,
-.st-r45 .ex-stk-item,
-.st-r3 .ex-stk-item {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-.st-peak .ex-stk-item:hover,
-.st-r45 .ex-stk-item:hover,
-.st-r3 .ex-stk-item:hover {
-  background: #FFFFFF;
-  color: #BE123C;
-  text-shadow: none;
+.ex-stk-item:hover {
+  background: rgba(255, 255, 255, 0.28);
   transform: scale(1.04);
 }
-.st-r2 .ex-stk-item,
-.st-r1 .ex-stk-item,
-.st-follow .ex-stk-item {
-  background: rgba(255, 255, 255, 0.84);
-  border: 1px solid rgba(225, 29, 72, 0.24);
-  color: #9F1239;
-}
-html.dark .st-r2 .ex-stk-item,
-html.dark .st-r1 .ex-stk-item,
-html.dark .st-follow .ex-stk-item {
-  background: rgba(15, 23, 42, 0.35);
-  border-color: rgba(251, 113, 133, 0.35);
-  color: #FFE4E6;
-}
-.st-r2 .ex-stk-item:hover,
+.st-r23 .ex-stk-item:hover,
 .st-r1 .ex-stk-item:hover,
 .st-follow .ex-stk-item:hover {
-  background: #E11D48;
-  color: #FFFFFF;
-  border-color: #E11D48;
-  transform: scale(1.04);
+  background: rgba(255, 255, 255, 0.65);
 }
 .ex-stk-item.is-sub {
-  font-size: 10.6px;
+  font-size: 10.8px;
   font-weight: 700;
-  opacity: 0.94;
-}
-.ex-crown {
-  font-size: 10.5px;
-  line-height: 1;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+  opacity: 0.92;
 }
 .ex-yz-dot {
-  width: 5.5px;
-  height: 5.5px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #FDE047;
-  box-shadow: 0 0 4px rgba(253, 224, 71, 0.85);
+  background: #FEF08A;
   flex: none;
 }
-.st-r2 .ex-yz-dot,
+.st-r23 .ex-yz-dot,
 .st-r1 .ex-yz-dot,
 .st-follow .ex-yz-dot {
-  background: #E11D48;
-  box-shadow: none;
+  background: #C8232C;
 }
 .ex-more-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px 7px;
+  padding: 1.5px 6px;
   border-radius: 99px;
-  border: 1px solid rgba(225, 29, 72, 0.30);
-  background: rgba(255, 255, 255, 0.92);
-  color: #BE123C;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: #7F1D1D;
   font-size: 9.8px;
   font-weight: 800;
   font-family: var(--font-mono);
   cursor: pointer;
-  transition: all 0.13s ease;
+  transition: all 0.12s ease;
 }
 .st-peak .ex-more-pill,
-.st-r45 .ex-more-pill,
-.st-r3 .ex-more-pill {
-  background: rgba(0, 0, 0, 0.24);
-  border-color: rgba(255, 255, 255, 0.34);
+.st-r45 .ex-more-pill {
+  background: rgba(0, 0, 0, 0.20);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #FFFFFF;
-}
-html.dark .st-r2 .ex-more-pill,
-html.dark .st-r1 .ex-more-pill,
-html.dark .st-follow .ex-more-pill {
-  background: rgba(225, 29, 72, 0.25);
-  border-color: rgba(251, 113, 133, 0.45);
-  color: #FFE4E6;
 }
 .ex-more-pill:hover {
-  background: #18181B !important;
-  color: #FFFFFF !important;
-  border-color: #18181B !important;
+  background: #18181B;
+  color: #FFFFFF;
+  border-color: #18181B;
+}
+.ex-cell-empty .ex-more-pill {
+  background: var(--muted-2);
+  border-color: var(--border-strong);
+  color: var(--ink-2);
 }
 
 /* =========================================================================
-   v19.0 MISTY-JADE TRANSLUCENT BROKEN-BOARD WATERFALLS (断板雾青玉退景)
+   BOLD LUXURY FOREST-JADE VERTICAL BREAK WATERFALL (醒目森林绿断板柱)
    ========================================================================= */
 .ex-cell-green {
-  padding: 4px !important;
-  vertical-align: stretch !important;
-  background: var(--card);
-  transition: opacity 0.16s ease;
-}
-.ex-break-box {
-  width: 100%;
-  height: 100%;
-  min-height: 64px;
-  border-radius: 9px;
-  padding: 8px 6px;
-  box-sizing: border-box;
-  background:
-    repeating-linear-gradient(-45deg, rgba(16, 185, 129, 0.055), rgba(16, 185, 129, 0.055) 5px, transparent 5px, transparent 10px),
-    linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
-  border: 1px solid #6EE7B7;
-  border-left: 3.5px solid #059669;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-html.dark .ex-break-box {
-  background:
-    repeating-linear-gradient(-45deg, rgba(52, 211, 153, 0.07), rgba(52, 211, 153, 0.07) 5px, transparent 5px, transparent 10px),
-    linear-gradient(180deg, rgba(6, 95, 70, 0.34) 0%, rgba(6, 78, 59, 0.48) 100%);
-  border-color: rgba(52, 211, 153, 0.32);
-  border-left-color: #34D399;
-}
-.ex-break-sub {
-  font-size: 9.4px;
-  font-weight: 800;
-  padding: 1.5px 7px;
-  border-radius: 99px;
-  background: rgba(5, 150, 105, 0.13);
-  border: 1px solid rgba(5, 150, 105, 0.28);
-  color: #047857;
-  font-family: var(--font-mono);
-  white-space: nowrap;
-}
-html.dark .ex-break-sub {
-  background: rgba(16, 185, 129, 0.24);
-  border-color: rgba(52, 211, 153, 0.42);
-  color: #A7F3D0;
-}
-.ex-break-title {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(5, 150, 105, 0.22);
-  font-size: 11.2px;
-  font-weight: 800;
-  color: #065F46;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: all 0.13s ease;
-}
-html.dark .ex-break-title {
-  background: rgba(6, 78, 59, 0.55);
-  border-color: rgba(52, 211, 153, 0.32);
-  color: #D1FAE5;
-}
-.ex-break-title:hover {
-  background: #059669;
+  background: linear-gradient(180deg, #14A368 0%, #0E8755 100%);
   color: #FFFFFF;
-  border-color: #059669;
+  padding: 8px 6px !important;
+  vertical-align: middle !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
 }
-
-/* =========================================================================
-   v19.0 GOLDEN DRAGON-VEIN HOVER SPOTLIGHT + SAME-THEME ASSIST GLOW
-   ========================================================================= */
-.ex-tbl.spotting .ex-cell-stair,
-.ex-tbl.spotting .ex-cell-green {
-  opacity: 0.20;
+html.dark .ex-cell-green {
+  background: linear-gradient(180deg, #0F8A57 0%, #0A6840 100%);
+  color: #ECFDF5;
 }
-.ex-tbl.spotting td.ex-theme-cell-assist {
-  opacity: 0.86 !important;
-}
-.ex-tbl.spotting td.ex-spot-hit {
-  opacity: 1 !important;
-}
-.ex-tbl.spotting td.ex-spot-hit .ex-tier-card,
-.ex-tbl.spotting td.ex-spot-hit .ex-break-box {
-  box-shadow: 0 0 0 2.5px #F59E0B, 0 0 14px rgba(245, 158, 11, 0.42) !important;
-}
-.ex-tbl.spotting .ex-stk-item.ex-chip-hit,
-.ex-tbl.spotting .ex-break-title.ex-chip-hit {
-  position: relative;
-  z-index: 6;
-  background: #18181B !important;
-  color: #FDE047 !important;
-  border-color: #F59E0B !important;
-  text-shadow: none !important;
-  transform: scale(1.06);
-}
-.ex-tbl.spotting .ex-stk-item.ex-theme-assist,
-.ex-tbl.spotting .ex-break-title.ex-theme-assist {
-  outline: 1.8px dashed #F59E0B;
-  outline-offset: 1px;
-  background: rgba(254, 243, 199, 0.96) !important;
-  color: #92400E !important;
-  border-color: #F59E0B !important;
-  text-shadow: none !important;
-}
-
-/* Synchronized Day-Column Hover Highlight (Top Table <-> Bottom Waveform) */
-.ex-tbl td.ex-day-hi,
-.ex-tbl th.ex-day-hi {
-  filter: brightness(0.97);
-}
-.ex-tbl td.ex-cell-empty.ex-day-hi {
-  background: rgba(225, 29, 72, 0.055) !important;
-}
-
-/* v19.0 Compact 1-Row Footer Tape (Eliminates Duplicate Date Row!) */
-.ex-row-footer-tape td {
-  background: var(--muted-2);
-  padding: 5px 5px;
-  vertical-align: middle;
-}
-.ex-row-footer-tape td.ex-cur-col {
-  background: rgba(255, 228, 230, 0.55);
-}
-html.dark .ex-row-footer-tape td.ex-cur-col {
-  background: rgba(225, 29, 72, 0.16);
-}
-.ex-ft-stack {
+.ex-break-card {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
 }
-.ex-ft-nums {
-  font-family: var(--font-mono);
+.ex-break-title {
+  font-size: 11.6px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.28;
+  cursor: pointer;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+.ex-break-title:hover { text-decoration: underline; }
+.ex-break-sub {
+  margin-top: 2px;
   font-size: 9.8px;
-  font-weight: 700;
-  color: var(--ink-2);
-  white-space: nowrap;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+}
+
+/* Diagonal Hover Spotlight across ALL 20+ Columns */
+.ex-tbl.spotting .ex-cell-stair,
+.ex-tbl.spotting .ex-cell-green {
+  opacity: 0.20;
+}
+.ex-tbl.spotting td.ex-spot-hit {
+  opacity: 1 !important;
+  box-shadow: inset 0 0 0 2.5px #18181B, 0 0 0 1px #18181B;
+  position: relative;
+  z-index: 4;
+}
+html.dark .ex-tbl.spotting td.ex-spot-hit {
+  box-shadow: inset 0 0 0 2.5px #FBBF24, 0 0 0 1px #FBBF24;
+}
+.ex-tbl.spotting .ex-stk-item.ex-chip-hit {
+  background: #18181B !important;
+  color: #FFFFFF !important;
+  transform: scale(1.06);
+}
+html.dark .ex-tbl.spotting .ex-stk-item.ex-chip-hit {
+  background: #FBBF24 !important;
+  color: #18181B !important;
+}
+
+/* Synchronized Day-Column Hover Highlight (Top Table <-> Bottom Waveform) */
+.ex-tbl td.ex-day-hi,
+.ex-tbl th.ex-day-hi {
+  filter: brightness(0.96);
+}
+.ex-tbl td.ex-cell-empty.ex-day-hi {
+  background: rgba(217, 56, 62, 0.055) !important;
+}
+
+/* Footer Summary Rows */
+.ex-row-emo td {
+  background: var(--card);
+  font-size: 10.6px;
+  font-weight: 800;
+  padding: 6px 5px;
 }
 .ex-emo-pill {
   display: inline-block;
-  padding: 1.5px 7px;
+  padding: 2px 7px;
   border-radius: 99px;
-  font-size: 9.8px;
+  font-size: 10.2px;
   font-weight: 800;
-  line-height: 1.25;
 }
-.ex-emo-hot { background: rgba(225, 29, 72, 0.14); color: #BE123C; }
-.ex-emo-warm { background: rgba(217, 119, 6, 0.14); color: #B45309; }
+.ex-emo-hot { background: rgba(217, 56, 62, 0.14); color: #B91C1C; }
+.ex-emo-warm { background: rgba(201, 122, 22, 0.14); color: #B45309; }
 .ex-emo-cold { background: rgba(71, 85, 105, 0.13); color: #334155; }
-.ex-emo-ice { background: rgba(5, 150, 105, 0.15); color: #047857; }
-html.dark .ex-emo-hot { color: #FDA4AF; }
+.ex-emo-ice { background: rgba(14, 159, 110, 0.15); color: #047857; }
+html.dark .ex-emo-hot { color: #FCA5A5; }
 html.dark .ex-emo-warm { color: #FCD34D; }
 html.dark .ex-emo-cold { color: #CBD5E1; }
 html.dark .ex-emo-ice { color: #6EE7B7; }
-
+.ex-row-stats td {
+  background: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-2);
+  font-weight: 600;
+  padding: 5px 5px;
+}
 
 /* =========================================================================
    CO-AXIAL SYNCHRONIZED 3-TRACK EMOTION WAVEFORM DOCK (Pixels 1:1 Aligned!)
