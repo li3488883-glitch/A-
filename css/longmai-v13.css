@@ -30,7 +30,7 @@
 /* Shared v13 Modal & Slide Panel */
 .lm13-overlay {
   position: fixed; inset: 0; z-index: 950;
-  background: rgba(11, 14, 20, 0.42); backdrop-filter: blur(4px);
+  background: rgba(11, 14, 20, 0.54);
   display: none; align-items: center; justify-content: center; padding: 18px;
 }
 .lm13-overlay.open { display: flex; }
@@ -1240,8 +1240,7 @@ html.dark .ex-emo-ice { color: #6EE7B7; }
 /* Full-Tier Cell Expansion Modal/Popover */
 .ex-pop-backdrop {
   position: fixed; inset: 0; z-index: 1200;
-  background: rgba(15, 23, 42, 0.38);
-  backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.50);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
 }
@@ -2678,7 +2677,7 @@ html.dark .auc-sec-card.top1 { background: rgba(220, 38, 38, 0.20); border-color
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 .v18-hidx-btn:hover { border-color: var(--ink-1); color: var(--ink-1); }
 .v18-hidx-btn.active {
@@ -2692,8 +2691,7 @@ html.dark .auc-sec-card.top1 { background: rgba(220, 38, 38, 0.20); border-color
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.64);
   display: none;
   align-items: center;
   justify-content: center;
@@ -2946,3 +2944,25 @@ html.dark .sb-w-note {
 .v19-hud-ma.t10 { background: #DBEAFE; color: #1D4ED8; border: 1px solid #3B82F6; }
 html.dark .v19-hud-ma.t5 { background: rgba(245, 158, 11, 0.24); color: #FCD34D; }
 html.dark .v19-hud-ma.t10 { background: rgba(59, 130, 246, 0.25); color: #93C5FD; }
+
+/* ==========================================================================
+   v19.2 LOW-LEVEL RENDER & PAINT CONTAINMENT (Zero-Jank Compositing)
+   ========================================================================== */
+.v18-idx-hub,
+.v18-idx-card,
+.v19-cs-chip,
+.v18-basket-drawer,
+.v15-cmd-strip,
+.lm13-synergy-bar,
+.ex-wrap {
+  contain: layout style;
+}
+.v18-idx-card,
+.v19-cs-chip,
+.v18-mode-btn,
+.v18-cat-btn,
+.v19-yday-btn,
+.v18-ver-btn {
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+

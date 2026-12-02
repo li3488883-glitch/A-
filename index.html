@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="龙脉 LongMai" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#09090B" />
-  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.1</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <title>龙脉 LongMai · A股短线情绪周期与龙头作战终端 v19.2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23161B22'/><path d='M5 23 C11 23, 12 9, 18 14 C22 17, 24 8, 27 8' fill='none' stroke='%23D9383E' stroke-width='3' stroke-linecap='round'/></svg>" />
   <style>
     :root {
@@ -476,15 +476,31 @@
     .glass-tip .gt-row span:first-child { color: #A1A1AA; font-family: var(--font-sans); }
 
     /* =========================================================================
-       WORKSPACE STAGE + SMOOTH HORIZONTAL TRANSITIONS
+       WORKSPACE STAGE (Instant Zero-Jank Trading Terminal Tab Switch)
        ========================================================================= */
     .tab-stage { position: relative; min-height: 460px; }
     .tab-panel { display: none; flex-direction: column; gap: 14px; }
     .tab-panel.active { display: flex; }
-    @keyframes slideFromRight { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes slideFromLeft  { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
-    .tab-panel.slide-r { animation: slideFromRight 0.28s var(--spring) both; }
-    .tab-panel.slide-l { animation: slideFromLeft  0.28s var(--spring) both; }
+    #panel-p01:not(.active),
+    #panel-p02:not(.active),
+    #panel-p03:not(.active),
+    #panel-p05:not(.active) {
+      display: flex;
+      content-visibility: hidden;
+      height: 0;
+      min-height: 0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .tab-panel.slide-r, .tab-panel.slide-l { animation: none; }
 
     /* =========================================================================
        PILLAR 02: TOMORROW PLAN & 2B+ IF-THEN MATRIX (Shadcn Fintech Cards)
@@ -1427,6 +1443,14 @@
     .hd-tbl tr.trade-halted-row td { background: var(--muted-2); }
     .hd-tbl tr.trade-halted-row td:first-child, .anom-card.trade-halted-row { border-left: 4px solid #a12734; }
     .anom-grid > .anom-card { content-visibility: auto; contain-intrinsic-size: auto 290px; }
+    .if-grid > .if-card { content-visibility: auto; contain-intrinsic-size: auto 230px; contain: layout style; }
+    #sTbody tr { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+    .hd-tbl tbody tr { content-visibility: auto; contain-intrinsic-size: auto 42px; }
+    .glass, .glass-card, .kpi, .drawer-panel, .tier-box { contain: layout style; }
+    .stock-drawer { contain: layout style; will-change: transform; }
+    .zbtn, .pbtn, .schip, .d-chip, .if-tab, .sub-seg-btn, .star-btn, .nav-item {
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+    }
     #dTradingStatus { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     #dTradingStatus[hidden] { display: none; }
   </style>
@@ -1435,7 +1459,7 @@
   <link rel="stylesheet" href="./css/overseas-monitor.css?v=2">
   <link rel="stylesheet" href="./css/overseas-candles.css?v=1">
   <link rel="stylesheet" href="./css/muzi-rules.css?v=1">
-  <link rel="stylesheet" href="./css/longmai-v13.css?v=13">
+  <link rel="stylesheet" href="./css/longmai-v13.css?v=14">
 </head>
 <body>
   <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -1585,7 +1609,7 @@
               <span id="statusTxt">正在连接东方财富实时行情与 160 日 K 线...</span>
               <span id="cdTxt">60s</span>
             </div>
-            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.1 更新日志</button>
+            <button class="v18-ver-btn" id="btnVersionLog" type="button" title="查看本次及历史版本更新内容"><span class="v18-new-dot" id="v18NewDot"></span>v19.2 更新日志</button>
           </div>
           <div class="hdr-right">
             <div class="gsearch-wrap">
@@ -2044,7 +2068,7 @@
         </div>
 
         <footer class="foot">
-          <span>龙脉 LongMai v19.1 · 高对比中国红周期龙再龙 × 12指数与热股/昨今成交主图K线 × 全市场个股日K分时抽屉 × 2026监管异动日历</span>
+          <span>龙脉 LongMai v19.2 · 底层按需懒渲染极速内核 × 周期龙再龙 × 12指数与热股/昨今成交主图K线 × 全市场个股日K分时抽屉</span>
           <span>仅供短线情绪周期方法论学习与历史复盘研究，不构成投资建议</span>
         </footer>
       </div>
@@ -3177,28 +3201,37 @@
   }
 
   const BOOT_SNAP_KEY = "lm19_boot_snap_v1";
+  let _snapTimer = 0;
   function saveBootSnapshot() {
-    try {
-      if (!ST.sseBars.length || !ST.latestYmd) return;
-      const latestDay = ST.dayCache.get(ST.latestYmd);
-      const snap = {
-        ts: Date.now(),
-        latestYmd: ST.latestYmd,
-        sseBars: ST.sseBars.slice(-160),
-        cybBars: ST.cybBars.slice(-160),
-        szaBars: ST.szaBars.slice(-160),
-        liveIndices: ST.liveIndices || [],
-        localArchive: ST.localArchive || {},
-        latestDay: latestDay ? {
-          ymd: latestDay.ymd, maxB: latestDay.maxB, topName: latestDay.topName,
-          topList: latestDay.topList, blowRate: latestDay.blowRate, emoScore: latestDay.emoScore,
-          zt: { total: latestDay.zt?.total || 0, pool: (latestDay.zt?.pool || []).slice(0, 120) },
-          dt: { total: latestDay.dt?.total || 0, pool: (latestDay.dt?.pool || []).slice(0, 60) },
-          zb: { total: latestDay.zb?.total || 0, pool: (latestDay.zb?.pool || []).slice(0, 60) }
-        } : null
-      };
-      localStorage.setItem(BOOT_SNAP_KEY, JSON.stringify(snap));
-    } catch {}
+    if (_snapTimer) clearTimeout(_snapTimer);
+    const run = () => {
+      try {
+        if (!ST.sseBars.length || !ST.latestYmd) return;
+        const latestDay = ST.dayCache.get(ST.latestYmd);
+        const snap = {
+          ts: Date.now(),
+          latestYmd: ST.latestYmd,
+          sseBars: ST.sseBars.slice(-160),
+          cybBars: ST.cybBars.slice(-160),
+          szaBars: ST.szaBars.slice(-160),
+          liveIndices: ST.liveIndices || [],
+          localArchive: ST.localArchive || {},
+          latestDay: latestDay ? {
+            ymd: latestDay.ymd, maxB: latestDay.maxB, topName: latestDay.topName,
+            topList: latestDay.topList, blowRate: latestDay.blowRate, emoScore: latestDay.emoScore,
+            zt: { total: latestDay.zt?.total || 0, pool: (latestDay.zt?.pool || []).slice(0, 120) },
+            dt: { total: latestDay.dt?.total || 0, pool: (latestDay.dt?.pool || []).slice(0, 60) },
+            zb: { total: latestDay.zb?.total || 0, pool: (latestDay.zb?.pool || []).slice(0, 60) }
+          } : null
+        };
+        localStorage.setItem(BOOT_SNAP_KEY, JSON.stringify(snap));
+      } catch {}
+    };
+    _snapTimer = setTimeout(() => {
+      _snapTimer = 0;
+      if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
+      else run();
+    }, 600);
   }
 
   function hydrateFromBootSnapshot() {
@@ -3415,6 +3448,43 @@
     });
   }
 
+  function flushTabRender(tabId) {
+    const ctx = ST._renderCtx;
+    if (!ctx || !ST._dirtyTabs || !ST._dirtyTabs.has(tabId)) return;
+    ST._dirtyTabs.delete(tabId);
+    const { cur, sseB, cybB, prevEntry, sseIdx, qNode, posT, relayM } = ctx;
+    if (tabId === "p01") {
+      renderMaToggleBar("heroMaToggles", ST.heroView, renderHeroInteractive);
+      renderHeroInteractive();
+      renderZtDtBlowChart();
+      renderEmotionGaugeAndPoint1(cur, relayM);
+      if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
+      if (window.LM13?.renderTab01OverseasStrip) window.LM13.renderTab01OverseasStrip(false);
+    } else if (tabId === "p02") {
+      renderTomorrowPlan(cur, sseB, cybB, qNode, posT);
+    } else if (tabId === "p03") {
+      renderDragonLadder(cur, prevEntry);
+      renderRelayFlow(sseIdx);
+      renderSectorEchelons(cur);
+      if (window.LM13?.renderSectorSynergyBar) window.LM13.renderSectorSynergyBar();
+    } else if (tabId === "p05") {
+      const secCount = {};
+      cur.zt.pool.forEach(x => { const k = x.hybk || "其他"; secCount[k] = (secCount[k] || 0) + 1; });
+      const topSecs = Object.entries(secCount).sort((a,b) => b[1] - a[1]).slice(0, 9);
+      document.getElementById("sectorChips").innerHTML = `<span style="font-size:11px;font-weight:900;color:var(--ink-3);margin-right:4px;">当日最强涨停题材：</span>` +
+        topSecs.map(([name, cnt]) => `<button class="schip ${ST.activeSector===name?"active":""}" data-sec="${name}" type="button">${name} <span style="color:${ST.activeSector===name?"var(--primary-fg)":"var(--red)"};">${cnt}涨</span></button>`).join("");
+      renderMaToggleBar("wbMaToggles", ST.wbView, () => renderStockKlineChart("wbKlineSvg", "wbHud", "wbStkTip", ST.wbView, 780, 300, getWbChartCtx()));
+      renderScreenerTable();
+      refreshCalcQuickPicks();
+    }
+  }
+
+  function ensureDrawerMaToggles() {
+    if (ST._stkMaReady) return;
+    ST._stkMaReady = true;
+    renderMaToggleBar("stkMaToggles", ST.stkView, () => renderStockKlineChart("dKlineSvg", "stkHud", "stkTip", ST.stkView, 780, 310, getDrawerChartCtx()));
+  }
+
   function renderEverything() {
     const ymd = ST.selectedYmd, cur = ST.dayCache.get(ymd);
     if (!cur) return;
@@ -3470,35 +3540,20 @@
     document.getElementById("tabSub03").textContent = `${cur.maxB}板最高 · ${cur.zt.total}涨停`;
     document.getElementById("tabSub05").textContent = `全池 ${ST.unifiedStocks.length}只 · 含压力支撑`;
 
-    renderMaToggleBar("heroMaToggles", ST.heroView, renderHeroInteractive);
-    renderHeroInteractive();
-    renderZtDtBlowChart();
-    renderTomorrowPlan(cur, sseB, cybB, qNode, posT);
-    renderDragonLadder(cur, prevEntry);
-    renderRelayFlow(sseIdx);
-    renderSectorEchelons(cur);
-
-    const secCount = {};
-    cur.zt.pool.forEach(x => { const k = x.hybk || "其他"; secCount[k] = (secCount[k] || 0) + 1; });
-    const topSecs = Object.entries(secCount).sort((a,b) => b[1] - a[1]).slice(0, 9);
-    document.getElementById("sectorChips").innerHTML = `<span style="font-size:11px;font-weight:900;color:var(--ink-3);margin-right:4px;">当日最强涨停题材：</span>` +
-      topSecs.map(([name, cnt]) => `<button class="schip ${ST.activeSector===name?"active":""}" data-sec="${name}" type="button">${name} <span style="color:${ST.activeSector===name?"var(--primary-fg)":"var(--red)"};">${cnt}涨</span></button>`).join("");
-    renderMaToggleBar("stkMaToggles", ST.stkView, () => renderStockKlineChart("dKlineSvg", "stkHud", "stkTip", ST.stkView, 780, 310, getDrawerChartCtx()));
-    renderMaToggleBar("wbMaToggles", ST.wbView, () => renderStockKlineChart("wbKlineSvg", "wbHud", "wbStkTip", ST.wbView, 780, 300, getWbChartCtx()));
-    renderScreenerTable();
+    const relayM = computeRelayMetrics(cur, prevEntry);
+    renderCompactTicker(cur, sseB, cybB, amt2, relayM);
+    renderSidebarWatchlist();
     refreshTradingStatus();
+
+    // v19.2: Mark tabs dirty and flush ONLY the currently visible tab!
+    ST._renderCtx = { cur, sseB, cybB, prevEntry, sseIdx, qNode, posT, relayM };
+    ST._dirtyTabs = new Set(["p01", "p02", "p03", "p05"]);
+    flushTabRender(ST.activeTab);
     if (ST.activeTab === "p04") {
       renderRadarTradingStatus();
       hydrateAnomalyRadar();
     }
-    const relayM = computeRelayMetrics(cur, prevEntry);
-    renderCompactTicker(cur, sseB, cybB, amt2, relayM);
-    renderEmotionGaugeAndPoint1(cur, relayM);
-    renderSidebarWatchlist();
-    refreshCalcQuickPicks();
     if (window.V9?.onDataRendered) window.V9.onDataRendered();
-    if (window.LM13?.renderTab01CommandStrip) window.LM13.renderTab01CommandStrip();
-    if (window.LM13?.renderTab01OverseasStrip) window.LM13.renderTab01OverseasStrip(false);
   }
 
   // =========================================================================
@@ -4233,50 +4288,75 @@
     svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svgEl.innerHTML = out.join("");
 
-    // Store geometry metadata for synchronized live hover & click
-    svgBox._pulseMeta = { pts, curI, maxBlow, updateReadout };
+    // Store geometry metadata + cached DOM refs for zero-reflow rAF hover & click
+    svgBox._pulseMeta = {
+      pts, curI, maxBlow, updateReadout,
+      svgEl,
+      cg: svgEl.querySelector("#pulseCross"),
+      pcX: svgEl.querySelector("#pcX"),
+      d1: svgEl.querySelector("#pcDotEmo"),
+      d2: svgEl.querySelector("#pcDotZero"),
+      d3: svgEl.querySelector("#pcDotBlow"),
+      rect: null,
+      lastIdx: -1
+    };
     if (!svgBox._boundPulse) {
       svgBox._boundPulse = true;
-      const getIdxFromEvent = (e) => {
-        const s = svgBox.querySelector("svg"), meta = svgBox._pulseMeta;
-        if (!s || !meta?.pts?.length) return -1;
-        const rect = s.getBoundingClientRect();
+      let _pRaf = 0, _lastEv = null;
+      const getIdxFromEvent = (e, useCachedRect) => {
+        const meta = svgBox._pulseMeta;
+        if (!meta?.svgEl || !meta?.pts?.length) return -1;
+        const rect = (useCachedRect && meta.rect) ? meta.rect : (meta.rect = meta.svgEl.getBoundingClientRect());
         const sx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * W;
         const ratio = (sx - PL) / Math.max(1, plotW);
         return Math.max(0, Math.min(meta.pts.length - 1, Math.floor(ratio * meta.pts.length)));
       };
-      svgBox.addEventListener("mousemove", (e) => {
+      svgBox.addEventListener("mouseenter", () => {
         const meta = svgBox._pulseMeta;
-        if (!meta?.pts?.length) return;
-        const idx = getIdxFromEvent(e), arr = meta.pts, p = arr[idx];
-        const s = svgBox.querySelector("svg"), cg = s?.querySelector("#pulseCross");
-        if (!p || !cg) return;
-        const cx = PL + (plotW / Math.max(1, arr.length)) * (idx + 0.5);
-        const cyEmo = T1_BOT - (Math.max(0, Math.min(100, p.emo)) / 100) * T1_H;
-        const cyBlow = T3_BOT - (Math.max(0, Math.min(meta.maxBlow, p.blow)) / meta.maxBlow) * T3_H;
-        const st = emoStageMeta(p.emo);
-        cg.style.display = "block";
-        s.querySelector("#pcX").setAttribute("x1", cx); s.querySelector("#pcX").setAttribute("x2", cx);
-        const d1 = s.querySelector("#pcDotEmo"); d1.setAttribute("cx", cx); d1.setAttribute("cy", cyEmo); d1.setAttribute("fill", st.col);
-        const d2 = s.querySelector("#pcDotZero"); d2.setAttribute("cx", cx);
-        const d3 = s.querySelector("#pcDotBlow"); d3.setAttribute("cx", cx); d3.setAttribute("cy", cyBlow);
-        meta.updateReadout(p, idx > 0 ? arr[idx - 1] : null);
-        if (tipEl) {
-          tipEl.innerHTML = `
-            <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${Math.round(p.emo)}° · ${st.label}</span></div>
-            <div class="gt-row"><span>涨停 / 跌停</span><span><b style="color:#FF8D85;">${p.zt}家</b> / <b style="color:#6EE2C2;">${p.dt}家</b></span></div>
-            <div class="gt-row"><span>真实炸板率</span><span style="color:${p.blow>=40?"#FF8D85":"#F2D08A"};font-weight:800;">${p.blow.toFixed(1)}%</span></div>
-            <div class="gt-row"><span>当日最高板</span><span><b>${p.maxB}板 · ${p.topName}</b></span></div>
-            <div style="font-size:9.6px;color:#9CA3AF;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击直接切换全页至当日复盘</div>
-          `;
-          tipEl.style.display = "block";
-          positionGlassTip(tipEl, svgBox, e.clientX, e.clientY);
-        }
+        if (meta?.svgEl) meta.rect = meta.svgEl.getBoundingClientRect();
+      });
+      svgBox.addEventListener("mousemove", (e) => {
+        _lastEv = e;
+        if (_pRaf) return;
+        _pRaf = requestAnimationFrame(() => {
+          _pRaf = 0;
+          const ev = _lastEv;
+          const meta = svgBox._pulseMeta;
+          if (!ev || !meta?.pts?.length || !meta.cg) return;
+          const idx = getIdxFromEvent(ev, true), arr = meta.pts, p = arr[idx];
+          if (!p) return;
+          if (idx !== meta.lastIdx) {
+            meta.lastIdx = idx;
+            const cx = PL + (plotW / Math.max(1, arr.length)) * (idx + 0.5);
+            const cyEmo = T1_BOT - (Math.max(0, Math.min(100, p.emo)) / 100) * T1_H;
+            const cyBlow = T3_BOT - (Math.max(0, Math.min(meta.maxBlow, p.blow)) / meta.maxBlow) * T3_H;
+            const st = emoStageMeta(p.emo);
+            meta.cg.style.display = "block";
+            meta.pcX.setAttribute("x1", cx); meta.pcX.setAttribute("x2", cx);
+            meta.d1.setAttribute("cx", cx); meta.d1.setAttribute("cy", cyEmo); meta.d1.setAttribute("fill", st.col);
+            meta.d2.setAttribute("cx", cx);
+            meta.d3.setAttribute("cx", cx); meta.d3.setAttribute("cy", cyBlow);
+            meta.updateReadout(p, idx > 0 ? arr[idx - 1] : null);
+            if (tipEl) {
+              tipEl.innerHTML = `
+                <div class="gt-head"><span>${p.full}</span><span style="color:${st.col};font-weight:800;">${Math.round(p.emo)}° · ${st.label}</span></div>
+                <div class="gt-row"><span>涨停 / 跌停</span><span><b style="color:#FF8D85;">${p.zt}家</b> / <b style="color:#6EE2C2;">${p.dt}家</b></span></div>
+                <div class="gt-row"><span>真实炸板率</span><span style="color:${p.blow>=40?"#FF8D85":"#F2D08A"};font-weight:800;">${p.blow.toFixed(1)}%</span></div>
+                <div class="gt-row"><span>当日最高板</span><span><b>${p.maxB}板 · ${p.topName}</b></span></div>
+                <div style="font-size:9.6px;color:#9CA3AF;margin-top:4px;border-top:1px solid rgba(255,255,255,0.12);padding-top:3px;">点击直接切换全页至当日复盘</div>
+              `;
+              tipEl.style.display = "block";
+            }
+          }
+          if (tipEl) positionGlassTip(tipEl, svgBox, ev.clientX, ev.clientY);
+        });
       });
       svgBox.addEventListener("mouseleave", () => {
+        if (_pRaf) { cancelAnimationFrame(_pRaf); _pRaf = 0; }
+        _lastEv = null;
         const meta = svgBox._pulseMeta;
-        const cg = svgBox.querySelector("#pulseCross");
-        if (cg) cg.style.display = "none";
+        if (meta) { meta.lastIdx = -1; meta.rect = null; }
+        if (meta?.cg) meta.cg.style.display = "none";
         if (tipEl) tipEl.style.display = "none";
         if (meta?.pts?.length) {
           const ci = meta.curI >= 0 ? meta.curI : meta.pts.length - 1;
@@ -4285,7 +4365,7 @@
       });
       svgBox.addEventListener("click", (e) => {
         const meta = svgBox._pulseMeta;
-        const idx = getIdxFromEvent(e), p = meta?.pts?.[idx];
+        const idx = getIdxFromEvent(e, false), p = meta?.pts?.[idx];
         if (p && p.ymd) {
           window.V9?.pushDateHistory?.(ST.selectedYmd, p.ymd);
           bootOrRefresh(p.ymd);
@@ -5063,93 +5143,100 @@
       </div>`;
     }
 
-    const rowsHtml = heights.map(h => {
-      const tk = String(h);
-      const sortMode = ST.tierSort[tk] || "fund";
-      const arr = sortTierList(grouped[h], sortMode);
+    const all20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10);
+    const all1B = grouped[1] || [];
+    heights.forEach(h => {
       const prevDen = prevByBoard[h - 1] || 0;
-      const rateTxt = prevDen > 0 ? `晋级 ${arr.length}/${prevDen} (${Math.round(arr.length/prevDen*100)}%)` : `${arr.length} 只`;
-      if (prevDen > 0) { totalPromoNum += arr.length; totalPromoDen += prevDen; }
-      const defaultLim = isTbl ? 12 : 6;
-      const limit = h === 2 ? Math.max(defaultLim, ST.tierLimit["2"] || defaultLim) : 99;
-      const shownArr = arr.slice(0, limit);
-      shownArr.forEach(s => visibleSecids.push(s.secid));
-
-      const bodyHtml = isTbl ? renderLadderTableRows(shownArr, false) : `<div class="tier-cards">${shownArr.map(s => {
-        const cls = s.hasHardRed ? "red-card" : (s.flags.length ? "warn-card" : "");
-        const sel = s.code === ST.selectedCode ? "selected" : "";
-        const tagBg = s.isYizi ? "#DC2626" : (s.passiveAfternoon ? "#B45309" : "#2563EB");
-        const tagTxt = s.isYizi ? "一字" : (s.passiveAfternoon ? "午后被动⚠" : s.fbtStr);
-        return `<div class="d-card ${cls} ${sel}" data-open-code="${s.code}">
-          <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:${tagBg};color:#FFF;">${tagTxt}</span></div>
-          <div class="dc-meta"><span>${s.spanTxt} · ${s.sector}</span><span style="color:#DC2626;">封${s.fund}亿</span></div>
-          ${s.hasHardRed ? `<div class="dc-warn">⚠ ${s.flags[0].t.slice(0,20)}</div>` : `<div class="dc-meta" style="color:#059669;"><span>换手 ${s.turn}%</span><span>行情评分 ${s.redScore}</span></div>`}
-          ${renderSparkHtml(s.secid)}
-        </div>`;
-      }).join("")}</div>`;
-
-      return `<div class="tier-box" style="${isTbl?"padding:0;overflow:hidden;":""}">
-        <div class="${isTbl?"tier-hd-band":"tier-top"}">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="tier-pill-head" style="background:${tierColors(h)};">${h} 连板</span>
-            <span style="font-size:11.2px;font-weight:800;color:var(--ink-2);">${rateTxt}</span>
-          </div>
-          ${arr.length > 3 ? `<div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills(tk, sortMode, [["fund","封单额"],["fbt","首封时间"],["amt","成交额"],["turn","低换手"]])}</div>` : ""}
-        </div>
-        ${bodyHtml}
-        ${h === 2 ? renderExpandFooter("2", shownArr.length, arr.length) : ""}
-      </div>`;
+      if (prevDen > 0) { totalPromoNum += grouped[h].length; totalPromoDen += prevDen; }
     });
 
-    // 20cm Mainline Leaders Tier
-    const all20 = ST.unifiedStocks.filter(s => s.is20 && s.pct >= 10);
-    if (all20.length) {
-      const s20 = sortTierList(all20, ST.tierSort["20cm"] || "amt");
-      const lim20 = Math.max(isTbl ? 12 : 6, ST.tierLimit["20cm"] || (isTbl ? 12 : 6));
-      const shown20 = s20.slice(0, lim20);
-      shown20.forEach(s => visibleSecids.push(s.secid));
-      rowsHtml.push(`<div class="tier-box" style="border-color:rgba(5,150,105,0.34);${isTbl?"padding:0;overflow:hidden;":""}">
-        <div class="${isTbl?"tier-hd-band":"tier-top"}">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="tier-pill-head" style="background:#0F172A;">20cm 主线先于龙</span>
-            <span style="font-size:11.2px;font-weight:800;color:var(--green);">共 ${s20.length} 只大涨 ≥10%</span>
-          </div>
-          <div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills("20cm", ST.tierSort["20cm"]||"amt", [["amt","成交额"],["pct","涨幅"],["turn","换手率"]])}</div>
-        </div>
-        ${isTbl ? renderLadderTableRows(shown20, true) : `<div class="tier-cards">${shown20.map(s => `
-          <div class="d-card ${s.code===ST.selectedCode?"selected":""}" data-open-code="${s.code}" style="border-left-color:#059669;">
-            <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:#059669;color:#FFF;">+${s.pct.toFixed(1)}%</span></div>
-            <div class="dc-meta"><span>${s.sector}</span><span>成交${s.amt}亿</span></div>
-            ${renderSparkHtml(s.secid)}
-          </div>`).join("")}</div>`}
-        ${renderExpandFooter("20cm", shown20.length, s20.length)}
-      </div>`);
-    }
+    const rowsHtml = [];
+    if (!isExcel && !isPyramid) {
+      heights.forEach(h => {
+        const tk = String(h);
+        const sortMode = ST.tierSort[tk] || "fund";
+        const arr = sortTierList(grouped[h], sortMode);
+        const prevDen = prevByBoard[h - 1] || 0;
+        const rateTxt = prevDen > 0 ? `晋级 ${arr.length}/${prevDen} (${Math.round(arr.length/prevDen*100)}%)` : `${arr.length} 只`;
+        const defaultLim = isTbl ? 12 : 6;
+        const limit = h === 2 ? Math.max(defaultLim, ST.tierLimit["2"] || defaultLim) : 99;
+        const shownArr = arr.slice(0, limit);
+        shownArr.forEach(s => visibleSecids.push(s.secid));
 
-    // First-Board Tier
-    const all1B = grouped[1] || [];
-    if (all1B.length) {
-      const sort1 = ST.tierSort["1"] || "fund";
-      const sorted1B = sortTierList(all1B, sort1);
-      const lim1 = Math.max(isTbl ? 12 : 6, ST.tierLimit["1"] || (isTbl ? 12 : 6));
-      const shown1B = sorted1B.slice(0, lim1);
-      shown1B.forEach(s => visibleSecids.push(s.secid));
-      rowsHtml.push(`<div class="tier-box" style="${isTbl?"padding:0;overflow:hidden;":""}">
-        <div class="${isTbl?"tier-hd-band":"tier-top"}">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="tier-pill-head" style="background:#52525B;">首板精锐</span>
-            <span style="font-size:11.2px;font-weight:800;color:var(--ink-2);">当日共 <b>${all1B.length}</b> 只首板（已显示 ${shown1B.length} 只）</span>
-          </div>
-          <div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills("1", sort1, [["fund","封单额"],["fbt","首封时间"],["amt","成交额"],["turn","低换手"],["red","红线分"]])}</div>
-        </div>
-        ${isTbl ? renderLadderTableRows(shown1B, false) : `<div class="tier-cards">${shown1B.map(s => `
-          <div class="d-card ${s.code===ST.selectedCode?"selected":""}" data-open-code="${s.code}" style="border-left-color:#6C497F;">
-            <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:#6C497F;color:#FFF;">${s.fbtStr}</span></div>
-            <div class="dc-meta"><span>${s.sector} · 换${s.turn}%</span><span style="color:#DC2626;">封${s.fund}亿</span></div>
+        const bodyHtml = isTbl ? renderLadderTableRows(shownArr, false) : `<div class="tier-cards">${shownArr.map(s => {
+          const cls = s.hasHardRed ? "red-card" : (s.flags.length ? "warn-card" : "");
+          const sel = s.code === ST.selectedCode ? "selected" : "";
+          const tagBg = s.isYizi ? "#DC2626" : (s.passiveAfternoon ? "#B45309" : "#2563EB");
+          const tagTxt = s.isYizi ? "一字" : (s.passiveAfternoon ? "午后被动⚠" : s.fbtStr);
+          return `<div class="d-card ${cls} ${sel}" data-open-code="${s.code}">
+            <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:${tagBg};color:#FFF;">${tagTxt}</span></div>
+            <div class="dc-meta"><span>${s.spanTxt} · ${s.sector}</span><span style="color:#DC2626;">封${s.fund}亿</span></div>
+            ${s.hasHardRed ? `<div class="dc-warn">⚠ ${s.flags[0].t.slice(0,20)}</div>` : `<div class="dc-meta" style="color:#059669;"><span>换手 ${s.turn}%</span><span>行情评分 ${s.redScore}</span></div>`}
             ${renderSparkHtml(s.secid)}
-          </div>`).join("")}</div>`}
-        ${renderExpandFooter("1", shown1B.length, all1B.length)}
-      </div>`);
+          </div>`;
+        }).join("")}</div>`;
+
+        rowsHtml.push(`<div class="tier-box" style="${isTbl?"padding:0;overflow:hidden;":""}">
+          <div class="${isTbl?"tier-hd-band":"tier-top"}">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="tier-pill-head" style="background:${tierColors(h)};">${h} 连板</span>
+              <span style="font-size:11.2px;font-weight:800;color:var(--ink-2);">${rateTxt}</span>
+            </div>
+            ${arr.length > 3 ? `<div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills(tk, sortMode, [["fund","封单额"],["fbt","首封时间"],["amt","成交额"],["turn","低换手"]])}</div>` : ""}
+          </div>
+          ${bodyHtml}
+          ${h === 2 ? renderExpandFooter("2", shownArr.length, arr.length) : ""}
+        </div>`);
+      });
+
+      // 20cm Mainline Leaders Tier
+      if (all20.length) {
+        const s20 = sortTierList(all20, ST.tierSort["20cm"] || "amt");
+        const lim20 = Math.max(isTbl ? 12 : 6, ST.tierLimit["20cm"] || (isTbl ? 12 : 6));
+        const shown20 = s20.slice(0, lim20);
+        shown20.forEach(s => visibleSecids.push(s.secid));
+        rowsHtml.push(`<div class="tier-box" style="border-color:rgba(5,150,105,0.34);${isTbl?"padding:0;overflow:hidden;":""}">
+          <div class="${isTbl?"tier-hd-band":"tier-top"}">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="tier-pill-head" style="background:#0F172A;">20cm 主线先于龙</span>
+              <span style="font-size:11.2px;font-weight:800;color:var(--green);">共 ${s20.length} 只大涨 ≥10%</span>
+            </div>
+            <div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills("20cm", ST.tierSort["20cm"]||"amt", [["amt","成交额"],["pct","涨幅"],["turn","换手率"]])}</div>
+          </div>
+          ${isTbl ? renderLadderTableRows(shown20, true) : `<div class="tier-cards">${shown20.map(s => `
+            <div class="d-card ${s.code===ST.selectedCode?"selected":""}" data-open-code="${s.code}" style="border-left-color:#059669;">
+              <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:#059669;color:#FFF;">+${s.pct.toFixed(1)}%</span></div>
+              <div class="dc-meta"><span>${s.sector}</span><span>成交${s.amt}亿</span></div>
+              ${renderSparkHtml(s.secid)}
+            </div>`).join("")}</div>`}
+          ${renderExpandFooter("20cm", shown20.length, s20.length)}
+        </div>`);
+      }
+
+      // First-Board Tier
+      if (all1B.length) {
+        const sort1 = ST.tierSort["1"] || "fund";
+        const sorted1B = sortTierList(all1B, sort1);
+        const lim1 = Math.max(isTbl ? 12 : 6, ST.tierLimit["1"] || (isTbl ? 12 : 6));
+        const shown1B = sorted1B.slice(0, lim1);
+        shown1B.forEach(s => visibleSecids.push(s.secid));
+        rowsHtml.push(`<div class="tier-box" style="${isTbl?"padding:0;overflow:hidden;":""}">
+          <div class="${isTbl?"tier-hd-band":"tier-top"}">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="tier-pill-head" style="background:#52525B;">首板精锐</span>
+              <span style="font-size:11.2px;font-weight:800;color:var(--ink-2);">当日共 <b>${all1B.length}</b> 只首板（已显示 ${shown1B.length} 只）</span>
+            </div>
+            <div class="tier-controls"><span style="font-size:10px;color:var(--ink-3);font-weight:700;">排序：</span>${renderSortPills("1", sort1, [["fund","封单额"],["fbt","首封时间"],["amt","成交额"],["turn","低换手"],["red","红线分"]])}</div>
+          </div>
+          ${isTbl ? renderLadderTableRows(shown1B, false) : `<div class="tier-cards">${shown1B.map(s => `
+            <div class="d-card ${s.code===ST.selectedCode?"selected":""}" data-open-code="${s.code}" style="border-left-color:#6C497F;">
+              <div class="dc-top"><span class="dc-name">${s.name}</span><span class="dc-tag" style="background:#6C497F;color:#FFF;">${s.fbtStr}</span></div>
+              <div class="dc-meta"><span>${s.sector} · 换${s.turn}%</span><span style="color:#DC2626;">封${s.fund}亿</span></div>
+              ${renderSparkHtml(s.secid)}
+            </div>`).join("")}</div>`}
+          ${renderExpandFooter("1", shown1B.length, all1B.length)}
+        </div>`);
+      }
     }
 
     const curZtSet = new Set(cur.zt.pool.map(x => String(x.c)));
@@ -5828,50 +5915,100 @@
       };
 
       // Synchronized Crosshair & Diagonal Stock Spotlight across Top Table <-> Bottom 3-Track SVG!
+      // v19.2: Pre-index column cells & code tracks ONCE so mouseover is O(1) with ZERO querySelectorAll!
       const exTbl = document.getElementById("exCycleTbl");
       const readoutEl = document.getElementById("exHoverReadout");
       const crossCol = document.getElementById("exCrossCol");
       const crossLine = document.getElementById("exCrossLine");
 
+      const colCellsMap = new Map();
+      const codeTdsMap = new Map();
+      const codeChipsMap = new Map();
+      if (exTbl) {
+        exTbl.querySelectorAll("[data-col-i]").forEach(el => {
+          const ci = +el.dataset.colI;
+          let arr = colCellsMap.get(ci);
+          if (!arr) { arr = []; colCellsMap.set(ci, arr); }
+          arr.push(el);
+        });
+        exTbl.querySelectorAll("td[data-spot-codes]").forEach(td => {
+          const codes = (td.dataset.spotCodes || "").split(",");
+          for (let i = 0; i < codes.length; i++) {
+            const c = codes[i];
+            if (!c) continue;
+            let arr = codeTdsMap.get(c);
+            if (!arr) { arr = []; codeTdsMap.set(c, arr); }
+            arr.push(td);
+          }
+        });
+        exTbl.querySelectorAll("[data-track-code]").forEach(ch => {
+          const c = ch.dataset.trackCode;
+          if (!c) return;
+          let arr = codeChipsMap.get(c);
+          if (!arr) { arr = []; codeChipsMap.set(c, arr); }
+          arr.push(ch);
+        });
+      }
+
+      let activeCi = null;
+      let activeHiEls = [];
       const highlightCol = (ci) => {
-        if (ci === null || ci === undefined || Number.isNaN(ci)) {
+        const nextCi = (ci === null || ci === undefined || Number.isNaN(ci)) ? null : ci;
+        if (nextCi === activeCi) return;
+        activeCi = nextCi;
+        for (let i = 0; i < activeHiEls.length; i++) activeHiEls[i].classList.remove("ex-day-hi");
+        activeHiEls = [];
+        if (nextCi === null) {
           if (crossCol) crossCol.style.display = "none";
           if (crossLine) crossLine.style.display = "none";
-          exTbl?.querySelectorAll(".ex-day-hi").forEach(x => x.classList.remove("ex-day-hi"));
           if (readoutEl) readoutEl.innerHTML = formatReadout(curCi);
           return;
         }
         if (crossCol) {
-          crossCol.setAttribute("x", String(ci * COL_W));
+          crossCol.setAttribute("x", String(nextCi * COL_W));
           crossCol.style.display = "block";
         }
         if (crossLine) {
-          const cx = gxCol(ci);
+          const cx = gxCol(nextCi);
           crossLine.setAttribute("x1", String(cx));
           crossLine.setAttribute("x2", String(cx));
           crossLine.style.display = "block";
         }
-        exTbl?.querySelectorAll(".ex-day-hi").forEach(x => x.classList.remove("ex-day-hi"));
-        exTbl?.querySelectorAll(`[data-col-i="${ci}"]`).forEach(x => x.classList.add("ex-day-hi"));
-        if (readoutEl) readoutEl.innerHTML = formatReadout(ci);
+        const cols = colCellsMap.get(nextCi);
+        if (cols) {
+          for (let i = 0; i < cols.length; i++) cols[i].classList.add("ex-day-hi");
+          activeHiEls = cols;
+        }
+        if (readoutEl) readoutEl.innerHTML = formatReadout(nextCi);
       };
 
+      let activeSpotCode = "";
+      let activeTdHits = [];
+      let activeChipHits = [];
       const spotCode = (code) => {
         if (!exTbl) return;
-        if (!code) {
+        const nextCode = code || "";
+        if (nextCode === activeSpotCode) return;
+        activeSpotCode = nextCode;
+        for (let i = 0; i < activeTdHits.length; i++) activeTdHits[i].classList.remove("ex-spot-hit");
+        for (let i = 0; i < activeChipHits.length; i++) activeChipHits[i].classList.remove("ex-chip-hit");
+        activeTdHits = [];
+        activeChipHits = [];
+        if (!nextCode) {
           exTbl.classList.remove("spotting");
-          exTbl.querySelectorAll(".ex-spot-hit").forEach(x => x.classList.remove("ex-spot-hit"));
-          exTbl.querySelectorAll(".ex-chip-hit").forEach(x => x.classList.remove("ex-chip-hit"));
           return;
         }
         exTbl.classList.add("spotting");
-        exTbl.querySelectorAll("td[data-spot-codes]").forEach(td => {
-          const hit = (td.dataset.spotCodes || "").split(",").includes(code);
-          td.classList.toggle("ex-spot-hit", hit);
-        });
-        exTbl.querySelectorAll("[data-track-code]").forEach(ch => {
-          ch.classList.toggle("ex-chip-hit", ch.dataset.trackCode === code);
-        });
+        const tds = codeTdsMap.get(nextCode);
+        if (tds) {
+          for (let i = 0; i < tds.length; i++) tds[i].classList.add("ex-spot-hit");
+          activeTdHits = tds;
+        }
+        const chips = codeChipsMap.get(nextCode);
+        if (chips) {
+          for (let i = 0; i < chips.length; i++) chips[i].classList.add("ex-chip-hit");
+          activeChipHits = chips;
+        }
       };
 
       exTbl?.addEventListener("mouseover", (e) => {
@@ -7525,7 +7662,11 @@
   // 6. RIGHT-SIDE LIQUID GLASS SLIDE-OVER STOCK DRAWER (With Chips + S/R + Floating Tooltip!)
   // =========================================================================
   const drawerEl = document.getElementById("stockDrawer"), backdropEl = document.getElementById("drawerBackdrop");
-  function openDrawer() { drawerEl.classList.add("open"); backdropEl.classList.add("open"); }
+  function openDrawer() {
+    ensureDrawerMaToggles();
+    drawerEl.classList.add("open");
+    backdropEl.classList.add("open");
+  }
   function closeDrawer() {
     _inspTok++;
     drawerEl.classList.remove("open");
@@ -7584,7 +7725,9 @@
     }
     ST.customStock = hit.isNonZtStrong ? hit : null;
     ST.selectedCode = hit.code;
-    document.querySelectorAll(".d-card").forEach(c => c.classList.toggle("selected", c.dataset.openCode === cleanCode));
+    const actPanel = document.getElementById(`panel-${ST.activeTab}`);
+    actPanel?.querySelectorAll(".d-card.selected").forEach(c => c.classList.remove("selected"));
+    actPanel?.querySelectorAll(`.d-card[data-open-code="${cleanCode}"]`).forEach(c => c.classList.add("selected"));
     openDrawer();
     await loadIntoDrawer(hit);
   }
@@ -8103,18 +8246,14 @@
   const TAB_ORDER = ["p01", "p02", "p03", "p04", "p05", "p07", "p08"];
   function switchTab(tabId) {
     if (!TAB_ORDER.includes(tabId) || tabId === ST.activeTab) return;
-    const oldIdx = TAB_ORDER.indexOf(ST.activeTab);
-    const newIdx = TAB_ORDER.indexOf(tabId);
-    const slideCls = newIdx >= oldIdx ? "slide-r" : "slide-l";
+    const prevTab = ST.activeTab;
     ST.activeTab = tabId;
 
-    document.querySelectorAll(".tab-panel").forEach(p => {
-      p.classList.remove("active", "slide-r", "slide-l");
-    });
+    const prevPanel = document.getElementById(`panel-${prevTab}`);
+    if (prevPanel) prevPanel.classList.remove("active", "slide-r", "slide-l");
     const nextPanel = document.getElementById(`panel-${tabId}`);
-    if (nextPanel) {
-      nextPanel.classList.add("active", slideCls);
-    }
+    if (nextPanel) nextPanel.classList.add("active");
+
     const TAB_TITLES = { p01: "大盘 S 曲线", p02: "明日 IF-THEN 预案", p03: "连板与板块", p04: "异动监管雷达", p05: "全池工作台", p07: "监控工作台", p08: "木子规则" };
     const ac = document.getElementById("appContent"); if (ac) ac.classList.toggle("compact-kpi", tabId !== "p01");
     const crumb = document.getElementById("pageCrumb");
@@ -8125,18 +8264,21 @@
     const sb = document.getElementById("appSidebar"), sbb = document.getElementById("sbBackdrop");
     if (sb) sb.classList.remove("mobile-open");
     if (sbb) sbb.classList.remove("open");
-    if (tabId === "p02" && _lastPlanArgs) {
-      renderTomorrowPlan(..._lastPlanArgs);
-    }
-    if (tabId === "p03") {
-      if (ST.ladderView === "excel" && _lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+
+    // v19.2: Flush ONLY if this tab is dirty — repeat clicks are O(1) instant with 0 DOM rebuilds!
+    const wasDirty = ST._dirtyTabs?.has(tabId);
+    flushTabRender(tabId);
+    window.V9?.onTabActivated?.(tabId);
+    window.LM18?.onTabActivated?.(tabId);
+
+    if (tabId === "p03" && (wasDirty || window._exNeedsSnapRight !== false)) {
+      requestAnimationFrame(() => {
         const w = document.getElementById("exScrollWrap");
         if (w && window._exNeedsSnapRight !== false) {
           w.scrollLeft = Math.max(0, w.scrollWidth - w.clientWidth);
           window._exNeedsSnapRight = false;
         }
-      }));
+      });
     }
     if (tabId === "p04") {
       renderRadarTradingStatus();
@@ -8340,11 +8482,18 @@
   function startTimer() {
     if (ST.timer) clearInterval(ST.timer);
     ST.cd = ST.intervalSec;
+    const cdEl = document.getElementById("cdTxt");
+    let lastCdTxt = "";
     ST.timer = setInterval(() => {
-      if (ST.intervalSec <= 0) { document.getElementById("cdTxt").textContent = "暂停"; return; }
+      if (document.hidden) return;
+      if (ST.intervalSec <= 0) {
+        if (lastCdTxt !== "暂停") { cdEl.textContent = "暂停"; lastCdTxt = "暂停"; }
+        return;
+      }
       ST.cd--;
       if (ST.cd <= 0) { ST.cd = ST.intervalSec; if (ST.followLatest) { ST.detailCache.clear(); bootOrRefresh(); } }
-      document.getElementById("cdTxt").textContent = ST.followLatest ? `${ST.cd}s` : "历史";
+      const txt = ST.followLatest ? `${ST.cd}s` : "历史";
+      if (txt !== lastCdTxt) { cdEl.textContent = txt; lastCdTxt = txt; }
     }, 1000);
   }
   document.getElementById("intSel").addEventListener("change", e => { ST.intervalSec = +e.target.value; startTimer(); });
@@ -8364,7 +8513,14 @@
   });
   document.getElementById("sectorChips").addEventListener("click", e => {
     const b = e.target.closest(".schip"); if (!b) return;
-    ST.activeSector = ST.activeSector === b.dataset.sec ? "" : b.dataset.sec; renderEverything();
+    ST.activeSector = ST.activeSector === b.dataset.sec ? "" : b.dataset.sec;
+    document.querySelectorAll("#sectorChips .schip").forEach(x => {
+      const on = x.dataset.sec === ST.activeSector;
+      x.classList.toggle("active", on);
+      const sp = x.querySelector("span");
+      if (sp) sp.style.color = on ? "var(--primary-fg)" : "var(--red)";
+    });
+    renderScreenerTable();
   });
   ["fBoard","fMinBoard","fPctMin","fPctMax","fTurnMin","fTurnMax","fAmtMin","fSort","fHideRed","fMorningSeal","fAboveVwap","fSearch"].forEach(id => {
     document.getElementById(id).addEventListener("input", renderScreenerTable);
@@ -8409,7 +8565,11 @@
     if (_lastLadderArgs) renderDragonLadder(..._lastLadderArgs);
   });
   window.addEventListener("lm:reasons-ready", () => {
-    if (_lastLadderArgs && (ST.ladderView === "pyramid" || ST.ladderView === "excel")) renderDragonLadder(..._lastLadderArgs);
+    if (ST.activeTab === "p03") {
+      if (_lastLadderArgs && (ST.ladderView === "pyramid" || ST.ladderView === "excel")) renderDragonLadder(..._lastLadderArgs);
+    } else {
+      ST._dirtyTabs?.add("p03");
+    }
   });
   document.getElementById("anomViewSeg")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-anom-view]"); if (!b) return;
@@ -9025,7 +9185,7 @@
 </script>
   <script src="./js/trading-status.js?v=1"></script>
   <script src="./js/disclosures-monitor.js?v=1"></script>
-  <script src="./js/v9-engine.js?v=117"></script>
+  <script src="./js/v9-engine.js?v=118"></script>
   <script src="./js/ai-question-context.js?v=3"></script>
   <script src="./js/ai-recap.js?v=4"></script>
   <script src="./js/limit-monitor.js?v=1"></script>
@@ -9033,7 +9193,7 @@
   <script src="./js/overseas-candles.js?v=1"></script>
   <script src="./js/overseas-monitor.js?v=2"></script>
   <script src="./js/market-monitor.js?v=1"></script>
-  <script src="./js/longmai-v13.js?v=9"></script>
-  <script src="./js/longmai-v18-indices.js?v=3"></script>
+  <script src="./js/longmai-v13.js?v=10"></script>
+  <script src="./js/longmai-v18-indices.js?v=4"></script>
 </body>
 </html>

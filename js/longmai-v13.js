@@ -2069,26 +2069,32 @@
       const b = e.target.closest("[data-p03-sub]");
       if (!b) return;
       const sub = b.dataset.p03Sub;
-      if (sub === "ladder") setTimeout(renderSectorSynergyBar, 80);
-    });
-    document.querySelectorAll('[data-tab-go="p03"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(renderSectorSynergyBar, 120));
+      if (sub === "ladder") requestAnimationFrame(() => renderSectorSynergyBar());
     });
 
     // 4. Wire Tab 02 Auction sub-tab click to render Weapon #1
     document.getElementById("p02SubNav")?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-p02-sub]");
       if (b?.dataset.p02Sub === "auction") {
-        setTimeout(() => renderAuctionV13(true), 120);
+        requestAnimationFrame(() => renderAuctionV13(true));
       }
     });
 
-    // 5. Observe Tab 04 #anomGrid to inject "找补涨" buttons seamlessly
+    // 5. Observe Tab 04 #anomGrid (direct childList only + rAF debounce + re-entrancy guard!)
     const anomGrid = document.getElementById("anomGrid");
     if (anomGrid) {
-      const mo = new MutationObserver(() => injectCatchupButtonsIntoAnomGrid());
-      mo.observe(anomGrid, { childList: true, subtree: true });
-      injectCatchupButtonsIntoAnomGrid();
+      let _cuRaf = 0, _cuRunning = false;
+      const schedCu = () => {
+        if (_cuRunning || _cuRaf) return;
+        _cuRaf = requestAnimationFrame(() => {
+          _cuRaf = 0;
+          _cuRunning = true;
+          try { injectCatchupButtonsIntoAnomGrid(); } finally { _cuRunning = false; }
+        });
+      };
+      const mo = new MutationObserver(schedCu);
+      mo.observe(anomGrid, { childList: true });
+      schedCu();
     }
 
     // 6. Observe #stockDrawer to inject live 4-Signal Dragon DNA strip when any stock opens
@@ -2101,26 +2107,24 @@
     // 7. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
     injectMobileDock();
 
-    // 8. Keep Tab 01 3-Second Command Strip & Overseas Mapping Strip synced
-    document.querySelectorAll('[data-tab-go="p01"]').forEach(btn => {
-      btn.addEventListener("click", () => setTimeout(() => {
+    // Initial background render once main app hydrates (only active tab's strips!)
+    setTimeout(() => {
+      const activeTab = getLM()?.ST?.activeTab || "p01";
+      if (activeTab === "p01") {
         renderTab01CommandStrip();
         renderTab01OverseasStrip(false);
-      }, 80));
-    });
-
-    // Initial background render once main app hydrates
-    setTimeout(() => {
-      renderTab01CommandStrip();
-      renderTab01OverseasStrip(false);
-      renderSectorSynergyBar();
-      injectCatchupButtonsIntoAnomGrid();
-      runSentinelScan(false);
+      } else if (activeTab === "p03") {
+        renderSectorSynergyBar();
+      }
+      if (activeTab === "p04") injectCatchupButtonsIntoAnomGrid();
+      if (!document.hidden) runSentinelScan(false);
     }, 3000);
 
-    // Periodic intraday sentinel scan every 60s
+    // Periodic intraday sentinel scan every 60s (paused while tab is hidden!)
     if (!LM13.sentinelTimer) {
-      LM13.sentinelTimer = setInterval(() => runSentinelScan(false), 60000);
+      LM13.sentinelTimer = setInterval(() => {
+        if (!document.hidden) runSentinelScan(false);
+      }, 60000);
     }
   }
 

@@ -1962,32 +1962,84 @@
     });
 
     const ag = document.getElementById("anomGrid");
-    if (ag) new MutationObserver(() => inject3DayAnomalyBadges()).observe(ag, { childList: true });
-    let _injTimer = null;
+    if (ag) {
+      let _agRaf = 0, _agBusy = false;
+      new MutationObserver(() => {
+        if (_agBusy || _agRaf) return;
+        _agRaf = requestAnimationFrame(() => {
+          _agRaf = 0;
+          _agBusy = true;
+          try { inject3DayAnomalyBadges(); } finally { _agBusy = false; }
+        });
+      }).observe(ag, { childList: true });
+    }
+    let _injTimer = null, _injBusy = false;
     const schedInject = () => {
+      if (_injBusy) return;
       if (_injTimer) clearTimeout(_injTimer);
-      _injTimer = setTimeout(injectReasonBadgesIntoCards, 60);
+      _injTimer = setTimeout(() => {
+        _injTimer = null;
+        _injBusy = true;
+        try { injectReasonBadgesIntoCards(); } finally { _injBusy = false; }
+      }, 60);
     };
     ["tomorrowPlanGrid", "ladderTower", "sTbody"].forEach(id => {
       const el = document.getElementById(id);
-      if (el) new MutationObserver(schedInject).observe(el, { childList: true, subtree: true });
+      if (el) new MutationObserver(() => {
+        if (id === "ladderTower" && LM?.ST?.ladderView === "excel") return;
+        schedInject();
+      }).observe(el, { childList: true });
     });
   }
 
+  V9._dirtyTabs = new Set(["p01", "p02", "p03", "p05"]);
+  let _lastV9FetchAt = 0, _lastV9Ymd = "";
+
+  V9.flushTab = function (tabId) {
+    if (!V9._dirtyTabs.has(tabId)) return;
+    V9._dirtyTabs.delete(tabId);
+    if (tabId === "p01") {
+      renderSimilarDaysAndTrainer();
+    } else if (tabId === "p02") {
+      renderP02SubContent();
+      schedInjectSafe();
+    } else if (tabId === "p03") {
+      renderP03SubContent();
+      if (LM?.ST?.ladderView !== "excel") schedInjectSafe();
+    } else if (tabId === "p05") {
+      renderP05SubContent();
+      renderHoldingsGuard();
+      renderDisciplineHeatmap();
+      schedInjectSafe();
+    }
+  };
+
+  function schedInjectSafe() {
+    setTimeout(() => {
+      try { injectReasonBadgesIntoCards(); } catch {}
+    }, 50);
+  }
+
+  V9.onTabActivated = function (tabId) {
+    V9.flushTab(tabId);
+  };
+
   V9.onDataRendered = function () {
-    fetchBreadthAndRegime();
-    fetchYellowWhiteIntraday();
-    fetchLimitUpReasons();
-    fetchRealOpenSnapshots();
-    renderSimilarDaysAndTrainer();
-    renderP02SubContent();
-    renderP03SubContent();
-    renderP05SubContent();
-    renderHoldingsGuard();
-    renderDisciplineHeatmap();
+    const curYmd = LM?.ST?.selectedYmd || "";
+    const now = Date.now();
+    // Deduplicate heavy network calls if triggered twice within 12s on the same day
+    if (curYmd !== _lastV9Ymd || (now - _lastV9FetchAt) > 12000) {
+      _lastV9Ymd = curYmd;
+      _lastV9FetchAt = now;
+      fetchBreadthAndRegime();
+      fetchYellowWhiteIntraday();
+      fetchLimitUpReasons();
+      fetchRealOpenSnapshots();
+    }
+    V9._dirtyTabs = new Set(["p01", "p02", "p03", "p05"]);
     renderMobileRegimeStrip();
     updateUndoBtn();
-    setTimeout(injectReasonBadgesIntoCards, 150);
+    V9.flushTab(LM?.ST?.activeTab || "p01");
   };
 
   V9.onDrawerLoaded = function (s, klines) { hydrateDrawerProIntel(s, klines); };

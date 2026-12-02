@@ -12,7 +12,7 @@
   if (window.__LM18_BOOTED) return;
   window.__LM18_BOOTED = true;
 
-  const VERSION = "v19.1";
+  const VERSION = "v19.2";
   const SEEN_KEY = "longmai_seen_version";
   const PREFS_KEY = "longmai_v19_prefs";
 
@@ -1040,10 +1040,173 @@
     `;
   }
 
-  // --- Main Render Function for #v18IndexHub ---
-  function renderIndexHub() {
+  // --- Single Delegated Event Handler (Bound ONCE on #v18IndexHub!) ---
+  function bindHubDelegationOnce(hub) {
+    if (!hub || hub._lm18Delegated) return;
+    hub._lm18Delegated = true;
+
+    const handlePick = async (id) => {
+      const def = INDEX_DEFS.find(d => d.id === id);
+      if (!def) return;
+      if (def.isBasket) {
+        const heroTargetId = id === "syn_top_amt"
+          ? (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt")
+          : id;
+        LM18.openBasketId = LM18.openBasketId === id ? "" : id;
+        if (LM18.mode === "merge") {
+          LM18.mode = "split";
+          _renderIndexHubNow();
+        }
+        await switchHeroToIndex(heroTargetId);
+        return;
+      }
+      await switchHeroToIndex(id);
+    };
+
+    hub.addEventListener("click", async (e) => {
+      const t = e.target;
+      const modeBtn = t.closest("[data-v18-mode]");
+      if (modeBtn) {
+        LM18.mode = modeBtn.dataset.v18Mode;
+        LM18.collapsed = false;
+        savePrefs({ mode: LM18.mode });
+        _renderIndexHubNow();
+        if (LM18.mode === "intraday") loadIntradayMinutes(false);
+        return;
+      }
+      const catBtn = t.closest("[data-v18-cat]");
+      if (catBtn) {
+        LM18.cat = catBtn.dataset.v18Cat;
+        _renderIndexHubNow();
+        return;
+      }
+      const amtBtn = t.closest("[data-amt-mode]");
+      if (amtBtn) {
+        e.stopPropagation();
+        LM18.amtMode = amtBtn.dataset.amtMode;
+        savePrefs({ amtMode: LM18.amtMode });
+        if (LM18.amtVariants[LM18.amtMode]) {
+          LM18.dataMap.set("syn_top_amt", LM18.amtVariants[LM18.amtMode]);
+        }
+        if (LM18.activeHeroId === "syn_top_amt" || LM18.activeHeroId === "syn_top_amt_yday") {
+          await switchHeroToIndex(LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
+        }
+        _renderIndexHubNow();
+        return;
+      }
+      if (t.closest("#btnV18Refresh")) {
+        loadStandardIndices(true);
+        loadSentimentBaskets(true);
+        if (LM18.mode === "intraday") loadIntradayMinutes(true);
+        return;
+      }
+      if (t.closest("#btnV18Collapse")) {
+        LM18.collapsed = !LM18.collapsed;
+        _renderIndexHubNow();
+        return;
+      }
+      const mergeBtn = t.closest("[data-merge-id]");
+      if (mergeBtn) {
+        const id = mergeBtn.dataset.mergeId;
+        if (LM18.mergeSet.has(id)) {
+          if (LM18.mergeSet.size > 1) LM18.mergeSet.delete(id);
+        } else {
+          LM18.mergeSet.add(id);
+        }
+        _renderIndexHubNow();
+        return;
+      }
+      const winBtn = t.closest("[data-merge-win]");
+      if (winBtn) {
+        LM18.mergeDays = +winBtn.dataset.mergeWin || 20;
+        _renderIndexHubNow();
+        return;
+      }
+      if (t.closest("[data-close-basket]")) {
+        LM18.openBasketId = "";
+        patchHubSelectionAndBasket();
+        return;
+      }
+      const jumpBtn = t.closest("[data-jump-hero-basket]");
+      if (jumpBtn) {
+        await switchHeroToIndex(jumpBtn.dataset.jumpHeroBasket);
+        document.getElementById("heroChartCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      const card = t.closest("[data-idx-card]");
+      if (card) {
+        handlePick(card.dataset.idxCard);
+        return;
+      }
+      const pickRow = t.closest("[data-pick-idx]");
+      if (pickRow) {
+        handlePick(pickRow.dataset.pickIdx);
+      }
+    });
+  }
+
+  function isCardInHero(id) {
+    if (id === "syn_top_amt") {
+      return LM18.activeHeroId === (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
+    }
+    return LM18.activeHeroId === id;
+  }
+
+  // Surgical O(12) in-place highlight + basket drawer patch — ZERO 12-SVG innerHTML rebuild!
+  function patchHubSelectionAndBasket() {
+    const hub = document.getElementById("v18IndexHub");
+    if (!hub || LM18.collapsed || LM18.mode === "merge") return false;
+    const cards = hub.querySelectorAll("[data-idx-card]");
+    if (!cards.length) return false;
+    cards.forEach(el => {
+      const id = el.dataset.idxCard;
+      const isHero = isCardInHero(id);
+      const isOpenB = LM18.openBasketId === id;
+      el.classList.toggle("is-selected", isHero || isOpenB);
+      const footAct = el.querySelector(".v18-foot-act");
+      if (footAct) {
+        const isBasket = id === "syn_ths_hot" || id === "syn_top_amt";
+        footAct.textContent = isBasket
+          ? ((isHero ? "● 主图中 · " : "主图+") + (isOpenB ? "收起▴" : "明细▾"))
+          : (isHero ? "● 主图中" : "主图 →");
+      }
+    });
+    const host = hub.querySelector("#v18BasketHost");
+    if (host) {
+      const openBasketItem = LM18.openBasketId
+        ? (LM18.openBasketId === "syn_top_amt" ? (LM18.amtVariants[LM18.amtMode] || LM18.dataMap.get("syn_top_amt")) : LM18.dataMap.get(LM18.openBasketId))
+        : null;
+      host.innerHTML = openBasketItem ? renderBasketDrawer(openBasketItem) : "";
+    }
+    return true;
+  }
+
+  // --- Coalesced Render Scheduler (merges rapid boot/fetch updates into 1 frame & skips hidden tabs!) ---
+  let _hubRaf = 0;
+  function renderIndexHub(immediate = false) {
+    const lm = getLM();
+    if (!immediate && lm?.ST?.activeTab && lm.ST.activeTab !== "p01") {
+      LM18._dirtyHub = true;
+      return;
+    }
+    if (immediate) {
+      if (_hubRaf) { cancelAnimationFrame(_hubRaf); _hubRaf = 0; }
+      _renderIndexHubNow();
+      return;
+    }
+    if (_hubRaf) return;
+    _hubRaf = requestAnimationFrame(() => {
+      _hubRaf = 0;
+      _renderIndexHubNow();
+    });
+  }
+
+  // --- Actual DOM Render Function for #v18IndexHub ---
+  function _renderIndexHubNow() {
     const hub = document.getElementById("v18IndexHub");
     if (!hub) return;
+    LM18._dirtyHub = false;
+    bindHubDelegationOnce(hub);
 
     const allItems = INDEX_DEFS.map(def => getViewItem(def));
     const touchCount = allItems.filter(it => it.ma?.anyTouch).length;
@@ -1061,13 +1224,6 @@
     const openBasketItem = LM18.openBasketId
       ? (LM18.openBasketId === "syn_top_amt" ? (LM18.amtVariants[LM18.amtMode] || LM18.dataMap.get("syn_top_amt")) : LM18.dataMap.get(LM18.openBasketId))
       : null;
-
-    const isCardInHero = (id) => {
-      if (id === "syn_top_amt") {
-        return LM18.activeHeroId === (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
-      }
-      return LM18.activeHeroId === id;
-    };
 
     let bodyHtml = "";
     if (!LM18.collapsed) {
@@ -1097,7 +1253,7 @@
               `;
             }).join("")}
           </div>
-          ${openBasketItem ? renderBasketDrawer(openBasketItem) : ""}
+          <div id="v18BasketHost">${openBasketItem ? renderBasketDrawer(openBasketItem) : ""}</div>
         `;
       } else {
         // "split" (分开看·日K) OR "intraday" (盘中分时)
@@ -1175,7 +1331,7 @@
             }).join("") : `<div style="grid-column:1/-1;padding:22px;text-align:center;color:var(--ink-3);font-size:12px;">当前全部指数暂未触发 5/10 日线精准触线，点击「全部全景」查看所有 12 个市场锚。</div>`}
           </div>
 
-          ${openBasketItem ? renderBasketDrawer(openBasketItem) : ""}
+          <div id="v18BasketHost">${openBasketItem ? renderBasketDrawer(openBasketItem) : ""}</div>
         `;
       }
     }
@@ -1210,101 +1366,6 @@
       const host = hub.querySelector("#v18MergeHost");
       if (host) renderMergedComparison(host);
     }
-
-    // Bind hub interactive events
-    hub.querySelectorAll("[data-v18-mode]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        LM18.mode = btn.dataset.v18Mode;
-        LM18.collapsed = false;
-        savePrefs({ mode: LM18.mode });
-        renderIndexHub();
-        if (LM18.mode === "intraday") loadIntradayMinutes(false);
-      });
-    });
-    hub.querySelectorAll("[data-v18-cat]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        LM18.cat = btn.dataset.v18Cat;
-        renderIndexHub();
-      });
-    });
-    hub.querySelectorAll("[data-amt-mode]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        LM18.amtMode = btn.dataset.amtMode;
-        savePrefs({ amtMode: LM18.amtMode });
-        if (LM18.amtVariants[LM18.amtMode]) {
-          LM18.dataMap.set("syn_top_amt", LM18.amtVariants[LM18.amtMode]);
-        }
-        // If user is currently viewing top-turnover in the Hero chart, sync Hero K-line immediately!
-        if (LM18.activeHeroId === "syn_top_amt" || LM18.activeHeroId === "syn_top_amt_yday") {
-          switchHeroToIndex(LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt");
-          return;
-        }
-        renderIndexHub();
-      });
-    });
-    hub.querySelector("#btnV18Refresh")?.addEventListener("click", () => {
-      loadStandardIndices(true);
-      loadSentimentBaskets(true);
-      if (LM18.mode === "intraday") loadIntradayMinutes(true);
-    });
-    hub.querySelector("#btnV18Collapse")?.addEventListener("click", () => {
-      LM18.collapsed = !LM18.collapsed;
-      renderIndexHub();
-    });
-    hub.querySelectorAll("[data-merge-id]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.mergeId;
-        if (LM18.mergeSet.has(id)) {
-          if (LM18.mergeSet.size > 1) LM18.mergeSet.delete(id);
-        } else {
-          LM18.mergeSet.add(id);
-        }
-        renderIndexHub();
-      });
-    });
-    hub.querySelectorAll("[data-merge-win]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        LM18.mergeDays = +btn.dataset.mergeWin || 20;
-        renderIndexHub();
-      });
-    });
-    hub.querySelector("[data-close-basket]")?.addEventListener("click", () => {
-      LM18.openBasketId = "";
-      renderIndexHub();
-    });
-    hub.querySelectorAll("[data-jump-hero-basket]").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        await switchHeroToIndex(btn.dataset.jumpHeroBasket);
-        document.getElementById("heroChartCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-
-    const handlePick = async (id) => {
-      const def = INDEX_DEFS.find(d => d.id === id);
-      if (!def) return;
-      if (def.isBasket) {
-        const heroTargetId = id === "syn_top_amt"
-          ? (LM18.amtMode === "yesterday" ? "syn_top_amt_yday" : "syn_top_amt")
-          : id;
-        LM18.openBasketId = LM18.openBasketId === id ? "" : id;
-        if (LM18.mode === "merge") LM18.mode = "split";
-        // BOTH switch the BIG Hero K-Line Chart to this basket AND toggle its constituent breakdown!
-        await switchHeroToIndex(heroTargetId);
-        return;
-      }
-      await switchHeroToIndex(id);
-    };
-
-    hub.querySelectorAll("[data-idx-card]").forEach(card => {
-      card.addEventListener("click", (e) => {
-        if (e.target.closest("[data-amt-mode]")) return;
-        handlePick(card.dataset.idxCard);
-      });
-    });
-    hub.querySelectorAll("[data-pick-idx]").forEach(row => {
-      row.addEventListener("click", () => handlePick(row.dataset.pickIdx));
-    });
   }
 
   // --- Switch Main Hero Interactive K-Line to ANY Standard Index OR Synthesized Basket (同花顺热股前十 / 今成交前十 / 昨成交前十) ---
@@ -1321,7 +1382,7 @@
         if (LM18.amtVariants.yesterday) LM18.dataMap.set("syn_top_amt", LM18.amtVariants.yesterday);
       }
       savePrefs({ activeHeroId: id, amtMode: LM18.amtMode });
-      renderIndexHub();
+      if (!patchHubSelectionAndBasket()) renderIndexHub(true);
       syncHeroSwitcherPills();
 
       const item = id === "syn_ths_hot"
@@ -1340,7 +1401,7 @@
     if (!def) return;
     LM18.activeHeroId = id;
     savePrefs({ activeHeroId: id });
-    renderIndexHub();
+    if (!patchHubSelectionAndBasket()) renderIndexHub(true);
     syncHeroSwitcherPills();
 
     if (id === "sh000001") {
@@ -1425,28 +1486,39 @@
         <div class="v18-log-body">
           <div class="v18-log-ver current">
             <div class="v18-log-vh">
-              <b>${VERSION}（最新）· 全市场任意个股点开直看日K+分时 × 热股/昨今成交前十同步接入主图大K线</b>
+              <b>${VERSION}（最新）· 全站底层性能架构重构（点击零卡顿 · 切页毫秒级响应）</b>
               <span>2026-12-02</span>
             </div>
             <ul>
-              <li><b>全站任意标的 100% 可点开看「日K + 实时量价分时」</b>：彻底打通同花顺热股前十（如九阳股份、华胜天成、冰山冷热、中京电子）、今/昨成交前十、历史连板与自选股点击链路；点击任意标的均立刻滑出 160 日 K 线（含红色板标 + MA5/MA10 触线 + 筹码峰）及实时/最近交易日量价分时图，不再出现点不动或分时空白。</li>
-              <li><b>「🔥 同花顺热股前十」「💰 今成交前十」「⏳ 昨成交前十」全面接入主图大 K 线</b>：主图指数切换栏新增这 3 大核心资金锚，历史合成 K 线扩至 60 交易日；点击卡片或「📈 主图放大K线 ↗」即可与上证/创业板同级在下方主图放大查看 5/10/20 日均线与每日涨跌幅！</li>
-              <li><b>「盘中分时」模式覆盖全部 12 锚</b>：热股前十与今/昨成交前十同步实时合成当日等权分时曲线。</li>
+              <li><b>按需脏标签懒渲染架构</b>：首屏启动与日期切换仅渲染当前可见 Tab，不再同步构建隐藏 Tab 的数千个 DOM/SVG 节点；重复切换 Tab 02/03/05 不再整页销毁重建，彻底消除 200~385ms 切页冻结。</li>
+              <li><b>12 指数看盘台局部补丁 + 单事件委托 + rAF 合并</b>：点击切换任意指数或热股/成交前十时，不再重绘全部 12 张 SVG 小图，仅毫秒级原地更新高亮与明细区。</li>
+              <li><b>清除全局子树 MutationObserver 风暴 &amp; O(1) 悬停预索引</b>：修复 Tab 03 鼠标滑动一次触发 30 次全页 DOM 扫描的暗病；预索引表格列与个股轨迹，鼠标滑动丝滑跟手。</li>
+              <li><b>CSS 渲染隔离 &amp; 零阻塞加载</b>：移除全局 <code>backdrop-filter</code> 与 280ms 整页位移动画，全卡片启用 <code>contain: layout style</code> + 表格行 <code>content-visibility: auto</code>；Google Fonts 改为异步加载，国内网络首屏不阻塞；后台定时器与 174KB 快照序列化改为静默空闲执行。</li>
             </ul>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <button type="button" class="zbtn on" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
+              <button type="button" class="zbtn on" data-v18-jump="cycle">极速体验周期龙再龙 →</button>
+              <button type="button" class="zbtn" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
               <button type="button" class="zbtn" data-v18-jump="hero-yday">主图看昨成交前十 →</button>
-              <button type="button" class="zbtn" data-v18-jump="cycle">高对比周期龙再龙 →</button>
             </div>
           </div>
 
           <div class="v18-log-ver">
             <div class="v18-log-vh">
-              <b>v19.0 · 高对比中国红「周期龙再龙」重塑 × 金色龙脉悬停轨迹 × 昨成交前十溢价 × 数据硬核修复</b>
+              <b>v19.1 · 全市场任意个股点开直看日K+分时 × 热股/昨今成交前十同步接入主图大K线</b>
               <span>2026-12-02</span>
             </div>
             <ul>
-              <li><b>Tab 03「周期龙再龙」高对比中国红 × 雾青玉全新视觉</b>：5 级中国红圆角阶梯卡 + 雾青玉斜纹断板退景 + 2 行表头 + 金色龙脉悬停轨迹与同题材助攻高亮。</li>
+              <li><b>全站任意标的 100% 可点开看「日K + 实时量价分时」</b>：彻底打通同花顺热股前十（如九阳股份、华胜天成）、今/昨成交前十、历史连板与自选股点击链路；同步接入主图大 K 线（60 交易日合成）与盘中分时。</li>
+              <li><b>保留 Tab 03「周期龙再龙」经典高对比视觉</b>：实心深红 45° 连板阶梯 × 森林绿断板柱 × 清爽黑框聚焦。</li>
+            </ul>
+          </div>
+
+          <div class="v18-log-ver">
+            <div class="v18-log-vh">
+              <b>v19.0 · 数据硬核修复 × 昨成交前十溢价 × 抽屉自动红色板标</b>
+              <span>2026-12-02</span>
+            </div>
+            <ul>
               <li><b>修复 2 处真实行情 Bug</b>：校准两市历史成交额至真实 1.6~2.3 万亿、清除 501 报错、左侧自选池实时显示真名/涨跌幅/10字战术备忘；抽屉 K 线新增自动红色「板」标与键盘 <code>←/→/S</code> 极速复盘。</li>
             </ul>
           </div>
@@ -1494,7 +1566,7 @@
           LM18.collapsed = false;
           LM18.mode = act.replace("hub-", "");
           savePrefs({ mode: LM18.mode });
-          renderIndexHub();
+          renderIndexHub(true);
           if (LM18.mode === "intraday") loadIntradayMinutes(false);
           document.getElementById("v18IndexHub")?.scrollIntoView({ behavior: "smooth", block: "start" });
         } else if (act === "hub-yday") {
@@ -1505,7 +1577,7 @@
           LM18.openBasketId = "syn_top_amt";
           savePrefs({ mode: "split", amtMode: "yesterday" });
           if (LM18.amtVariants.yesterday) LM18.dataMap.set("syn_top_amt", LM18.amtVariants.yesterday);
-          renderIndexHub();
+          renderIndexHub(true);
           document.getElementById("v18IndexHub")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       });
@@ -1532,11 +1604,17 @@
     }
   });
 
+  function onTabActivated(tabId) {
+    if (tabId === "p01" && LM18._dirtyHub) {
+      renderIndexHub(true);
+    }
+  }
+
   // --- Boot ---
   function bootV18() {
     wireVersionBadge();
     mountHeroIndexSwitcher();
-    renderIndexHub();
+    renderIndexHub(true);
 
     setTimeout(async () => {
       await loadStandardIndices(false);
@@ -1550,6 +1628,7 @@
   window.LM18 = {
     state: LM18,
     renderIndexHub,
+    onTabActivated,
     loadStandardIndices,
     loadSentimentBaskets,
     loadIntradayMinutes,
