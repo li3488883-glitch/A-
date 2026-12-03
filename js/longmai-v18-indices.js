@@ -12,7 +12,7 @@
   if (window.__LM18_BOOTED) return;
   window.__LM18_BOOTED = true;
 
-  const VERSION = "v19.3";
+  const VERSION = "v20.0";
   const SEEN_KEY = "longmai_seen_version";
   const PREFS_KEY = "longmai_v19_prefs";
 
@@ -1486,18 +1486,31 @@
         <div class="v18-log-body">
           <div class="v18-log-ver current">
             <div class="v18-log-vh">
-              <b>${VERSION}（最新）· 全站识别「昨断今反 / N天M板」反包妖股（如 四川长虹 🟠 反·4天3板）</b>
+              <b>${VERSION}（最新）· 极简职业作战版 · 全站大瘦身（删 12 个冗余文件 / 砍 ~5,600 行代码）</b>
+              <span>2026-12-02</span>
+            </div>
+            <ul>
+              <li><b>7 Tab → 4 大作战区</b>：重构为 <code>01 市场总览</code> / <code>02 龙头周期</code> / <code>03 异动雷达</code> / <code>04 明日预案（含竞价 · PK · ≥20亿趋势中军）</code>；外围美股 K 线升级为顶栏与首页一键滑出的独立抽屉，手机端底部导航解放为宽松 4 键。</li>
+              <li><b>首页主图 K 线拉满 100% 全宽</b>：移除主图右侧 336px 冗余仪表副栏（含拍脑袋模拟溢价公式与点1灰条）、7日卡片带、本机 DeepSeek 报错框与历史相似日卡，160日指数/热股/成交前排 K 线柱子更舒展、涨跌幅标更清晰。</li>
+              <li><b>个股抽屉 &amp; 左侧自选盯盘池大提效</b>：删掉抽屉假打分条与永久 0/10 红线噪音，龙虎榜与黑天鹅公告直接上移一屏；侧边栏底栏压成紧凑 2 行，自选盯盘高度自动铺满剩余空间（一屏直看 8–10 只）。</li>
+              <li><b>龙头周期 &amp; 异动雷达零噪点</b>：原样保留「周期龙再龙」经典红底阶梯×森林绿视觉，砍掉旧 3 套重复天梯/5日折线/炸板条/板块卡片/可转债与无涨跌幅的断板左表；异动雷达砍掉笨重展开卡片视图，0 只停牌时自动收为单行状态条。</li>
+              <li><b>底层再提速</b>：删除全局 <code>pointerdown</code> 水波纹强制回流引擎、停止盘中哨兵默认 60s 后台静默扫盘（改为手动点铃铛或主动开启自动盯盘）、停复牌按需拉取，并彻底清除 12 个废弃 JS/CSS 外链文件。</li>
+            </ul>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="zbtn on" data-v18-jump="cycle">查看周期龙再龙 →</button>
+              <button type="button" class="zbtn" data-v18-jump="hero-hot">100% 全宽主图看热股前十 →</button>
+            </div>
+          </div>
+
+          <div class="v18-log-ver">
+            <div class="v18-log-vh">
+              <b>v19.3 · 全站识别「昨断今反 / N天M板」反包妖股（如 四川长虹 🟠 反·4天3板）</b>
               <span>2026-12-02</span>
             </div>
             <ul>
               <li><b>精准识别「昨断今反」与所有「N天M板」</b>：结合接口统计与近 10 日涨停历史池交叉验证，昨天断板今天反包自动标 <b><code>反·4天3板</code></b> / <b><code>反·3天2板</code></b>，隔日多板活口标 <b><code>5天3板</code></b>，连板二波标 <b><code>2B·5天4板</code></b>，再也不会埋没在普通首板堆里！</li>
-              <li><b>Tab 03「发酵时间轴」升级 4 档筛选与三色分层</b>：新增 <b><code>🟠 反包/多板</code></b> 一键筛选，每个时段同步统计「连板 / 反包 / 首板」，橙金高亮卡片一眼直锁反包核心。</li>
-              <li><b>全站 4 大模块同步联动</b>：Tab 03「周期龙再龙」1板格直接浮现当日反包活口（不破坏红阶梯×森林绿经典视觉）、Tab 03「看盘吧Pro天梯」1板区置顶高亮反包卡、Tab 02「明日 IF-THEN 预案」新增 <code>🟠 反包/多板</code> 专属推演策略、Tab 05「全池工作台」新增 <code>🔥 反包/多板</code> 战法预设。</li>
+              <li><b>发酵时间轴升级 4 档筛选与三色分层</b>：新增 <b><code>🟠 反包/多板</code></b> 一键筛选，每个时段同步统计「连板 / 反包 / 首板」，橙金高亮卡片一眼直锁反包核心。</li>
             </ul>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <button type="button" class="zbtn on" data-v18-jump="cycle">查看周期龙再龙 &amp; 时间轴 →</button>
-              <button type="button" class="zbtn" data-v18-jump="hero-hot">主图看同花顺热股前十 →</button>
-            </div>
           </div>
 
           <div class="v18-log-ver">

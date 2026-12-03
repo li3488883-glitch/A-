@@ -199,31 +199,9 @@ html.dark .st-dump { color: #FBBF24; background: rgba(245,158,11,0.16); border-c
 .lm13-step-t { font-size: 12.6px; font-weight: 700; color: var(--ink-1); }
 .lm13-step-d { font-size: 11px; color: var(--ink-2); margin-top: 2px; line-height: 1.5; }
 
-/* Mobile Quick-Action 4-Button Bottom Dock (Strictly Mobile <=768px) */
-.lm13-mobile-dock {
-  display: none;
-}
+/* Mobile spacing for native 4-tab .mobile-bottom-nav (<=768px) */
 @media (max-width: 768px) {
-  body { padding-bottom: 66px; }
-  .mobile-bottom-nav { display: none !important; }
-  #btnReviewRitual { display: none !important; }
-  .topbar-right { gap: 4px !important; min-width: 0; }
-  .topbar-search { flex: 1 1 110px !important; min-width: 96px !important; max-width: 155px !important; }
-  .lm13-mobile-dock {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: var(--card); border-top: 1px solid var(--border-strong);
-    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
-  }
-  .lm13-md-btn {
-    border: none; background: transparent; color: var(--ink-2);
-    border-radius: 8px; padding: 6px 4px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 10.4px; font-weight: 700; font-family: inherit; cursor: pointer;
-  }
-  .lm13-md-btn.active { background: var(--muted); color: var(--ink-1); }
-  .lm13-md-btn svg { width: 16px; height: 16px; }
+  body { padding-bottom: 64px; }
 }
 
 /* =========================================================================

@@ -310,6 +310,7 @@
             <span class="badge b-blue" id="lm13SentTime">待扫描</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
+            <button class="zbtn" id="lm13SentAuto" type="button" title="开启后每60秒自动扫盘监控">自动盯盘：关</button>
             <button class="zbtn on" id="lm13SentSound" type="button">提示音：开</button>
             <button class="zbtn" id="lm13SentScanNow" type="button">↻ 立即扫描</button>
             <button class="zbtn" id="lm13SentClose" type="button">关闭</button>
@@ -325,6 +326,23 @@
     ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
     ov.querySelector("#lm13SentClose").addEventListener("click", () => ov.classList.remove("open"));
     ov.querySelector("#lm13SentScanNow").addEventListener("click", () => runSentinelScan(true));
+    ov.querySelector("#lm13SentAuto").addEventListener("click", (e) => {
+      LM13.sentinelAuto = !LM13.sentinelAuto;
+      e.target.textContent = LM13.sentinelAuto ? "自动盯盘：开" : "自动盯盘：关";
+      e.target.classList.toggle("on", LM13.sentinelAuto);
+      document.getElementById("btnSentinel")?.classList.toggle("active-sentinel", LM13.sentinelAuto);
+      if (LM13.sentinelAuto) {
+        if (!LM13.sentinelTimer) {
+          LM13.sentinelTimer = setInterval(() => {
+            if (!document.hidden && LM13.sentinelAuto) runSentinelScan(false);
+          }, 60000);
+        }
+        runSentinelScan(true);
+      } else if (LM13.sentinelTimer) {
+        clearInterval(LM13.sentinelTimer);
+        LM13.sentinelTimer = null;
+      }
+    });
     ov.querySelector("#lm13SentSound").addEventListener("click", (e) => {
       LM13.soundOn = !LM13.soundOn;
       e.target.textContent = LM13.soundOn ? "提示音：开" : "提示音：关";
@@ -374,7 +392,7 @@
     const ST = lm.ST;
     const curYmd = ST.selectedYmd || ST.latestYmd;
     const curEntry = ST.dayCache.get(curYmd);
-    const wl = (() => { try { return JSON.parse(localStorage.getItem("lm_watchlist_v8") || "[]"); } catch { return []; } })();
+    const wl = (() => { try { return JSON.parse(localStorage.getItem("longmai_watchlist_v8") || "[]"); } catch { return []; } })();
 
     const targets = new Map();
     const addT = (code, name, role, lbc, fundYi, amtYi) => {
@@ -936,188 +954,6 @@
   }
 
   // =========================================================================
-  // WEAPON #5: 个人资金曲线 × 情绪温度双轨叠加 + 模式×周期胜率归因 + 管住手预警
-  // =========================================================================
-  const DEMO_JOURNAL = [
-    { date: "2026-11-10", stock: "示范·龙头A", mode: "龙头接力", cycle: "主升", pnl: 9.8, disc: "执行" },
-    { date: "2026-11-12", stock: "示范·弱转强B", mode: "弱转强", cycle: "主升", pnl: 7.4, disc: "执行" },
-    { date: "2026-11-14", stock: "示范·分歧C", mode: "低吸", cycle: "分歧", pnl: -3.2, disc: "偏差" },
-    { date: "2026-11-17", stock: "示范·退潮D", mode: "龙头接力", cycle: "退潮", pnl: -6.5, disc: "手痒" },
-    { date: "2026-11-18", stock: "示范·冰点E", mode: "低吸", cycle: "退潮", pnl: -4.8, disc: "手痒" },
-    { date: "2026-11-20", stock: "示范·首板F", mode: "首板", cycle: "冰点", pnl: 5.1, disc: "执行" },
-    { date: "2026-11-23", stock: "示范·接力G", mode: "龙头接力", cycle: "主升", pnl: 11.2, disc: "执行" },
-    { date: "2026-11-24", stock: "示范·20cmH", mode: "20cm趋势", cycle: "分歧", pnl: 6.3, disc: "执行" },
-    { date: "2026-11-25", stock: "示范·反核I", mode: "弱转强", cycle: "冰点", pnl: -2.4, disc: "止损" },
-    { date: "2026-11-26", stock: "示范·启动J", mode: "弱转强", cycle: "分歧", pnl: 8.5, disc: "执行" },
-    { date: "2026-11-27", stock: "示范·主升K", mode: "龙头接力", cycle: "主升", pnl: 10.0, disc: "执行" },
-    { date: "2026-11-30", stock: "示范·高潮L", mode: "20cm趋势", cycle: "主升", pnl: 6.2, disc: "执行" }
-  ];
-
-  function normalizeCycleBucket(txt) {
-    const s = String(txt || "");
-    if (s.includes("主升") || s.includes("高潮") || s.includes("1-3") || s.includes("左")) return "主升";
-    if (s.includes("分歧") || s.includes("震荡") || s.includes("4-6")) return "分歧";
-    if (s.includes("退潮") || s.includes("7-9") || s.includes("右")) return "退潮";
-    if (s.includes("冰点") || s.includes("试错") || s.includes("点1")) return "冰点";
-    return "分歧";
-  }
-
-  function renderEquityAttribution() {
-    const lm = getLM();
-    const card = document.getElementById("equityAttrCard");
-    if (!lm || !card) return;
-    const ST = lm.ST;
-    const realList = (lm.getJournal ? lm.getJournal() : []) || [];
-    const list = (realList.length >= 2 && !LM13.useDemoJournal) ? realList : (LM13.useDemoJournal ? DEMO_JOURNAL : realList);
-    const isDemo = LM13.useDemoJournal || false;
-
-    // Determine today's market cycle bucket
-    const curSum = lm.getDaySummary ? lm.getDaySummary(ST.selectedYmd || ST.latestYmd) : null;
-    const todayEmo = curSum ? (+curSum.emoScore || 50) : 50;
-    const todayBucket = todayEmo >= 55 ? "主升" : todayEmo >= 32 ? "分歧" : todayEmo >= 18 ? "退潮" : "冰点";
-
-    // Build chronological equity curve & attribution matrix
-    const sorted = [...list].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-    let nav = 100, peak = 100, maxDD = 0;
-    const eqPts = sorted.map(x => {
-      const p = +x.pnl || 0;
-      nav = +(nav * (1 + p / 100)).toFixed(2);
-      if (nav > peak) peak = nav;
-      const dd = +(((nav - peak) / peak) * 100).toFixed(2);
-      if (dd < maxDD) maxDD = dd;
-      const ymd = String(x.date || "").replace(/-/g, "");
-      const ds = lm.getDaySummary ? lm.getDaySummary(ymd) : null;
-      return { date: x.date, nav, dd, pnl: p, emo: ds ? (+ds.emoScore || 50) : 50, mode: x.mode || "其他", cycle: normalizeCycleBucket(x.cycle) };
-    });
-
-    const totalRet = eqPts.length ? +(eqPts[eqPts.length - 1].nav - 100).toFixed(1) : 0;
-    const wins = sorted.filter(x => (+x.pnl || 0) > 0);
-    const losses = sorted.filter(x => (+x.pnl || 0) < 0);
-    const winRate = sorted.length ? Math.round((wins.length / sorted.length) * 100) : 0;
-    const avgWin = wins.length ? +(wins.reduce((a, x) => a + (+x.pnl || 0), 0) / wins.length).toFixed(1) : 0;
-    const avgLoss = losses.length ? Math.abs(+(losses.reduce((a, x) => a + (+x.pnl || 0), 0) / losses.length).toFixed(1)) : 0;
-    const pf = avgLoss > 0 ? +(avgWin / avgLoss).toFixed(2) : (avgWin > 0 ? 9.9 : 0);
-
-    // Cross Matrix: Mode x Cycle
-    const cycles = ["主升", "分歧", "退潮", "冰点"];
-    const modes = [...new Set(sorted.map(x => x.mode || "龙头接力"))].slice(0, 6);
-    const mat = {};
-    sorted.forEach(x => {
-      const m = x.mode || "龙头接力", c = normalizeCycleBucket(x.cycle);
-      const k = `${m}__${c}`;
-      if (!mat[k]) mat[k] = { cnt: 0, win: 0, sum: 0 };
-      mat[k].cnt++;
-      if ((+x.pnl || 0) > 0) mat[k].win++;
-      mat[k].sum += (+x.pnl || 0);
-    });
-
-    // Live "管住手" Guard Check for Today's Bucket
-    const todayHist = sorted.filter(x => normalizeCycleBucket(x.cycle) === todayBucket);
-    const todayWin = todayHist.length ? Math.round((todayHist.filter(x => (+x.pnl || 0) > 0).length / todayHist.length) * 100) : null;
-    const todayAvg = todayHist.length ? +(todayHist.reduce((a, x) => a + (+x.pnl || 0), 0) / todayHist.length).toFixed(1) : null;
-    let guardCls = "", guardTxt = `今日大盘处于「${todayBucket}」期（温度 ${Math.round(todayEmo)}°）· 录入实盘台账后自动激活个人胜率归因风控提醒。`;
-    if (todayHist.length >= 2) {
-      if (todayWin < 45 || todayAvg < 0) {
-        guardCls = "danger";
-        guardTxt = `管住手警示：今日处于「${todayBucket}」期（${Math.round(todayEmo)}°），你在该周期的历史胜率仅 ${todayWin}%（均亏 ${todayAvg}%，样本 ${todayHist.length} 笔）——强烈建议降仓至 1 成或空仓观望。`;
-      } else {
-        guardCls = "good";
-        guardTxt = `优势周期确认：今日处于「${todayBucket}」期（${Math.round(todayEmo)}°），你在该周期的历史胜率达 ${todayWin}%（均盈 +${todayAvg}%，样本 ${todayHist.length} 笔）——按体系计划果断执行。`;
-      }
-    }
-
-    // Build Equity vs Emotion SVG
-    let svgHtml = `<div style="padding:36px 14px;text-align:center;color:var(--ink-3);font-size:11.6px;">当前台账不足 2 笔交易，录入记录或点击右上角「预览 12 笔示范样本」查看资金曲线与胜率归因矩阵。</div>`;
-    if (eqPts.length >= 2) {
-      const W = 640, H = 200, PL = 44, PR = 38, PT = 18, PB = 172;
-      const plotW = W - PL - PR, plotH = PB - PT;
-      const navs = eqPts.map(p => p.nav);
-      const minN = Math.min(96, ...navs) - 2, maxN = Math.max(104, ...navs) + 2;
-      const gx = i => PL + (i / (eqPts.length - 1)) * plotW;
-      const gyN = v => PB - ((v - minN) / Math.max(1, maxN - minN)) * plotH;
-      const gyE = v => PB - (Math.max(0, Math.min(100, v)) / 100) * plotH;
-      const y100 = gyN(100);
-      const nPath = eqPts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyN(p.nav).toFixed(1)}`).join(" ");
-      const nArea = `${nPath} L${gx(eqPts.length-1).toFixed(1)},${PB} L${gx(0).toFixed(1)},${PB} Z`;
-      const ePath = eqPts.map((p, i) => `${i===0?"M":"L"}${gx(i).toFixed(1)},${gyE(p.emo).toFixed(1)}`).join(" ");
-      const col = totalRet >= 0 ? "#D9383E" : "#0E9F6E";
-      svgHtml = `
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
-          <defs>
-            <linearGradient id="eqAreaG13" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.20"/><stop offset="100%" stop-color="${col}" stop-opacity="0.01"/></linearGradient>
-          </defs>
-          <line x1="${PL}" y1="${y100.toFixed(1)}" x2="${W-PR}" y2="${y100.toFixed(1)}" stroke="rgba(107,114,128,0.35)" stroke-dasharray="4,4"/>
-          <text x="${PL-6}" y="${(y100+3).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="var(--ink-3)">100</text>
-          <text x="${PL-6}" y="${PT+6}" text-anchor="end" font-size="9.5" font-family="var(--font-mono)" fill="${col}">${maxN.toFixed(0)}</text>
-          <text x="${W-PR+6}" y="${PT+6}" font-size="9.2" font-family="var(--font-mono)" fill="#2B6CB0">100°</text>
-          <text x="${W-PR+6}" y="${PB}" font-size="9.2" font-family="var(--font-mono)" fill="#2B6CB0">0°</text>
-          <path d="${ePath}" fill="none" stroke="#2B6CB0" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.55"/>
-          <path d="${nArea}" fill="url(#eqAreaG13)"/>
-          <path d="${nPath}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          ${eqPts.map((p, i) => `<circle cx="${gx(i).toFixed(1)}" cy="${gyN(p.nav).toFixed(1)}" r="3.2" fill="${p.pnl>=0?"#D9383E":"#0E9F6E"}" stroke="var(--card)" stroke-width="1.4"/>`).join("")}
-          <text x="${PL}" y="${H-6}" font-size="9.4" font-family="var(--font-mono)" fill="var(--ink-3)">${esc(eqPts[0].date)}</text>
-          <text x="${W-PR}" y="${H-6}" text-anchor="end" font-size="9.4" font-family="var(--font-mono)" fill="var(--ink-3)">${esc(eqPts[eqPts.length-1].date)}（实线=净值 · 蓝虚线=情绪温度）</text>
-        </svg>
-      `;
-    }
-
-    card.innerHTML = `
-      <div class="lm13-head" style="margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span class="sig-dot" style="background:var(--blue);"></span>
-          <span class="lm13-title">个人资金净值曲线 × 模式/周期胜率归因</span>
-          ${isDemo ? `<span class="badge b-warn">当前为 12 笔示范样本预览</span>` : `<span class="badge b-dark">基于真实台账 ${sorted.length} 笔</span>`}
-        </div>
-        <div class="lm13-actions">
-          <button class="zbtn ${isDemo?"on":""}" id="btnToggleDemoJ13" type="button">${isDemo ? "切回我的真实台账" : "预览 12 笔示范样本"}</button>
-        </div>
-      </div>
-
-      <div class="lm13-guard-banner ${guardCls}">
-        <span>${esc(guardTxt)}</span>
-        <span style="font-family:var(--font-mono);white-space:nowrap;">累计 ${totalRet>=0?"+":""}${totalRet}% · 胜率 ${winRate}% · 盈亏比 ${pf} · 最大回撤 ${maxDD}%</span>
-      </div>
-
-      <div class="lm13-attr-grid">
-        <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--muted-2);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.2px;font-weight:700;color:var(--ink-2);">
-            <span>账户净值曲线 vs 市场情绪温度</span>
-            <span style="font-family:var(--font-mono);color:${totalRet>=0?"var(--red)":"var(--green)"};">净值 ${(100+totalRet).toFixed(1)}</span>
-          </div>
-          ${svgHtml}
-        </div>
-        <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--muted-2);overflow-x:auto;">
-          <div style="font-size:11.2px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">交易模式 × 情绪周期 交叉胜率矩阵</div>
-          ${modes.length ? `
-            <table class="lm13-mat-tbl">
-              <thead><tr><th>模式</th>${cycles.map(c => `<th style="${c===todayBucket?"color:var(--red);":""}">${c}${c===todayBucket?"*":""}</th>`).join("")}</tr></thead>
-              <tbody>
-                ${modes.map(m => `<tr>
-                  <td>${esc(m)}</td>
-                  ${cycles.map(c => {
-                    const cell = mat[`${m}__${c}`];
-                    if (!cell) return `<td style="color:var(--ink-3);">--</td>`;
-                    const wr = Math.round((cell.win / cell.cnt) * 100);
-                    const avg = +(cell.sum / cell.cnt).toFixed(1);
-                    const bg = wr >= 60 ? "var(--red-soft)" : wr <= 40 ? "var(--green-soft)" : "var(--muted)";
-                    const col = wr >= 60 ? "var(--red)" : wr <= 40 ? "var(--green)" : "var(--ink-2)";
-                    return `<td><span class="lm13-cell-win" style="background:${bg};color:${col};" title="${cell.cnt}笔 · 均${avg>=0?"+":""}${avg}%">${wr}%<span style="font-size:9px;opacity:0.75;">(${cell.cnt})</span></span></td>`;
-                  }).join("")}
-                </tr>`).join("")}
-              </tbody>
-            </table>
-          ` : `<div style="padding:28px 10px;text-align:center;color:var(--ink-3);font-size:11.2px;">暂无归因数据</div>`}
-        </div>
-      </div>
-    `;
-
-    card.querySelector("#btnToggleDemoJ13")?.addEventListener("click", () => {
-      LM13.useDemoJournal = !LM13.useDemoJournal;
-      renderEquityAttribution();
-    });
-  }
-
-  // =========================================================================
   // WEAPON #6: 一键导出通达信 (.ebk) / 同花顺自选板块中心
   // =========================================================================
   function getPoolForExport(kind) {
@@ -1375,232 +1211,19 @@
     `;
   }
 
-  function renderTab01CommandStrip() {
-    const lm = getLM();
-    const ST = lm?.ST;
-    const targetCard = document.getElementById("ztDtBlowCard");
-    if (!ST || !targetCard) return;
-    const cur = ST.dayCache?.get(ST.selectedYmd);
-    if (!cur) return;
-    let bar = document.getElementById("v15CmdStrip");
-    if (!bar) {
-      bar = document.createElement("section");
-      bar.id = "v15CmdStrip";
-      bar.className = "v15-cmd-strip";
-      targetCard.parentNode.insertBefore(bar, targetCard);
-    }
-    const topName = cur.topName || "--";
-    const anomHigh = (ST.anomList || []).filter(x => x.tierLv <= 2);
-    const anomNames = anomHigh.slice(0, 3).map(x => x.s?.name).filter(Boolean).join("、");
-    const b2Cnt = (ST.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2).length;
-    const emo = cur.emoScore ?? 50;
-    const cycHint = emo >= 70 ? "高潮防首分歧 · 去弱留强" : emo <= 30 ? "冰点防守 · 仅盯穿越龙与点1" : "震荡轮动 · 聚焦前排核心";
-
-    bar.innerHTML = `
-      <div class="v15-cmd-cell">
-        <span class="v15-cmd-l">今日 3 秒定调 · 情绪 ${emo}°</span>
-        <span class="v15-cmd-v" style="color:${emo>=70?"#C8232C":emo<=30?"#129A63":"var(--ink-1)"};">${cycHint}</span>
-      </div>
-      <div class="v15-cmd-cell">
-        <span class="v15-cmd-l">最高空间龙 &amp; 2B+ 接力池</span>
-        <span class="v15-cmd-v" style="color:#C8232C;">${cur.maxB}连板 · ${esc(topName)} <span style="color:var(--ink-3);font-weight:600;font-size:11px;">(共 ${b2Cnt} 只 2B+)</span></span>
-      </div>
-      <div class="v15-cmd-cell">
-        <span class="v15-cmd-l">2026 异动红线高危</span>
-        <span class="v15-cmd-v" style="color:${anomHigh.length?"#C8232C":"#129A63"};">${anomHigh.length ? `${anomHigh.length} 只触线/明日必触 · ${esc(anomNames)}` : "暂无触线或明日必触高危标"}</span>
-      </div>
-      <div class="v15-cmd-acts">
-        <button class="zbtn on" id="v15GoLadder" type="button">周期龙再龙同轴总控 →</button>
-        <button class="zbtn" id="v15GoAnom" type="button">异动阶梯塔排雷 →</button>
-      </div>
-    `;
-    bar.querySelector("#v15GoLadder")?.addEventListener("click", () => lm?.switchTab?.("p03"));
-    bar.querySelector("#v15GoAnom")?.addEventListener("click", () => lm?.switchTab?.("p04"));
-  }
-
   // =========================================================================
-  // v13.1 WEAPON #8: 盘后 5 分钟一键复盘仪式向导 (aligned with v3.0 SOP)
-  // =========================================================================
-  function getRitualKey() {
-    const ymd = getLM()?.ST?.selectedYmd || new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    return `lm13_ritual_${ymd}`;
-  }
-  function loadRitualState() {
-    try { return JSON.parse(localStorage.getItem(getRitualKey()) || "{}"); } catch { return {}; }
-  }
-  function saveRitualState(st) {
-    try { localStorage.setItem(getRitualKey(), JSON.stringify(st)); } catch {}
-  }
-
-  function openRitualModal() {
-    const lm = getLM();
-    const ST = lm?.ST;
-    let ov = document.getElementById("lm13RitualOverlay");
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "lm13RitualOverlay";
-      ov.className = "lm13-overlay";
-      document.body.appendChild(ov);
-      ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); });
-    }
-    const ymd = ST?.selectedYmd || ST?.latestYmd || "";
-    const sum = lm?.getDaySummary ? lm.getDaySummary(ymd) : null;
-    const emo = sum ? Math.round(+sum.emoScore || 50) : 50;
-    const stLbl = emo >= 75 ? "高潮·去弱留强" : emo >= 55 ? "主升·积极接力" : emo >= 32 ? "分歧·控仓轮动" : "冰点·防守盯点1";
-    const anomHigh = (ST?.anomList || []).filter(m => (m.tierLv || 4) <= 2);
-    const b2Cnt = (ST?.unifiedStocks || []).filter(s => s.isZT && s.lbc >= 2).length;
-    const chk = loadRitualState();
-
-    const steps = [
-      {
-        id: "s1",
-        title: "第 1 步 · 定周期与明日仓位上限（30秒）",
-        desc: `当日情绪温度 ${emo}°（${stLbl}）· 涨停 ${sum?.ztTotal ?? "--"} 家 / 跌停 ${sum?.dtTotal ?? "--"} 家 / 炸板 ${sum?.blowRate ?? "--"}% / 最高 ${sum?.maxB ?? "--"}板（${sum?.topName || "--"}）。`,
-        btnTxt: "看大盘三轨",
-        action: () => { ov.classList.remove("open"); lm?.switchTab("p01"); }
-      },
-      {
-        id: "s2",
-        title: "第 2 步 · 查 2026 监管异动红线与补涨切换（60秒）",
-        desc: anomHigh.length
-          ? `发现 ${anomHigh.length} 只触线/明日必触高危标（${anomHigh.slice(0, 3).map(m => m.s.name).join("、")}），重点核查 10日4次异动与重点监控锁定期，并一键找低位补涨。`
-          : `当前暂未扫描到已触线高标，进入 Tab 04 复核 10日100%/30日200% 警戒区标的。`,
-        btnTxt: "去异动雷达",
-        action: () => { ov.classList.remove("open"); lm?.switchTab("p04"); }
-      },
-      {
-        id: "s3",
-        title: "第 3 步 · 扫游资龙虎榜：防上塘/佛山砸盘与拉萨接盘（60秒）",
-        desc: `检查当日 82 路游资主攻方向、3 日锁仓/加仓格局标的，剔除拉萨买入占比 ≥35% 与一日游砸盘席位重仓股。`,
-        btnTxt: "看游资雷达",
-        action: () => {
-          ov.classList.remove("open");
-          lm?.switchTab("p03");
-          setTimeout(() => document.querySelector('#p03SubNav [data-p03-sub="youzi"]')?.click(), 80);
-        }
-      },
-      {
-        id: "s4",
-        title: "第 4 步 · 锁定明日 2B+ IF-THEN 预案与弱转强备选（90秒）",
-        desc: `当前全市场共 ${b2Cnt} 只 2板+ 接力标的，核对每只「IF 可买条件 → THEN 买点 → ELSE 低于预期放弃」并点 ★ 加入自选。`,
-        btnTxt: "看明日预案",
-        action: () => { ov.classList.remove("open"); lm?.switchTab("p02"); }
-      },
-      {
-        id: "s5",
-        title: "第 5 步 · 一键双导出：生成复盘日报 (.md) + 通达信自选 (.ebk)（30秒）",
-        desc: `把复盘日报归档至 Google Drive「木子 / AI保存/」，并把明日自选池 3 秒导入通达信/同花顺，彻底闭环。`,
-        btnTxt: "导出 .ebk 自选",
-        action: () => { ov.classList.remove("open"); openExportModal("relay2b"); }
-      }
-    ];
-
-    const doneCnt = steps.filter(s => chk[s.id]).length;
-    ov.innerHTML = `
-      <div class="lm13-dialog">
-        <div class="lm13-dialog-h">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="sig-dot" style="background:var(--red);"></span>
-            <span style="font-size:14.5px;font-weight:800;color:var(--ink-1);">盘后 5 分钟复盘仪式（${esc(formatYmdDash(ymd))}）</span>
-            <span class="badge ${doneCnt===5?"b-green":"b-blue"}" id="lm13RitualBadge">${doneCnt} / 5 已完成</span>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="zbtn" id="lm13RitualExportMd" type="button">导出复盘日报 (.md)</button>
-            <button class="zbtn" id="lm13RitualClose" type="button">关闭</button>
-          </div>
-        </div>
-        <div class="lm13-dialog-b">
-          <div class="lm13-ritual-prog"><div class="lm13-ritual-prog-fill" id="lm13RitualFill" style="width:${doneCnt*20}%;"></div></div>
-          <div class="lm13-step-list">
-            ${steps.map(s => `
-              <div class="lm13-step ${chk[s.id]?"done":""}" data-step-row="${s.id}">
-                <input class="lm13-step-chk" type="checkbox" data-step-chk="${s.id}" ${chk[s.id]?"checked":""} />
-                <div>
-                  <div class="lm13-step-t">${esc(s.title)}</div>
-                  <div class="lm13-step-d">${esc(s.desc)}</div>
-                </div>
-                <button class="zbtn" data-step-go="${s.id}" type="button">${esc(s.btnTxt)}</button>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      </div>
-    `;
-    ov.classList.add("open");
-    ov.querySelector("#lm13RitualClose").addEventListener("click", () => ov.classList.remove("open"));
-    ov.querySelector("#lm13RitualExportMd").addEventListener("click", () => document.getElementById("btnExportReview")?.click());
-    steps.forEach(s => {
-      ov.querySelector(`[data-step-go="${s.id}"]`)?.addEventListener("click", s.action);
-      ov.querySelector(`[data-step-chk="${s.id}"]`)?.addEventListener("change", (e) => {
-        const next = loadRitualState();
-        next[s.id] = e.target.checked;
-        saveRitualState(next);
-        e.target.closest(".lm13-step")?.classList.toggle("done", e.target.checked);
-        const cnt = steps.filter(x => next[x.id]).length;
-        const bd = ov.querySelector("#lm13RitualBadge");
-        const fl = ov.querySelector("#lm13RitualFill");
-        if (bd) { bd.textContent = `${cnt} / 5 已完成`; bd.className = `badge ${cnt===5?"b-green":"b-blue"}`; }
-        if (fl) fl.style.width = `${cnt * 20}%`;
-      });
-    });
-  }
-
-  // =========================================================================
-  // v13.1 WEAPON #9: 手机端极速盯盘底部 4 键作战栏 (Strictly Mobile <=768px)
-  // =========================================================================
-  function injectMobileDock() {
-    if (document.getElementById("lm13MobileDock")) return;
-    const dock = document.createElement("nav");
-    dock.id = "lm13MobileDock";
-    dock.className = "lm13-mobile-dock";
-    dock.setAttribute("aria-label", "手机端极速盯盘导航");
-    dock.innerHTML = `
-      <button class="lm13-md-btn active" data-md-act="p01" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>
-        <span>大盘三轨</span>
-      </button>
-      <button class="lm13-md-btn" data-md-act="auction" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <span>竞价弱转强</span>
-      </button>
-      <button class="lm13-md-btn" data-md-act="p04" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>异动红线</span>
-      </button>
-      <button class="lm13-md-btn" data-md-act="ritual" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>5分复盘</span>
-      </button>
-    `;
-    document.body.appendChild(dock);
-    dock.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-md-act]");
-      if (!b) return;
-      const lm = getLM();
-      const act = b.dataset.mdAct;
-      dock.querySelectorAll(".lm13-md-btn").forEach(x => x.classList.toggle("active", x === b));
-      if (act === "p01") lm?.switchTab("p01");
-      else if (act === "p04") lm?.switchTab("p04");
-      else if (act === "auction") {
-        lm?.switchTab("p02");
-        setTimeout(() => document.querySelector('#p02SubNav [data-p02-sub="auction"]')?.click(), 80);
-      } else if (act === "ritual") openRitualModal();
-    });
-  }
-
-  // =========================================================================
-  // v17.0 TAB 01 OVERSEAS US/ADR PRE-MARKET MAPPING STRIP (CORS * via Tencent)
+  // v20.0 TAB 01 OVERSEAS US/ADR PRE-MARKET MAPPING STRIP (Opens Overseas Drawer)
   // =========================================================================
   LM13.overseasQuotes = null;
   async function renderTab01OverseasStrip(force = false) {
-    const cmd = document.getElementById("v15CmdStrip");
-    if (!cmd) return;
+    const anchor = document.getElementById("ztDtBlowCard");
+    if (!anchor) return;
     let bar = document.getElementById("v17OverseasBar");
     if (!bar) {
       bar = document.createElement("section");
       bar.id = "v17OverseasBar";
       bar.className = "v17-overseas-strip";
-      cmd.insertAdjacentElement("afterend", bar);
+      anchor.insertAdjacentElement("afterend", bar);
     }
     const items = [
       { sym: "usIXIC", lbl: "纳斯达克", map: "科技情绪" },
@@ -1649,9 +1272,7 @@
       <button class="zbtn" id="btnV17GoOverseas" type="button" style="white-space:nowrap;">美股K线详览 →</button>
     `;
     bar.querySelector("#btnV17GoOverseas")?.addEventListener("click", () => {
-      const lm = getLM();
-      lm?.switchTab?.("p07");
-      setTimeout(() => document.querySelector('#panel-p07 [data-market-monitor="overseas"]')?.click(), 60);
+      getLM()?.openOverseasDrawer?.();
     });
   }
 
@@ -2076,7 +1697,7 @@
   // BOOTSTRAP & EVENT WIRING (Non-destructive integration with index.html)
   // =========================================================================
   function wireV13() {
-    // 1. Wire Topbar Sentinel Bell (#btnSentinel) with unread counter badge
+    // 1. Wire Topbar Sentinel Bell (#btnSentinel) with unread counter badge (opt-in scan!)
     const bell = document.getElementById("btnSentinel");
     if (bell && !bell._lm13Wired) {
       bell._lm13Wired = true;
@@ -2091,21 +1712,18 @@
       }, true);
     }
 
-    // 2. Wire Export .ebk, Copy Daily Briefing & 5-Min Ritual buttons
-    document.getElementById("btnExportEbk")?.addEventListener("click", () => openExportModal("relay2b"));
+    // 2. Wire Sidebar Export .ebk & Copy Daily Briefing buttons
     document.getElementById("btnWatchExportEbk")?.addEventListener("click", () => openExportModal("watch"));
     document.getElementById("btnCopyBriefing")?.addEventListener("click", () => copyDailyBriefing());
-    document.getElementById("btnReviewRitual")?.addEventListener("click", () => openRitualModal());
 
-    // 3. Wire Tab 03 sub-tabs (KanpanbaPro + Youzi LHB Radar + Sector Synergy Strip)
+    // 3. Wire Tab 02 (p03) sub-tabs (Sector Synergy Strip)
     document.getElementById("p03SubNav")?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-p03-sub]");
       if (!b) return;
-      const sub = b.dataset.p03Sub;
-      if (sub === "ladder") requestAnimationFrame(() => renderSectorSynergyBar());
+      if (b.dataset.p03Sub === "ladder") requestAnimationFrame(() => renderSectorSynergyBar());
     });
 
-    // 4. Wire Tab 02 Auction sub-tab click to render Weapon #1
+    // 4. Wire Tab 04 (p02) Auction sub-tab click to render Weapon #1
     document.getElementById("p02SubNav")?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-p02-sub]");
       if (b?.dataset.p02Sub === "auction") {
@@ -2113,7 +1731,7 @@
       }
     });
 
-    // 5. Observe Tab 04 #anomGrid (direct childList only + rAF debounce + re-entrancy guard!)
+    // 5. Observe Tab 03 (p04) #anomGrid (direct childList only + rAF debounce + re-entrancy guard!)
     const anomGrid = document.getElementById("anomGrid");
     if (anomGrid) {
       let _cuRaf = 0, _cuRunning = false;
@@ -2137,28 +1755,17 @@
       drMo.observe(dr, { attributes: true, attributeFilter: ["class"] });
     }
 
-    // 7. Inject Mobile Quick-Action Bottom Dock (strictly <=768px)
-    injectMobileDock();
-
-    // Initial background render once main app hydrates (only active tab's strips!)
+    // Initial deferred render for active tab ONLY (zero idle Sentinel polling until user opts in!)
     setTimeout(() => {
       const activeTab = getLM()?.ST?.activeTab || "p01";
       if (activeTab === "p01") {
-        renderTab01CommandStrip();
         renderTab01OverseasStrip(false);
       } else if (activeTab === "p03") {
         renderSectorSynergyBar();
+      } else if (activeTab === "p04") {
+        injectCatchupButtonsIntoAnomGrid();
       }
-      if (activeTab === "p04") injectCatchupButtonsIntoAnomGrid();
-      if (!document.hidden) runSentinelScan(false);
-    }, 3000);
-
-    // Periodic intraday sentinel scan every 60s (paused while tab is hidden!)
-    if (!LM13.sentinelTimer) {
-      LM13.sentinelTimer = setInterval(() => {
-        if (!document.hidden) runSentinelScan(false);
-      }, 60000);
-    }
+    }, 1800);
   }
 
   window.LM13 = {
@@ -2170,11 +1777,8 @@
     renderKanpanbaLadder,
     renderTab01OverseasStrip,
     copyDailyBriefing,
-    renderEquityAttribution,
     renderSectorSynergyBar,
-    renderTab01CommandStrip,
     injectDrawerSynergy,
-    openRitualModal,
     openExportModal
   };
 
